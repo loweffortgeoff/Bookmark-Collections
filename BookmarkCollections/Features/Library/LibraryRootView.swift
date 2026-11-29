@@ -86,6 +86,9 @@ struct LibraryRootView: View {
             }
             .onAppear(perform: consumeMenuBarRequest)
             .onChange(of: menuBarRouter.generation) { consumeMenuBarRequest() }
+            .onChange(of: sheet?.blocksAppActions == true, initial: true) { _, blocked in
+                menuBarRouter.isBlocked = blocked
+            }
             #if os(iOS)
             .onChange(of: scenePhase) { openPendingClipboardSave() }
             #endif
@@ -149,6 +152,16 @@ struct LibraryRootView: View {
             pendingClipboardSave = true
             openPendingClipboardSave()
             #endif
+        case let .focusBookmark(id):
+            focusBookmark(id: id)
+        case let .showBookmark(id):
+            // The intent already marked it opened.
+            guard let bookmark = focusBookmark(id: id) else { return }
+            switch bookmark.kind {
+            case .image: sheet = .imageViewer(bookmark)
+            case .text: sheet = .snippetEditor(bookmark)
+            case .link: break
+            }
         }
     }
 
@@ -425,6 +438,19 @@ struct LibraryRootView: View {
         }
         commandBookmark = bookmark
         focusedBookmarkID = bookmark.persistentModelID
+    }
+
+    /// Focuses the oldest active row with `id`. When none is left, shows
+    /// All Items instead.
+    @discardableResult
+    private func focusBookmark(id: UUID) -> Bookmark? {
+        guard let bookmark = bookmarks.first(where: { $0.id == id && $0.deletedAt == nil }) else {
+            destination = .allItems
+            searchText = ""
+            return nil
+        }
+        focusBookmark(persistentID: bookmark.persistentModelID)
+        return bookmark
     }
 
     private var visibleCommandBookmark: Bookmark? {

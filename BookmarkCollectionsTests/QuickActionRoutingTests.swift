@@ -29,6 +29,36 @@ final class QuickActionRoutingTests: XCTestCase {
         XCTAssertNil(router.consume(blocked: false))
     }
 
+    func testFocusBookmarkRequestIsDroppedWhenBlocked() {
+        let router = MenuBarRouter()
+        let id = UUID()
+        router.request(.focusBookmark(id))
+
+        XCTAssertNil(router.consume(blocked: true))
+        XCTAssertNil(router.pending)
+        XCTAssertNil(router.consume(blocked: false))
+    }
+
+    func testShowBookmarkRequestSurvivesUntilConsumed() {
+        let router = MenuBarRouter()
+        let id = UUID()
+        router.request(.showBookmark(id))
+        let generation = router.generation
+
+        // Nothing has consumed it yet (cold launch: no window).
+        XCTAssertEqual(router.pending, .showBookmark(id))
+        XCTAssertEqual(router.generation, generation)
+        XCTAssertEqual(router.consume(blocked: false), .showBookmark(id))
+        XCTAssertNil(router.pending)
+    }
+
+    func testRouterIsNotBlockedByDefault() {
+        let router = MenuBarRouter()
+        XCTAssertFalse(router.isBlocked)
+        router.isBlocked = true
+        XCTAssertTrue(router.isBlocked)
+    }
+
     func testInfoPlistDeclaresAllFourQuickActionTypes() throws {
         let items = try XCTUnwrap(
             Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: Any]]
