@@ -28,6 +28,17 @@ struct CollectionAppEntity: AppEntity, Sendable {
         )
     }
 
+    static let missingName = "Deleted collection"
+
+    /// Stands in for a collection a saved shortcut still names after it was
+    /// deleted, so the intent says "That collection is no longer in Tucked."
+    init(missingID id: UUID) {
+        self.id = id
+        name = Self.missingName
+        itemCount = 0
+        createdAt = .distantPast
+    }
+
     @MainActor
     init(_ collection: BookmarkCollection) {
         id = collection.id
@@ -41,7 +52,9 @@ struct CollectionEntityQuery: EntityStringQuery {
     func entities(for identifiers: [UUID]) async throws -> [CollectionAppEntity] {
         try await MainActor.run {
             let library = try IntentLibrary.shared()
-            return identifiers.compactMap { library.collection(id: $0) }.map(CollectionAppEntity.init)
+            return identifiers.map { id in
+                library.collection(id: id).map(CollectionAppEntity.init) ?? CollectionAppEntity(missingID: id)
+            }
         }
     }
 

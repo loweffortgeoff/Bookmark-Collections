@@ -79,6 +79,25 @@ struct BookmarkAppEntity: AppEntity, Sendable {
         snippetBody = bookmark.kind == .text ? bookmark.snippetBody : nil
     }
 
+    static let missingTitle = "Deleted bookmark"
+
+    /// Stands in for a bookmark a saved shortcut still names after it was
+    /// deleted or purged, so the intent runs and says "That bookmark is no
+    /// longer in Tucked." instead of Shortcuts asking for another one.
+    init(missingID id: UUID) {
+        self.id = id
+        title = Self.missingTitle
+        url = nil
+        domain = ""
+        kind = .link
+        collection = nil
+        isFavorite = false
+        createdAt = .distantPast
+        modifiedAt = .distantPast
+        lastOpenedAt = nil
+        snippetBody = nil
+    }
+
     /// Title, else domain, else the snippet's first line.
     @MainActor
     static func displayTitle(for bookmark: Bookmark) -> String {
@@ -108,9 +127,20 @@ extension BookmarkAppEntity: Transferable {
 }
 
 struct BookmarkEntityQuery: EntityStringQuery {
+    /// Active bookmarks resolve normally. An id with no active row resolves to
+    /// a placeholder; every intent that takes a bookmark checks again and
+    /// throws `bookmarkMissing`.
     func entities(for identifiers: [UUID]) async throws -> [BookmarkAppEntity] {
         try await MainActor.run {
-            try IntentLibrary.shared().activeBookmarks(ids: identifiers).map(BookmarkAppEntity.init)
+            let active = Dictionary(
+                try IntentLibrary.shared().activeBookmarks(ids: identifiers).map { ($0.id, BookmarkAppEntity($0)) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            var seen = Set<UUID>()
+            return identifiers.compactMap { id in
+                guard seen.insert(id).inserted else { return nil }
+                return active[id] ?? BookmarkAppEntity(missingID: id)
+            }
         }
     }
 
