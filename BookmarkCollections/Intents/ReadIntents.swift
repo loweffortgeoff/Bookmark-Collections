@@ -98,7 +98,9 @@ struct RecentBookmarksIntent: AppIntent {
     var limit: Int
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Get \(\.$limit) recent \(\.$kind) bookmarks from Tucked")
+        Summary("Get \(\.$limit) recent bookmarks from Tucked") {
+            \.$kind
+        }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
