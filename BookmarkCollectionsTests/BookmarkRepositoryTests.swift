@@ -429,6 +429,100 @@ final class BookmarkRepositoryTests: XCTestCase {
         XCTAssertEqual(forward, reversed)
     }
 
+    // MARK: - saveKeepingUnsetFields
+
+    func testKeepUnsetUpdatesFavoriteOnly() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+        let reading = BookmarkCollection(name: "Reading", sortPosition: 0)
+        container.mainContext.insert(reading)
+        _ = try repository.save(url: "https://example.com/a", collection: reading, favorite: false)
+
+        let result = try repository.saveKeepingUnsetFields(url: "https://example.com/a", collection: nil, favorite: true)
+
+        guard case let .updated(bookmark) = result else { return XCTFail("Expected an update") }
+        XCTAssertTrue(bookmark.collection === reading)
+        XCTAssertTrue(bookmark.isFavorite)
+    }
+
+    func testKeepUnsetUpdatesCollectionOnly() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+        let reading = BookmarkCollection(name: "Reading", sortPosition: 0)
+        let later = BookmarkCollection(name: "Later", sortPosition: 1)
+        container.mainContext.insert(reading)
+        container.mainContext.insert(later)
+        _ = try repository.save(url: "https://example.com/a", collection: reading, favorite: true)
+
+        let result = try repository.saveKeepingUnsetFields(url: "https://example.com/a", collection: later, favorite: nil)
+
+        guard case let .updated(bookmark) = result else { return XCTFail("Expected an update") }
+        XCTAssertTrue(bookmark.collection === later)
+        XCTAssertTrue(bookmark.isFavorite)
+    }
+
+    func testKeepUnsetRestoreKeepsOldOrganization() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+        let reading = BookmarkCollection(name: "Reading", sortPosition: 0)
+        container.mainContext.insert(reading)
+        let bookmark = try createdBookmark(
+            from: repository.save(url: "https://example.com/a", collection: reading, favorite: true)
+        )
+        try repository.softDelete(bookmark)
+
+        let result = try repository.saveKeepingUnsetFields(url: "https://example.com/a", collection: nil, favorite: nil)
+
+        guard case let .restored(restored) = result else { return XCTFail("Expected a restore") }
+        XCTAssertNil(restored.deletedAt)
+        XCTAssertTrue(restored.collection === reading)
+        XCTAssertTrue(restored.isFavorite)
+    }
+
+    func testKeepUnsetCreateDefaultsToNoCollectionNotFavorite() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+
+        let bookmark = try createdBookmark(
+            from: repository.saveKeepingUnsetFields(url: "https://example.com/new", collection: nil, favorite: nil)
+        )
+
+        XCTAssertNil(bookmark.collection)
+        XCTAssertFalse(bookmark.isFavorite)
+        XCTAssertEqual(bookmark.normalizedURLString, "https://example.com/new")
+    }
+
+    func testKeepUnsetUpdateAtLimitSucceeds() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext, isUnlocked: false, paywallEnabled: true)
+        for index in 0..<BookmarkLimit.freeBookmarkLimit {
+            _ = try repository.save(url: "https://example.com/\(index)")
+        }
+
+        let result = try repository.saveKeepingUnsetFields(url: "https://example.com/0", collection: nil, favorite: true)
+
+        guard case let .updated(bookmark) = result else { return XCTFail("Expected an update") }
+        XCTAssertTrue(bookmark.isFavorite)
+        XCTAssertThrowsError(
+            try repository.saveKeepingUnsetFields(url: "https://example.com/new", collection: nil, favorite: nil)
+        ) { XCTAssertEqual($0 as? BookmarkRepository.LimitError, .limitReached) }
+    }
+
+    func testKeepUnsetRestoreAtLimitThrows() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext, isUnlocked: false, paywallEnabled: true)
+        let deleted = try createdBookmark(from: repository.save(url: "https://example.com/deleted"))
+        try repository.softDelete(deleted)
+        for index in 0..<BookmarkLimit.freeBookmarkLimit {
+            _ = try repository.save(url: "https://example.com/\(index)")
+        }
+
+        XCTAssertThrowsError(
+            try repository.saveKeepingUnsetFields(url: "https://example.com/deleted", collection: nil, favorite: nil)
+        ) { XCTAssertEqual($0 as? BookmarkRepository.LimitError, .limitReached) }
+        XCTAssertNotNil(deleted.deletedAt)
+    }
+
     private func createdBookmark(from result: SaveResult) throws -> Bookmark {
         guard case let .created(bookmark) = result else {
             throw TestError.unexpectedSaveResult

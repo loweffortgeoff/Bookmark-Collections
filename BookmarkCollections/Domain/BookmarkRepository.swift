@@ -93,7 +93,21 @@ struct BookmarkRepository {
     ) throws -> SaveResult {
         try saveLink(
             url: value, collection: collection, favorite: favorite,
-            preserveOrganization: preserveOrganization
+            keepCollection: preserveOrganization, keepFavorite: preserveOrganization
+        )
+    }
+
+    /// `nil` keeps that field on an update or a restore. On a create, `nil`
+    /// means no collection and not a favorite. A set value changes only its
+    /// own field.
+    func saveKeepingUnsetFields(
+        url value: String,
+        collection: BookmarkCollection?,
+        favorite: Bool?
+    ) throws -> SaveResult {
+        try saveLink(
+            url: value, collection: collection, favorite: favorite ?? false,
+            keepCollection: collection == nil, keepFavorite: favorite == nil
         )
     }
 
@@ -110,7 +124,7 @@ struct BookmarkRepository {
     ) throws -> SaveResult {
         try saveLink(
             url: url, collection: collection, favorite: favorite,
-            preserveOrganization: preserveOrganization
+            keepCollection: preserveOrganization, keepFavorite: preserveOrganization
         ) { bookmark in
             if bookmark.title.isEmpty, let suggestedTitle, !suggestedTitle.isEmpty {
                 bookmark.title = suggestedTitle
@@ -145,7 +159,8 @@ struct BookmarkRepository {
         url value: String,
         collection: BookmarkCollection?,
         favorite: Bool,
-        preserveOrganization: Bool = false,
+        keepCollection: Bool,
+        keepFavorite: Bool,
         prepare: (Bookmark) -> Void = { _ in }
     ) throws -> SaveResult {
         let normalized = try NormalizedURL(value)
@@ -161,19 +176,15 @@ struct BookmarkRepository {
 
         let result: SaveResult
         if let existing = matches.first(where: { $0.deletedAt == nil }) {
-            if !preserveOrganization {
-                existing.collection = collection
-                existing.isFavorite = favorite
-            }
+            if !keepCollection { existing.collection = collection }
+            if !keepFavorite { existing.isFavorite = favorite }
             existing.modifiedAt = now
             result = .updated(existing)
         } else if let deleted = matches.first {
             try assertCanCreate()
             deleted.deletedAt = nil
-            if !preserveOrganization {
-                deleted.collection = collection
-                deleted.isFavorite = favorite
-            }
+            if !keepCollection { deleted.collection = collection }
+            if !keepFavorite { deleted.isFavorite = favorite }
             deleted.modifiedAt = now
             result = .restored(deleted)
         } else {
