@@ -17,6 +17,11 @@ enum MenuBarRequest: Equatable {
     case showBookmark(UUID)
 }
 
+/// Mac Settings › Menu Bar. On by default so existing users keep the item.
+enum MenuBarPreference {
+    static let showsItemKey = "showsMenuBarItem"
+}
+
 /// Hands a menu bar or Quick Action choice to the library window. The window
 /// may not exist yet (closed, or a cold launch), so the request stays pending
 /// until the window consumes it.

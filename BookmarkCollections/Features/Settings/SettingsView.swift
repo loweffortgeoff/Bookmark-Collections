@@ -19,6 +19,9 @@ struct SettingsView: View {
     @State private var isExporting = false
     @State private var errorMessage: String?
     @State private var showsBrokenLinkCheck = false
+    #if os(macOS)
+    @AppStorage(MenuBarPreference.showsItemKey) private var showsMenuBarItem = true
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -57,6 +60,17 @@ struct SettingsView: View {
                 } footer: {
                     Text("HTML exports links for other browsers. JSON backs up links and snippets. Image bookmarks are not exported.")
                 }
+
+                #if os(macOS)
+                Section {
+                    Toggle("Show Tucked in Menu Bar", isOn: $showsMenuBarItem)
+                        .accessibilityIdentifier("settings.showMenuBarItem")
+                } header: {
+                    Text("Menu Bar")
+                } footer: {
+                    Text("Tucked stays in the Dock when the menu bar item is hidden.")
+                }
+                #endif
 
                 Section("iCloud") {
                     Label(syncHealth.status.title, systemImage: syncHealth.status.systemImage)

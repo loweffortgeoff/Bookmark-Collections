@@ -23,6 +23,9 @@ struct BookmarkCollectionsApp: App {
     @State private var storefront = Storefront()
     @State private var menuBarRouter = MenuBarRouter.shared
     @State private var syncHealth: SyncHealthMonitor
+    #if os(macOS)
+    @AppStorage(MenuBarPreference.showsItemKey) private var showsMenuBarItem = true
+    #endif
     private let container: ModelContainer?
 
     init() {
@@ -51,7 +54,7 @@ struct BookmarkCollectionsApp: App {
         }
         .commands { BookmarkCommands() }
 
-        MenuBarExtra("Tucked", systemImage: "bookmark") {
+        MenuBarExtra("Tucked", systemImage: "bookmark", isInserted: $showsMenuBarItem) {
             MenuBarContent(router: menuBarRouter)
         }
         #else
