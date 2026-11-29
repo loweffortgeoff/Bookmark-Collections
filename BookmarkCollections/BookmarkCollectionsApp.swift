@@ -33,12 +33,7 @@ struct BookmarkCollectionsApp: App {
         let monitor = SyncHealthMonitor()
         monitor.start()
         _syncHealth = State(initialValue: monitor)
-        container = Self.openLibrary(runtime: runtime) {
-            try ModelContainerFactory.make(
-                inMemory: runtime.usesInMemoryStore,
-                cloudKit: runtime.usesCloudKit
-            )
-        }
+        container = LibraryStore.shared
         if let container, runtime.isUITesting {
             Self.seedUITestLibrary(in: container.mainContext)
         }
