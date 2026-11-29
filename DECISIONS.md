@@ -4,6 +4,20 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-11-29 (v1.2.0 Siri, Shortcuts & Spotlight implementation calls)
+
+Made while building v1.2.0 on `dev/v1.2.0` ([plan](docs/superpowers/plans/2026-11-27-v1.2.0-siri-shortcuts.md), [design](docs/superpowers/specs/2026-11-27-v1.2.0-siri-shortcuts-design.md)). Geoff approved each stop.
+
+- **Approach A stays (intents in the main app target).** The Mac background check passed: a Tucked that Shortcuts starts runs as a `BackgroundOnly` process with no window, no Dock icon, and no app-switcher entry. The design's fallback (a separate App Intents extension) is not needed.
+- **The Mac menu bar icon shows during a background intent run.** Geoff accepted it. The `MenuBarExtra` scene is created whenever Tucked starts.
+- **Open Bookmark needs iOS 18.2 / macOS 15.2.** One intent that hands a link to the browser and an image or snippet to Tucked needs the type-erased `result(opensIntent:)`, which starts in 18.2 / 15.2. The deployment floor stays iOS 18.0 / macOS 15.0; on 18.0–18.1 and 15.0–15.1 the action does not appear. No App Shortcut uses it, and Spotlight taps use the router. Geoff kept the limit over routing links through Tucked (breaks design item 11) or adding a URL scheme (breaks item 3).
+- **A bookmark passes to other actions as its web address or as text.** `BookmarkAppEntity` conforms to `URLRepresentableEntity` (its `url` property), and its `Transferable` form is text only (snippet text, else the address, else the title). A `Transferable` URL proxy made Open URLs fail, then open a temp file in Safari (iOS 27.2 simulator).
+- **A deleted or purged bookmark or collection in a saved shortcut shows "…is no longer in Tucked."** The entity queries resolve an id with no active row to a placeholder, and every intent checks the live row before acting. Geoff chose this over Shortcuts' picker, which looked broken. Amends product spec §2 "lookup by ID (active bookmarks only)": lookups still never return a Recently Deleted row's data.
+- **Spotlight items are built by hand,** not with `indexAppEntities`, so a tap selects the bookmark in Tucked (design item 14) instead of opening the link. The index refreshes on launch, foreground, every save, and after an iCloud import, debounced to one run per 2 seconds. It writes current items first and removes only ids that are gone, with thumbnails built off the main actor (review finding).
+- **Result cards take the system appearance.** A card is drawn in Tucked's process, which often runs in the background with no window and gets the light default; on a dark card the text drew dark on dark (iPad device, iOS simulator).
+- **Copy and naming:** Tucked's "Find Bookmarks" keeps its name even though Safari has an action with the same name. Recent Bookmarks reads "Get 5 recent bookmarks from Tucked", with Kind in the options. Show Forgotten's empty dialog reads "Nothing forgotten right now."
+- **Execution mode:** the two foreground intents use `openAppWhenRun` only; `supportedModes` (26+) was not added.
+
 ## 2026-11-27 (Backlog triage after v1.1.3)
 
 - **Decision:** Sort the 13 Backlog features and ideas. None joins v1.2.0, which stays Siri, Shortcuts and Spotlight only.

@@ -16,6 +16,13 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 - Added: 8 App Shortcuts phrases ("Save a link in Tucked", …).
 - Added: Spotlight indexing of active bookmarks. It refreshes on launch, on return to the foreground, on every save, and after an iCloud import. A tap selects the bookmark in Tucked.
 
+#### Fixed (review and device pass, 2026-11-29)
+
+- Fixed: a saved shortcut naming a bookmark or collection deleted later says "That bookmark is no longer in Tucked." (or the collection message) instead of showing a picker.
+- Fixed: result cards in Siri and Shortcuts are readable in dark mode (iPad drew dark text on the dark card).
+- Fixed: Spotlight refresh builds thumbnails and indexes off the main actor, writes current items before removing stale ones, and never overlaps runs.
+- Changed: Show Forgotten's empty dialog reads "Nothing forgotten right now."; Recent Bookmarks reads "Get 5 recent bookmarks from Tucked" with Kind in the options.
+
 #### Changed
 
 - Changed: the library container is opened once per process (`LibraryStore`), shared by the app scene and every intent.
@@ -23,7 +30,7 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 
 #### Tests
 
-- Added: `LibraryStoreTests`, `IntentLibraryTests`, `IntentEntityMappingTests`, `IntentWriteTests`, `IntentUntuckTests`, `SpotlightIndexerTests`, and new cases in `BookmarkRepositoryTests`, `QuickActionRoutingTests`, and `SyncHealthMonitorTests`.
+- Added: `LibraryStoreTests`, `IntentLibraryTests`, `IntentEntityMappingTests`, `IntentWriteTests`, `IntentUntuckTests`, `IntentMissingEntityTests`, `SpotlightIndexerTests`, and new cases in `BookmarkRepositoryTests`, `QuickActionRoutingTests`, and `SyncHealthMonitorTests`.
 
 > **Platform note:** 1.0.1 and 1.0.2 shipped on iOS only. The approved Mac 1.0 (2026-11-02) carries the 1.0 source plus the Mac App Review fix (window reopen, unused entitlements; `4931b3a`). 1.1.0 is the first shared iOS and macOS update, so it brings the 1.0.1 and 1.0.2 changes to Mac.
 
