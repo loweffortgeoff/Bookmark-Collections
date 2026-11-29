@@ -63,6 +63,11 @@ struct IntentLibrary {
     }
 
     func activeCount(in collection: BookmarkCollection) -> Int {
+        Self.activeCount(of: collection)
+    }
+
+    /// Active items in `collection`, one per id.
+    static func activeCount(of collection: BookmarkCollection) -> Int {
         Set((collection.bookmarks ?? []).lazy.filter { $0.deletedAt == nil }.map(\.id)).count
     }
 
