@@ -17,11 +17,23 @@ struct IntentLibrary {
     let context: ModelContext
     let now: Date
     let calendar: Calendar
+    let isUnlocked: Bool
+    let paywallEnabled: Bool
 
-    init(context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
+    /// `isUnlocked` and `paywallEnabled` default to what the app and the
+    /// Share Extension read, so intent saves honor the same free limit.
+    init(
+        context: ModelContext,
+        now: Date = .now,
+        calendar: Calendar = .current,
+        isUnlocked: Bool = PurchaseAccess.isUnlocked,
+        paywallEnabled: Bool = PaywallConfiguration.isEnforced
+    ) {
         self.context = context
         self.now = now
         self.calendar = calendar
+        self.isUnlocked = isUnlocked
+        self.paywallEnabled = paywallEnabled
     }
 
     // MARK: - Lookups
