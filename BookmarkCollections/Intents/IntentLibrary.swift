@@ -173,3 +173,48 @@ struct IntentLibrary {
         }
     }
 }
+
+// MARK: - Untuck
+
+extension IntentLibrary {
+    /// Active items never opened and older than 30 days (`UntuckRules`),
+    /// oldest first.
+    func forgotten(limit: Int) -> [Bookmark] {
+        let rows = activeRows().filter { UntuckRules.isForgotten($0, now: now) }
+        return Array(rows.sorted { !Self.newestFirst($0, $1) }.prefix(Self.clamp(limit)))
+    }
+
+    /// One random active item in scope, or nil when nothing matches.
+    func surprise(
+        collectionID: UUID?,
+        kind: Bookmark.Kind?,
+        using generator: inout some RandomNumberGenerator
+    ) -> Bookmark? {
+        let candidates = activeRows()
+            .filter { bookmark in
+                (collectionID == nil || bookmark.collection?.id == collectionID)
+                    && (kind == nil || bookmark.kind == kind)
+            }
+            .sorted(by: Self.newestFirst)
+        return candidates.randomElement(using: &generator)
+    }
+
+    /// Items saved on today's month and day in an earlier year, newest year
+    /// first. On Feb 28 of a non-leap year, Feb 29 items count too.
+    func onThisDay(limit: Int) -> [Bookmark] {
+        let today = calendar.dateComponents([.year, .month, .day], from: now)
+        guard let year = today.year, let month = today.month, let day = today.day else { return [] }
+        let includesLeapDay = month == 2 && day == 28 && !isLeapYear(year)
+        let rows = activeRows().filter { bookmark in
+            let saved = calendar.dateComponents([.year, .month, .day], from: bookmark.createdAt)
+            guard let savedYear = saved.year, savedYear < year, saved.month == month else { return false }
+            return saved.day == day || (includesLeapDay && saved.day == 29)
+        }
+        return Array(rows.sorted(by: Self.newestFirst).prefix(Self.clamp(limit)))
+    }
+
+    private func isLeapYear(_ year: Int) -> Bool {
+        guard let feb = calendar.date(from: DateComponents(year: year, month: 2)) else { return false }
+        return calendar.range(of: .day, in: .month, for: feb)?.count == 29
+    }
+}
