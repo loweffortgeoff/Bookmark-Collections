@@ -69,6 +69,7 @@ For iOS simulator tests, replace the destination with an installed simulator, su
 - `BookmarkCollections/Domain`: URL normalization, repository mutations, metadata, import/export, sync health, and shared image downsampling (`ImageDownsampler`, used by both the app and the share extension).
 - `BookmarkCollections/Features`: adaptive SwiftUI library, editors, Settings, and Recently Deleted.
 - `BookmarkCollections/Commands`: focused macOS menu commands and shortcuts.
+- `BookmarkCollections/Intents`: App Intents (12 actions, bookmark and collection entities, result snippets), the 8 App Shortcuts phrases, and Spotlight indexing. Every intent is a thin wrapper over `IntentLibrary`, and all of them share one container (`LibraryStore.shared`). Main app target only, not the Share Extension.
 - `BookmarkShareExtension`: immediate Share validation and durable App Group
   save, using Quick Save on macOS and an interactive confirmation form on iOS.
 - `BookmarkCollectionsTests` and `BookmarkCollectionsUITests`: domain, persistence, accessibility, and cross-platform UI coverage.

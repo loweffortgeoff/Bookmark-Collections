@@ -4,6 +4,27 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
+### 1.2.0 — in progress on `dev/v1.2.0` (not released)
+
+Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit configuration change.
+
+#### New
+
+- Added: 12 App Intents in the main app target. Ten run in the background and never bring Tucked forward: Find Bookmarks, Recent Bookmarks, Show Favorites, Save Link, Save Snippet, Set Favorite, Move Bookmark to Collection, Show Forgotten, Surprise Me, and On This Day. Two open Tucked: Open Collection and Open Bookmark. Open Bookmark sends a link to the browser and opens an image or snippet in Tucked; it needs iOS 18.2 / macOS 15.2.
+- Added: `BookmarkAppEntity` and `CollectionAppEntity`, with Shortcuts properties and string search that matches library search. A bookmark passes to Open URLs as its web address and to text actions as text.
+- Added: result cards and lists in Siri and Shortcuts, and friendly dialogs for empty results, the free limit, a missing bookmark or collection, and a blocked route.
+- Added: 8 App Shortcuts phrases ("Save a link in Tucked", …).
+- Added: Spotlight indexing of active bookmarks. It refreshes on launch, on return to the foreground, on every save, and after an iCloud import. A tap selects the bookmark in Tucked.
+
+#### Changed
+
+- Changed: the library container is opened once per process (`LibraryStore`), shared by the app scene and every intent.
+- Changed: `BookmarkRepository.saveKeepingUnsetFields` saves a link and changes only the collection or favorite value that is set.
+
+#### Tests
+
+- Added: `LibraryStoreTests`, `IntentLibraryTests`, `IntentEntityMappingTests`, `IntentWriteTests`, `IntentUntuckTests`, `SpotlightIndexerTests`, and new cases in `BookmarkRepositoryTests`, `QuickActionRoutingTests`, and `SyncHealthMonitorTests`.
+
 > **Platform note:** 1.0.1 and 1.0.2 shipped on iOS only. The approved Mac 1.0 (2026-11-02) carries the 1.0 source plus the Mac App Review fix (window reopen, unused entitlements; `4931b3a`). 1.1.0 is the first shared iOS and macOS update, so it brings the 1.0.1 and 1.0.2 changes to Mac.
 
 ### 1.1.3 — 2026-11-26 (iOS build 18 — live Nov 27, 12:15 PM ET; macOS 1.1.3 approved and live Nov 28)
