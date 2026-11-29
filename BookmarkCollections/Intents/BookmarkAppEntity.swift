@@ -94,13 +94,8 @@ struct BookmarkAppEntity: AppEntity, Sendable {
 
 extension BookmarkAppEntity: Transferable {
     static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation { (entity: BookmarkAppEntity) -> URL in
-            guard let url = entity.url else { throw IntentFailure.invalidURL }
-            return url
-        }
-        .exportingCondition { $0.url != nil }
         ProxyRepresentation { (entity: BookmarkAppEntity) -> String in
-            entity.snippetBody ?? entity.title
+            entity.snippetBody ?? entity.url?.absoluteString ?? entity.title
         }
     }
 }
@@ -122,5 +117,11 @@ struct BookmarkEntityQuery: EntityStringQuery {
         try await MainActor.run {
             try IntentLibrary.shared().recent(kind: nil, limit: 20).map(BookmarkAppEntity.init)
         }
+    }
+}
+
+extension BookmarkAppEntity: URLRepresentableEntity {
+    static var urlRepresentation: URLRepresentation {
+        "\(\.$url)"
     }
 }

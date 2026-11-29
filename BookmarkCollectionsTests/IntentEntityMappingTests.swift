@@ -51,6 +51,20 @@ final class IntentEntityMappingTests: XCTestCase {
         XCTAssertEqual(linkEntity.kind, .link)
     }
 
+    func testURLRepresentationIsTheBookmarkURL() async throws {
+        let link = Bookmark(urlString: "https://example.com/a?b=1", normalizedURLString: "https://example.com/a?b=1")
+        let image = Bookmark(urlString: "", normalizedURLString: "")
+        image.kind = .image
+        context.insert(link)
+        context.insert(image)
+        try context.save()
+
+        let linkURL = await BookmarkAppEntity(link).urlRepresentation
+        XCTAssertEqual(linkURL, URL(string: "https://example.com/a?b=1"))
+        let imageURL = await BookmarkAppEntity(image).urlRepresentation
+        XCTAssertNil(imageURL)
+    }
+
     func testKindEnumRoundTrips() {
         for kind in Bookmark.Kind.allCases {
             XCTAssertEqual(BookmarkKindAppEnum(kind).kind, kind)
