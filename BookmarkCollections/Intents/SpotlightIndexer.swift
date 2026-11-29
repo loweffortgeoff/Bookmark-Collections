@@ -25,7 +25,9 @@ enum SpotlightIndexer {
         let contentDescription: String?
         let keywords: [String]
         let contentType: UTType
-        let imageData: Data?
+        /// The row to load image bytes from in the background. Image data is
+        /// external storage, so reading it on the main actor would hit disk.
+        let modelID: PersistentIdentifier
         let entity: BookmarkAppEntity
     }
 
@@ -51,7 +53,7 @@ enum SpotlightIndexer {
                 contentDescription: description(for: bookmark),
                 keywords: keywords(for: bookmark),
                 contentType: contentType(for: bookmark),
-                imageData: bookmark.previewImageData ?? bookmark.faviconData,
+                modelID: bookmark.persistentModelID,
                 entity: BookmarkAppEntity(bookmark, collection: collection)
             )
         }
@@ -59,16 +61,26 @@ enum SpotlightIndexer {
 
     @MainActor
     static func items(for bookmarks: [Bookmark]) -> [CSSearchableItem] {
-        records(for: bookmarks).map(item(for:))
+        let byID = Dictionary(bookmarks.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        return records(for: bookmarks).map { record in
+            let bookmark = byID[record.modelID]
+            return item(for: record, imageData: bookmark?.previewImageData ?? bookmark?.faviconData)
+        }
+    }
+
+    /// The stored preview or favicon bytes for one row, read in `context`.
+    static func storedImageData(for modelID: PersistentIdentifier, in context: ModelContext) -> Data? {
+        guard let bookmark = context.model(for: modelID) as? Bookmark else { return nil }
+        return bookmark.previewImageData ?? bookmark.faviconData
     }
 
     /// Thumbnails come only from image data already stored; nothing is fetched.
-    static func item(for record: Record) -> CSSearchableItem {
+    static func item(for record: Record, imageData: Data?) -> CSSearchableItem {
         let attributes = CSSearchableItemAttributeSet(contentType: record.contentType)
         attributes.title = record.title
         attributes.contentDescription = record.contentDescription
         attributes.keywords = record.keywords
-        if let imageData = record.imageData {
+        if let imageData {
             attributes.thumbnailData = ImageDownsampler.downsample(
                 imageData,
                 maximumPixelSize: thumbnailPixelSize,
@@ -99,13 +111,18 @@ enum SpotlightIndexer {
         let records = records(for: bookmarks)
         let current = Set(records.map(\.id.uuidString))
         let previous = (defaults.array(forKey: indexedIDsKey) as? [String]).map(Set.init)
+        let container = context.container
         do {
             try await Task.detached(priority: .utility) {
                 let index = CSSearchableIndex.default()
                 if previous == nil {
                     try await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
                 }
-                let items = records.map(item(for:))
+                // Image bytes load and downsample here, one row at a time.
+                let background = ModelContext(container)
+                let items = records.map { record in
+                    item(for: record, imageData: storedImageData(for: record.modelID, in: background))
+                }
                 if !items.isEmpty {
                     try await index.indexSearchableItems(items)
                 }

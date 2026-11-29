@@ -96,8 +96,24 @@ final class SpotlightIndexerTests: XCTestCase {
 
         XCTAssertEqual(records.map(\.id), [first.id, second.id])
         XCTAssertEqual(records.map { $0.entity.collection?.itemCount }, [2, 2])
-        XCTAssertNil(records[0].imageData)
-        XCTAssertNotNil(records[1].imageData)
+        // Image bytes stay out of the snapshot; the background pass loads them.
+        XCTAssertEqual(records.map(\.modelID), [first.persistentModelID, second.persistentModelID])
+    }
+
+    func testBackgroundImageLoadReadsStoredData() async throws {
+        let plain = link("plain", createdAt: Date(timeIntervalSince1970: 1))
+        let withPreview = link("preview", createdAt: Date(timeIntervalSince1970: 2))
+        withPreview.previewImageData = Self.pngData()
+        try context.save()
+        let ids = SpotlightIndexer.records(for: [plain, withPreview]).map(\.modelID)
+        let container = try XCTUnwrap(container)
+
+        let loaded = await Task.detached {
+            let background = ModelContext(container)
+            return ids.map { SpotlightIndexer.storedImageData(for: $0, in: background) != nil }
+        }.value
+
+        XCTAssertEqual(loaded, [false, true])
     }
 
     // MARK: - Fixtures
