@@ -120,6 +120,10 @@ struct BookmarkEntityQuery: EntityStringQuery {
     }
 }
 
+/// Lets a Spotlight item carry this entity (`associateAppEntity`). Tucked
+/// builds its own Spotlight items, so the default attribute set is unused.
+extension BookmarkAppEntity: IndexedEntity {}
+
 extension BookmarkAppEntity: URLRepresentableEntity {
     static var urlRepresentation: URLRepresentation {
         "\(\.$url)"

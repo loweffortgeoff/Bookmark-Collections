@@ -31,11 +31,15 @@ struct BookmarkCollectionsApp: App {
         // Observe CloudKit mirroring events before the container opens so
         // launch-time sync activity is recorded.
         let monitor = SyncHealthMonitor()
+        monitor.onRemoteImport = { SpotlightSync.shared.schedule() }
         monitor.start()
         _syncHealth = State(initialValue: monitor)
         container = LibraryStore.shared
         if let container, runtime.isUITesting {
             Self.seedUITestLibrary(in: container.mainContext)
+        }
+        if !runtime.usesInMemoryStore {
+            SpotlightSync.shared.start()
         }
     }
 

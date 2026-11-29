@@ -62,6 +62,9 @@ final class SyncHealthMonitor {
     private(set) var status: SyncHealthStatus = .checking
     private(set) var lastPushDate: Date?
     private(set) var lastPullDate: Date?
+    /// Called after each successful CloudKit import, so the app can refresh
+    /// what depends on synced data (Spotlight).
+    @ObservationIgnored var onRemoteImport: (@MainActor () -> Void)?
 
     @ObservationIgnored private let loadAccountStatus: AccountStatusLoader
     @ObservationIgnored private let userDefaults: UserDefaults
@@ -128,6 +131,7 @@ final class SyncHealthMonitor {
             userDefaults.set(endDate, forKey: Self.lastPushDateKey)
             syncLogger.info("Observed iCloud push completed at \(endDate, privacy: .public)")
         case .import:
+            onRemoteImport?()
             guard lastPullDate.map({ endDate > $0 }) ?? true else { return }
             lastPullDate = endDate
             userDefaults.set(endDate, forKey: Self.lastPullDateKey)

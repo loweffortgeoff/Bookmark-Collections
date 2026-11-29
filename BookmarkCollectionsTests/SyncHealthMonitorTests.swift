@@ -98,6 +98,21 @@ final class SyncHealthMonitorTests: XCTestCase {
         XCTAssertEqual(monitor.lastPullDate, t2)
     }
 
+    func testSuccessfulImportCallsOnRemoteImport() {
+        let defaults = UserDefaults(suiteName: "SyncHealthMonitorTests.onRemoteImport")!
+        defaults.removePersistentDomain(forName: "SyncHealthMonitorTests.onRemoteImport")
+        let monitor = SyncHealthMonitor(userDefaults: defaults, observesCloudKitEvents: false)
+        var calls = 0
+        monitor.onRemoteImport = { calls += 1 }
+
+        monitor.recordSyncEvent(.init(kind: .import, endDate: nil, succeeded: false))
+        monitor.recordSyncEvent(.init(kind: .export, endDate: Date(), succeeded: true))
+        XCTAssertEqual(calls, 0)
+
+        monitor.recordSyncEvent(.init(kind: .import, endDate: Date(), succeeded: true))
+        XCTAssertEqual(calls, 1)
+    }
+
     func testFormattedTimestampShowsHonestPlaceholderWhenUnobserved() {
         XCTAssertEqual(SyncHealthMonitor.formattedTimestamp(nil), "Not yet observed")
         let now = Date(timeIntervalSince1970: 1_800_000_000)
