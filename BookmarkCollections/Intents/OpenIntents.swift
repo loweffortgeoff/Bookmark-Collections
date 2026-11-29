@@ -60,7 +60,9 @@ struct OpenBookmarkIntent: AppIntent {
         Summary("Open \(\.$bookmark)")
     }
 
-    func perform() async throws -> some IntentResult {
+    // `OpensIntent` must be in the signature, or the system drops the
+    // hand-off ("perform() returned types not declared in method signature").
+    func perform() async throws -> some IntentResult & OpensIntent {
         let id = bookmark.id
         let linkURL: URL? = try await MainActor.run {
             let library = try IntentLibrary.shared()
