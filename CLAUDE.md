@@ -55,3 +55,20 @@ that makes the first error findable.
   `ScreenshotSeedTests`. UI suites skip 1:
   `PaywallFlowAuditTests.testPurchaseClearsRestoreErrorAndUnlocksRunningApp`
   (also `Tucked Audit` only). Any other skip is new — find out why.
+
+## App Intents Testing (v1.2.0)
+
+- **After a new build, re-add Tucked actions in Shortcuts.** A saved action
+  keeps the definition from the build it was added under. After an intent's
+  signature changes it can fail (for example "perform() returned types not
+  declared in method signature") until you remove the action and add it again
+  (2026-11-29).
+- **Mac: an App Store copy in `/Applications` hides the dev build's intents.**
+  Same bundle ID, no App Intents, so Shortcuts reports "action could not be
+  found". Remove the App Store copy (Geoff's call) and install the dev build
+  with `scripts/install-mac.sh`.
+- **Simulator: test intents against a seeded library.** Launch Tucked with
+  `-ui-testing` and leave it running. Intents then run inside that process
+  and see its in-memory seed (an image, a snippet, and the "Reading"
+  collection). A relaunch reseeds with new link ids, so re-pick bookmark
+  parameters after it.
