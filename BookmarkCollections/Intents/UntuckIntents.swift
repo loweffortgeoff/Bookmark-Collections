@@ -30,7 +30,7 @@ struct ShowForgottenIntent: AppIntent {
             try IntentLibrary.shared().forgotten(limit: limit).map(BookmarkAppEntity.init)
         }
         let dialog = entities.isEmpty
-            ? "Nothing forgotten. You've opened everything older than 30 days."
+            ? "Nothing forgotten right now."
             : IntentDialogText.found(entities.count)
         return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
     }

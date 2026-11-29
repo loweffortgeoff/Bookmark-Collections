@@ -1,4 +1,24 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// A result card is drawn inside Tucked's process, which often runs in the
+/// background with no window. There it gets the light default, so on a dark
+/// Siri or Shortcuts card the text drew dark on dark (iPad, iOS simulator).
+/// Apply the system appearance from the screen instead.
+private struct SystemAppearance: ViewModifier {
+    func body(content: Content) -> some View {
+        #if canImport(UIKit)
+        content.environment(
+            \.colorScheme,
+            UIScreen.main.traitCollection.userInterfaceStyle == .dark ? .dark : .light
+        )
+        #else
+        content
+        #endif
+    }
+}
 
 /// One bookmark, shown inside Siri and Shortcuts after an intent runs.
 struct BookmarkCardSnippet: View {
@@ -7,6 +27,7 @@ struct BookmarkCardSnippet: View {
     var body: some View {
         BookmarkSnippetRow(bookmark: bookmark, showsExcerpt: true)
             .padding()
+            .modifier(SystemAppearance())
     }
 }
 
@@ -28,6 +49,7 @@ struct BookmarkListSnippet: View {
             }
         }
         .padding()
+        .modifier(SystemAppearance())
     }
 }
 
