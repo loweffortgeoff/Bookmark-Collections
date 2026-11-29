@@ -59,12 +59,19 @@ struct BookmarkAppEntity: AppEntity, Sendable {
 
     @MainActor
     init(_ bookmark: Bookmark) {
+        self.init(bookmark, collection: bookmark.collection.map(CollectionAppEntity.init))
+    }
+
+    /// Takes a prebuilt collection entity, so a batch (the Spotlight index)
+    /// counts each collection's items once.
+    @MainActor
+    init(_ bookmark: Bookmark, collection: CollectionAppEntity?) {
         id = bookmark.id
         title = Self.displayTitle(for: bookmark)
         url = Self.url(for: bookmark)
         domain = bookmark.domain
         kind = BookmarkKindAppEnum(bookmark.kind)
-        collection = bookmark.collection.map(CollectionAppEntity.init)
+        self.collection = collection
         isFavorite = bookmark.isFavorite
         createdAt = bookmark.createdAt
         modifiedAt = bookmark.modifiedAt

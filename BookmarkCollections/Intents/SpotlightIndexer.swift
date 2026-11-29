@@ -11,29 +11,64 @@ private let spotlightLogger = Logger(
 
 /// Builds Tucked's Spotlight items by hand, so the item identifier is the
 /// bookmark id and a tap routes to `.focusBookmark` (not to the browser).
-@MainActor
-struct SpotlightIndexer {
+enum SpotlightIndexer {
     static let domainIdentifier = "bookmark"
     static let descriptionLimit = 200
     static let thumbnailPixelSize = 300
+    static let indexedIDsKey = "tucked.spotlight.indexedIDs"
 
-    /// One item per active bookmark id (the oldest row). Deleted rows are
-    /// skipped. Thumbnails come only from image data already stored; nothing
-    /// is fetched.
-    static func items(for bookmarks: [Bookmark]) -> [CSSearchableItem] {
+    /// What one Spotlight item needs, copied off the SwiftData model on the
+    /// main actor so the image work and indexing can run elsewhere.
+    struct Record: Sendable {
+        let id: UUID
+        let title: String
+        let contentDescription: String?
+        let keywords: [String]
+        let contentType: UTType
+        let imageData: Data?
+        let entity: BookmarkAppEntity
+    }
+
+    /// One record per active bookmark id (the oldest row). Deleted rows are
+    /// skipped. Each collection's item count is computed once.
+    @MainActor
+    static func records(for bookmarks: [Bookmark]) -> [Record] {
         let active = bookmarks
             .filter { $0.deletedAt == nil }
             .sorted { $0.createdAt != $1.createdAt ? $0.createdAt < $1.createdAt : $0.id.uuidString < $1.id.uuidString }
         var seen = Set<UUID>()
-        return active.filter { seen.insert($0.id).inserted }.map(item(for:))
+        var collections: [PersistentIdentifier: CollectionAppEntity] = [:]
+        return active.filter { seen.insert($0.id).inserted }.map { bookmark in
+            let collection = bookmark.collection.map { model in
+                if let cached = collections[model.persistentModelID] { return cached }
+                let entity = CollectionAppEntity(model)
+                collections[model.persistentModelID] = entity
+                return entity
+            }
+            return Record(
+                id: bookmark.id,
+                title: BookmarkAppEntity.displayTitle(for: bookmark),
+                contentDescription: description(for: bookmark),
+                keywords: keywords(for: bookmark),
+                contentType: contentType(for: bookmark),
+                imageData: bookmark.previewImageData ?? bookmark.faviconData,
+                entity: BookmarkAppEntity(bookmark, collection: collection)
+            )
+        }
     }
 
-    static func item(for bookmark: Bookmark) -> CSSearchableItem {
-        let attributes = CSSearchableItemAttributeSet(contentType: contentType(for: bookmark))
-        attributes.title = BookmarkAppEntity.displayTitle(for: bookmark)
-        attributes.contentDescription = description(for: bookmark)
-        attributes.keywords = keywords(for: bookmark)
-        if let imageData = bookmark.previewImageData ?? bookmark.faviconData {
+    @MainActor
+    static func items(for bookmarks: [Bookmark]) -> [CSSearchableItem] {
+        records(for: bookmarks).map(item(for:))
+    }
+
+    /// Thumbnails come only from image data already stored; nothing is fetched.
+    static func item(for record: Record) -> CSSearchableItem {
+        let attributes = CSSearchableItemAttributeSet(contentType: record.contentType)
+        attributes.title = record.title
+        attributes.contentDescription = record.contentDescription
+        attributes.keywords = record.keywords
+        if let imageData = record.imageData {
             attributes.thumbnailData = ImageDownsampler.downsample(
                 imageData,
                 maximumPixelSize: thumbnailPixelSize,
@@ -41,32 +76,52 @@ struct SpotlightIndexer {
             )
         }
         let item = CSSearchableItem(
-            uniqueIdentifier: bookmark.id.uuidString,
+            uniqueIdentifier: record.id.uuidString,
             domainIdentifier: domainIdentifier,
             attributeSet: attributes
         )
-        item.associateAppEntity(BookmarkAppEntity(bookmark), priority: 0)
+        item.associateAppEntity(record.entity, priority: 0)
         return item
     }
 
-    /// Replaces every Tucked item with the current active library.
-    static func reindexAll(context: ModelContext) async {
+    static func staleIdentifiers(previous: Set<String>, current: Set<String>) -> [String] {
+        previous.subtracting(current).sorted()
+    }
+
+    /// Indexes the current active library, then removes only the items that
+    /// are gone, so a suspended process never leaves Spotlight empty. The
+    /// first run (no stored id list) clears the domain first.
+    @MainActor
+    static func reindexAll(context: ModelContext, defaults: UserDefaults = .standard) async {
         let bookmarks = (try? context.fetch(FetchDescriptor<Bookmark>(
             predicate: #Predicate { $0.deletedAt == nil }
         ))) ?? []
-        let items = items(for: bookmarks)
-        let index = CSSearchableIndex.default()
+        let records = records(for: bookmarks)
+        let current = Set(records.map(\.id.uuidString))
+        let previous = (defaults.array(forKey: indexedIDsKey) as? [String]).map(Set.init)
         do {
-            try await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
-            if !items.isEmpty {
-                try await index.indexSearchableItems(items)
-            }
-            spotlightLogger.info("Indexed \(items.count, privacy: .public) bookmarks")
+            try await Task.detached(priority: .utility) {
+                let index = CSSearchableIndex.default()
+                if previous == nil {
+                    try await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
+                }
+                let items = records.map(item(for:))
+                if !items.isEmpty {
+                    try await index.indexSearchableItems(items)
+                }
+                let stale = staleIdentifiers(previous: previous ?? [], current: current)
+                if !stale.isEmpty {
+                    try await index.deleteSearchableItems(withIdentifiers: stale)
+                }
+            }.value
+            defaults.set(Array(current), forKey: indexedIDsKey)
+            spotlightLogger.info("Indexed \(records.count, privacy: .public) bookmarks")
         } catch {
             spotlightLogger.error("Spotlight reindex failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
+    @MainActor
     private static func contentType(for bookmark: Bookmark) -> UTType {
         switch bookmark.kind {
         case .link: .url
@@ -76,6 +131,7 @@ struct SpotlightIndexer {
     }
 
     /// Domain, or the snippet's first 200 characters.
+    @MainActor
     private static func description(for bookmark: Bookmark) -> String? {
         if bookmark.kind == .text, !bookmark.snippetBody.isEmpty {
             return String(bookmark.snippetBody.prefix(descriptionLimit))
@@ -84,6 +140,7 @@ struct SpotlightIndexer {
     }
 
     /// Domain, URL host and path, and collection name.
+    @MainActor
     private static func keywords(for bookmark: Bookmark) -> [String] {
         var keywords = [bookmark.domain]
         if let url = URL(string: bookmark.urlString) {
@@ -99,13 +156,14 @@ struct SpotlightIndexer {
 
 /// Keeps Spotlight in step with the library. Every trigger (launch, return
 /// to foreground, any SwiftData save, a CloudKit import) asks for a reindex;
-/// requests are debounced to one run per 2 seconds.
+/// requests are debounced to one run per 2 seconds, and runs never overlap.
 @MainActor
 final class SpotlightSync {
     static let shared = SpotlightSync()
     static let debounce: Duration = .seconds(2)
 
     private var pending: Task<Void, Never>?
+    private var running: Task<Void, Never>?
     private var saveObserver: NSObjectProtocol?
 
     /// Covers in-app and intent edits, and Share Extension saves seen on the
@@ -125,8 +183,16 @@ final class SpotlightSync {
         pending?.cancel()
         pending = Task { @MainActor in
             try? await Task.sleep(for: Self.debounce)
+            guard !Task.isCancelled else { return }
+            // A run already in flight finishes first, so an older index call
+            // can never land after a newer one.
+            await self.running?.value
             guard !Task.isCancelled, let container = LibraryStore.shared else { return }
-            await SpotlightIndexer.reindexAll(context: container.mainContext)
+            let run = Task { @MainActor in
+                await SpotlightIndexer.reindexAll(context: container.mainContext)
+            }
+            self.running = run
+            await run.value
         }
     }
 }

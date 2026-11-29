@@ -76,6 +76,30 @@ final class SpotlightIndexerTests: XCTestCase {
         XCTAssertNotNil(byID[withPreview.id.uuidString]?.attributeSet.thumbnailData)
     }
 
+    func testStaleIdentifiersAreOnlyThoseNoLongerIndexed() {
+        let stale = SpotlightIndexer.staleIdentifiers(previous: ["a", "b", "c"], current: ["b", "c", "d"])
+        XCTAssertEqual(stale, ["a"])
+        XCTAssertTrue(SpotlightIndexer.staleIdentifiers(previous: [], current: ["a"]).isEmpty)
+    }
+
+    func testRecordsAreSendableSnapshotsWithCollectionCounts() throws {
+        let reading = BookmarkCollection(name: "Reading", sortPosition: 0)
+        context.insert(reading)
+        let first = link("one", createdAt: Date(timeIntervalSince1970: 1))
+        first.collection = reading
+        let second = link("two", createdAt: Date(timeIntervalSince1970: 2))
+        second.collection = reading
+        second.previewImageData = Self.pngData()
+        try context.save()
+
+        let records = SpotlightIndexer.records(for: [first, second])
+
+        XCTAssertEqual(records.map(\.id), [first.id, second.id])
+        XCTAssertEqual(records.map { $0.entity.collection?.itemCount }, [2, 2])
+        XCTAssertNil(records[0].imageData)
+        XCTAssertNotNil(records[1].imageData)
+    }
+
     // MARK: - Fixtures
 
     private func link(_ slug: String, id: UUID = UUID(), createdAt: Date) -> Bookmark {
