@@ -65,3 +65,35 @@ enum BookmarkSortAppEnum: String, AppEnum {
         }
     }
 }
+
+/// Tucked's built-in library views. Raw values are frozen once shipped.
+enum LibraryDestinationAppEnum: String, AppEnum {
+    case allItems, favorites, links, images, snippets, forgotten, recentlyDeleted
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(
+        name: "Library View",
+        numericFormat: "\(placeholder: .int) library views"
+    )
+
+    static let caseDisplayRepresentations: [LibraryDestinationAppEnum: DisplayRepresentation] = [
+        .allItems: DisplayRepresentation(title: "All Items", image: .init(systemName: "square.grid.2x2")),
+        .favorites: DisplayRepresentation(title: "Favorites", image: .init(systemName: "star")),
+        .links: DisplayRepresentation(title: "Links", image: .init(systemName: "link")),
+        .images: DisplayRepresentation(title: "Images", image: .init(systemName: "photo")),
+        .snippets: DisplayRepresentation(title: "Snippets", image: .init(systemName: "text.quote")),
+        .forgotten: DisplayRepresentation(title: "Forgotten", image: .init(systemName: "clock.arrow.circlepath")),
+        .recentlyDeleted: DisplayRepresentation(title: "Recently Deleted", image: .init(systemName: "trash"))
+    ]
+
+    var destination: LibraryDestination {
+        switch self {
+        case .allItems: .allItems
+        case .favorites: .favorites
+        case .links: .links
+        case .images: .images
+        case .snippets: .snippets
+        case .forgotten: .forgotten
+        case .recentlyDeleted: .recentlyDeleted
+        }
+    }
+}
