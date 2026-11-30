@@ -60,6 +60,13 @@ struct OpenBookmarkIntent: AppIntent {
         Summary("Open \(\.$bookmark)")
     }
 
+    init() {}
+
+    /// For the rows of a live result card (`Button(intent:)`).
+    init(bookmark: BookmarkAppEntity) {
+        self.bookmark = bookmark
+    }
+
     // `OpensIntent` must be in the signature, or the system drops the
     // hand-off ("perform() returned types not declared in method signature").
     func perform() async throws -> some IntentResult & OpensIntent {

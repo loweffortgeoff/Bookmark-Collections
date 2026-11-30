@@ -1,3 +1,4 @@
+import AppIntents
 import ImageIO
 import SwiftUI
 #if canImport(UIKit)
@@ -55,13 +56,79 @@ private struct SystemAppearance: ViewModifier {
     }
 }
 
+// MARK: - Live cards (iOS 26 / macOS 26)
+
+/// The live list card. The system may re-run `perform()` on any redraw
+/// (after a row's Open Bookmark runs, for example), so it only reads: it
+/// re-fetches the rows by id, which also drops a bookmark deleted since.
+@available(iOS 26.0, macOS 26.0, *)
+struct BookmarkListSnippetIntent: SnippetIntent {
+    static let title: LocalizedStringResource = "Bookmark List Card"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Bookmark IDs")
+    var bookmarkIDs: [String]
+
+    init() {}
+
+    init(ids: [UUID]) {
+        bookmarkIDs = ids.map(\.uuidString)
+    }
+
+    func perform() async throws -> some IntentResult & ShowsSnippetView {
+        let ids = bookmarkIDs.compactMap(UUID.init(uuidString:))
+        let (entities, thumbnails) = try await MainActor.run {
+            let rows = try IntentLibrary.shared().activeBookmarks(ids: ids)
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
+        }
+        return .result(view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails, opensOnTap: true))
+    }
+}
+
+/// The live one-bookmark card (Surprise Me). Read-only, as the list card.
+@available(iOS 26.0, macOS 26.0, *)
+struct BookmarkCardSnippetIntent: SnippetIntent {
+    static let title: LocalizedStringResource = "Bookmark Card"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Bookmark ID")
+    var bookmarkID: String
+
+    init() {}
+
+    init(id: UUID) {
+        bookmarkID = id.uuidString
+    }
+
+    @ViewBuilder
+    private static func card(_ found: (entity: BookmarkAppEntity, thumbnail: Data?)?) -> some View {
+        if let found {
+            BookmarkCardSnippet(bookmark: found.entity, thumbnail: found.thumbnail, opensOnTap: true)
+        } else {
+            EmptyView()
+        }
+    }
+
+    func perform() async throws -> some IntentResult & ShowsSnippetView {
+        let id = UUID(uuidString: bookmarkID)
+        let found = try await MainActor.run { () -> (entity: BookmarkAppEntity, thumbnail: Data?)? in
+            guard let id, let row = try IntentLibrary.shared().activeBookmark(id: id) else { return nil }
+            return (BookmarkAppEntity(row), SnippetThumbnails.make(for: [row])[row.id])
+        }
+        return .result(view: Self.card(found))
+    }
+}
+
+// MARK: - Card views
+
 /// One bookmark, shown inside Siri and Shortcuts after an intent runs.
 struct BookmarkCardSnippet: View {
     let bookmark: BookmarkAppEntity
     var thumbnail: Data? = nil
+    var opensOnTap = false
 
     var body: some View {
-        BookmarkSnippetRow(bookmark: bookmark, thumbnail: thumbnail, showsExcerpt: true)
+        BookmarkSnippetRow(bookmark: bookmark, thumbnail: thumbnail, showsExcerpt: true, opensOnTap: opensOnTap)
             .padding()
             .modifier(SystemAppearance())
     }
@@ -73,11 +140,15 @@ struct BookmarkListSnippet: View {
 
     let bookmarks: [BookmarkAppEntity]
     var thumbnails: [UUID: Data] = [:]
+    var opensOnTap = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(bookmarks.prefix(Self.visibleCount), id: \.id) { bookmark in
-                BookmarkSnippetRow(bookmark: bookmark, thumbnail: thumbnails[bookmark.id], showsExcerpt: false)
+                BookmarkSnippetRow(
+                    bookmark: bookmark, thumbnail: thumbnails[bookmark.id],
+                    showsExcerpt: false, opensOnTap: opensOnTap
+                )
             }
             if bookmarks.count > Self.visibleCount {
                 Text("+\(bookmarks.count - Self.visibleCount) more")
@@ -94,8 +165,24 @@ private struct BookmarkSnippetRow: View {
     let bookmark: BookmarkAppEntity
     let thumbnail: Data?
     let showsExcerpt: Bool
+    let opensOnTap: Bool
 
+    /// On a live card (iOS 26 / macOS 26), a tap runs Open Bookmark: a link
+    /// opens in the browser, and an image or snippet opens in Tucked. On a
+    /// static card a control runs no code, so the row stays plain there.
     var body: some View {
+        if #available(iOS 26.0, macOS 26.0, *), opensOnTap {
+            Button(intent: OpenBookmarkIntent(bookmark: bookmark)) {
+                content.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the bookmark.")
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         HStack(alignment: .top, spacing: 12) {
             leading
                 .accessibilityHidden(true)
