@@ -72,3 +72,16 @@ that makes the first error findable.
   and see its in-memory seed (an image, a snippet, and the "Reading"
   collection). A relaunch reseeds with new link ids, so re-pick bookmark
   parameters after it.
+- **Check intent availability in the build metadata.** Read
+  `Tucked.app/Metadata.appintents/extract.actionsdata` (JSON) in DerivedData.
+  Each action's `availabilityAnnotations` shows `introducedVersion` and
+  `deprecatedVersion`, and `autoShortcuts` lists the App Shortcuts that were
+  exported. Shortcuts hides an intent marked `@available(iOS, deprecated:)`
+  on that OS and later (confirmed on iOS 27.2, 2026-11-30). This is how the
+  `…LegacyIntent` twins stay out of the action list on iOS 26+.
+- **`appShortcuts` limits (Apple).** `AppShortcutsBuilder` accepts only
+  `if #available` with no `else`, and rejects `#unavailable`. The
+  10-shortcut limit counts every branch, so a build fails with "Found 14 App
+  Shortcuts, but each app may have at most 10". The metadata extractor also
+  ignores a `do { }` block: shortcuts inside one are not exported. So a
+  phrase cannot point at different intent types per OS (2026-11-30).
