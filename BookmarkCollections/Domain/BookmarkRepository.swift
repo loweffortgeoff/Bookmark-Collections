@@ -237,10 +237,28 @@ struct BookmarkRepository {
     /// nothing to the user.
     static func deriveImageTitle(_ title: String?, savedAt date: Date) -> String {
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !trimmed.isEmpty, trimmed.range(of: uuidPattern, options: .regularExpression) == nil {
-            return trimmed
-        }
+        if !needsImageFallbackTitle(trimmed) { return trimmed }
         return "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    static func needsImageFallbackTitle(_ title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || trimmed.range(of: uuidPattern, options: .regularExpression) != nil
+    }
+
+    /// Retitle image bookmarks saved before deriveImageTitle existed, or synced
+    /// from a build that predates it. Only empty or UUID-style titles change, so
+    /// running it on every activation is safe. The date is the save date, and
+    /// modifiedAt is left alone so the library order does not shift.
+    @discardableResult
+    func repairSystemImageTitles() throws -> Int {
+        let images = try context.fetch(FetchDescriptor<Bookmark>())
+            .filter { $0.kind == .image && Self.needsImageFallbackTitle($0.title) }
+        for image in images {
+            image.title = Self.deriveImageTitle(image.title, savedAt: image.createdAt)
+        }
+        if !images.isEmpty { try context.save() }
+        return images.count
     }
 
     /// The first four UUID groups are enough, so a cut-off name still matches.
