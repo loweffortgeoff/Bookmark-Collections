@@ -133,6 +133,34 @@ final class BookmarkRepositoryTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Bookmark>()).count, 1)
     }
 
+    func testSaveImageReplacesUUIDFileNameWithDatedFallback() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+        let expected = "Image — \(Date().formatted(date: .abbreviated, time: .omitted))"
+
+        let uuidNamed = try repository.saveImage(
+            data: Data([0x01]), title: "Text E7E68F18-C014-4DD4-84DC-5366C8A8F1B2"
+        )
+        let bareUUID = try repository.saveImage(
+            data: Data([0x02]), title: "0f292ca5-31e4-4c53-989d-1a2b3c4d5e6f"
+        )
+        let empty = try repository.saveImage(data: Data([0x03]), title: "  ")
+
+        XCTAssertEqual(uuidNamed.title, expected)
+        XCTAssertEqual(bareUUID.title, expected)
+        XCTAssertEqual(empty.title, expected)
+    }
+
+    func testDeriveImageTitleKeepsMeaningfulNames() {
+        let date = Date()
+        XCTAssertEqual(BookmarkRepository.deriveImageTitle(" Receipt ", savedAt: date), "Receipt")
+        XCTAssertEqual(BookmarkRepository.deriveImageTitle("IMG_0042", savedAt: date), "IMG_0042")
+        XCTAssertEqual(
+            BookmarkRepository.deriveImageTitle(nil, savedAt: date),
+            "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+        )
+    }
+
     func testReconcileDuplicatesIgnoresImageBookmarks() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)
