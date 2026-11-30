@@ -1,13 +1,15 @@
 import AppIntents
 
-/// Tucked's 8 default Siri and Spotlight phrases (product spec §4). Phrase
+/// Tucked's default Siri and Spotlight phrases (product spec §4). Phrase
 /// text is frozen once shipped.
 ///
-/// The six result-card phrases point at the iOS 26 / macOS 26 intents, whose
-/// card rows are tappable. The builder has no `else` and rejects
-/// `#unavailable`, and the 10-shortcut limit counts every branch, so the
-/// `…LegacyIntent` twins cannot get the same phrases on earlier systems.
-/// There they are Shortcuts actions only. See ReadIntents.swift.
+/// iOS 26 / macOS 26 and later get all 8. iOS 18 / macOS 15 get only Save
+/// Link and Save Snippet (accepted 2026-11-30, in exchange for tappable
+/// result cards). The six result-card phrases point at the iOS 26 intents.
+/// The builder has no `else` and rejects `#unavailable`, and the
+/// 10-shortcut limit counts every branch, so the `…LegacyIntent` twins
+/// cannot carry the same phrases. On earlier systems they are Shortcuts
+/// actions only. See ReadIntents.swift.
 struct TuckedShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
