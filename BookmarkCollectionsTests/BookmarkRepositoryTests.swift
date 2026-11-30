@@ -133,6 +133,61 @@ final class BookmarkRepositoryTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetch(FetchDescriptor<Bookmark>()).count, 1)
     }
 
+    func testSaveImageReplacesUUIDFileNameWithDatedFallback() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext)
+        let expected = "Image — \(Date().formatted(date: .abbreviated, time: .omitted))"
+
+        let uuidNamed = try repository.saveImage(
+            data: Data([0x01]), title: "Text E7E68F18-C014-4DD4-84DC-5366C8A8F1B2"
+        )
+        let bareUUID = try repository.saveImage(
+            data: Data([0x02]), title: "0f292ca5-31e4-4c53-989d-1a2b3c4d5e6f"
+        )
+        let empty = try repository.saveImage(data: Data([0x03]), title: "  ")
+
+        XCTAssertEqual(uuidNamed.title, expected)
+        XCTAssertEqual(bareUUID.title, expected)
+        XCTAssertEqual(empty.title, expected)
+    }
+
+    func testDeriveImageTitleKeepsMeaningfulNames() {
+        let date = Date()
+        XCTAssertEqual(BookmarkRepository.deriveImageTitle(" Receipt ", savedAt: date), "Receipt")
+        XCTAssertEqual(BookmarkRepository.deriveImageTitle("IMG_0042", savedAt: date), "IMG_0042")
+        XCTAssertEqual(
+            BookmarkRepository.deriveImageTitle(nil, savedAt: date),
+            "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+        )
+    }
+
+    func testRepairSystemImageTitlesRetitlesOnlyUUIDNamedImages() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let repository = BookmarkRepository(context: context)
+        let savedAt = Date(timeIntervalSince1970: 1_790_000_000)
+        let modifiedAt = Date(timeIntervalSince1970: 1_790_500_000)
+
+        // Insert directly: saveImage would already fix the title.
+        let bad = Bookmark(urlString: "", normalizedURLString: "", createdAt: savedAt)
+        bad.kind = .image
+        bad.title = "Text 0F292CA5-31E4-4C53-989D-"
+        bad.modifiedAt = modifiedAt
+        context.insert(bad)
+        let good = try repository.saveImage(data: Data([0x01]), title: "Receipt")
+        let link = Bookmark(urlString: "", normalizedURLString: "", createdAt: savedAt)
+        link.title = "Text 0F292CA5-31E4-4C53-989D-1A2B3C4D5E6F"
+        context.insert(link)
+        try context.save()
+
+        XCTAssertEqual(try repository.repairSystemImageTitles(), 1)
+        XCTAssertEqual(bad.title, "Image — \(savedAt.formatted(date: .abbreviated, time: .omitted))")
+        XCTAssertEqual(bad.modifiedAt, modifiedAt)
+        XCTAssertEqual(good.title, "Receipt")
+        XCTAssertEqual(link.title, "Text 0F292CA5-31E4-4C53-989D-1A2B3C4D5E6F")
+        XCTAssertEqual(try repository.repairSystemImageTitles(), 0)
+    }
+
     func testReconcileDuplicatesIgnoresImageBookmarks() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)

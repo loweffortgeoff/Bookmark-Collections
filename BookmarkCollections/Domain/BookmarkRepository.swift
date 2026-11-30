@@ -221,7 +221,7 @@ struct BookmarkRepository {
         let now = Date()
         let bookmark = Bookmark(urlString: "", normalizedURLString: "", createdAt: now)
         bookmark.kind = .image
-        bookmark.title = title
+        bookmark.title = Self.deriveImageTitle(title, savedAt: now)
         bookmark.previewImageData = data
         bookmark.collection = collection
         bookmark.isFavorite = favorite
@@ -230,6 +230,40 @@ struct BookmarkRepository {
         try context.save()
         return bookmark
     }
+
+    /// Keep a real name for an image, but fall back to "Image — <date>" when the
+    /// name is empty or is a system-generated file name. Some apps share images
+    /// with names like "Text E7E68F18-C014-4DD4-84DC-5366C8A8F1B2", which mean
+    /// nothing to the user.
+    static func deriveImageTitle(_ title: String?, savedAt date: Date) -> String {
+        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !needsImageFallbackTitle(trimmed) { return trimmed }
+        return "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+    }
+
+    static func needsImageFallbackTitle(_ title: String) -> Bool {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty || trimmed.range(of: uuidPattern, options: .regularExpression) != nil
+    }
+
+    /// Retitle image bookmarks saved before deriveImageTitle existed, or synced
+    /// from a build that predates it. Only empty or UUID-style titles change, so
+    /// running it on every activation is safe. The date is the save date, and
+    /// modifiedAt is left alone so the library order does not shift.
+    @discardableResult
+    func repairSystemImageTitles() throws -> Int {
+        let images = try context.fetch(FetchDescriptor<Bookmark>())
+            .filter { $0.kind == .image && Self.needsImageFallbackTitle($0.title) }
+        for image in images {
+            image.title = Self.deriveImageTitle(image.title, savedAt: image.createdAt)
+        }
+        if !images.isEmpty { try context.save() }
+        return images.count
+    }
+
+    /// The first four UUID groups are enough, so a cut-off name still matches.
+    private static let uuidPattern =
+        "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}"
 
     /// Fall back to the snippet's first meaningful line when no title was given.
     static func deriveSnippetTitle(_ title: String, body: String) -> String {
