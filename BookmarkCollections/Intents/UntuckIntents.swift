@@ -26,13 +26,17 @@ struct ShowForgottenIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
         let limit = limit
-        let entities = try await MainActor.run {
-            try IntentLibrary.shared().forgotten(limit: limit).map(BookmarkAppEntity.init)
+        let (entities, thumbnails) = try await MainActor.run {
+            let rows = try IntentLibrary.shared().forgotten(limit: limit)
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
         }
         let dialog = entities.isEmpty
             ? "Nothing forgotten right now."
             : IntentDialogText.found(entities.count)
-        return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
+        return .result(
+            value: entities, dialog: "\(dialog)",
+            view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
+        )
     }
 }
 
@@ -60,19 +64,25 @@ struct SurpriseMeIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<BookmarkAppEntity?> & ProvidesDialog & ShowsSnippetView {
         let collectionID = collection?.id
         let kind = kind?.kind
-        let entity = try await MainActor.run {
+        let picked = try await MainActor.run { () -> (BookmarkAppEntity, Data?)? in
             let library = try IntentLibrary.shared()
             if let collectionID, library.collection(id: collectionID) == nil {
                 throw IntentFailure.collectionMissing
             }
             var generator = SystemRandomNumberGenerator()
-            return library.surprise(collectionID: collectionID, kind: kind, using: &generator)
-                .map(BookmarkAppEntity.init)
+            guard let row = library.surprise(collectionID: collectionID, kind: kind, using: &generator) else {
+                return nil
+            }
+            return (BookmarkAppEntity(row), SnippetThumbnails.make(for: [row])[row.id])
         }
-        guard let entity else {
+        guard let picked else {
             return .result(value: nil, dialog: "Nothing to surprise you with yet.", view: EmptyView())
         }
-        return .result(value: entity, dialog: "Here's one from Tucked.", view: BookmarkCardSnippet(bookmark: entity))
+        let (entity, thumbnail) = picked
+        return .result(
+            value: entity, dialog: "Here's one from Tucked.",
+            view: BookmarkCardSnippet(bookmark: entity, thumbnail: thumbnail)
+        )
     }
 }
 
@@ -98,12 +108,16 @@ struct OnThisDayIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
         let limit = limit
-        let entities = try await MainActor.run {
-            try IntentLibrary.shared().onThisDay(limit: limit).map(BookmarkAppEntity.init)
+        let (entities, thumbnails) = try await MainActor.run {
+            let rows = try IntentLibrary.shared().onThisDay(limit: limit)
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
         }
         let dialog = entities.isEmpty
             ? "Nothing tucked on this day in earlier years."
             : IntentDialogText.found(entities.count)
-        return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
+        return .result(
+            value: entities, dialog: "\(dialog)",
+            view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
+        )
     }
 }

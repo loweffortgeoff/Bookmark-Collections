@@ -63,18 +63,22 @@ struct FindBookmarksIntent: AppIntent {
         let favoritesOnly = favoritesOnly
         let sort = sort.sort
         let limit = limit
-        let entities = try await MainActor.run {
+        let (entities, thumbnails) = try await MainActor.run {
             let library = try IntentLibrary.shared()
             if let collectionID, library.collection(id: collectionID) == nil {
                 throw IntentFailure.collectionMissing
             }
-            return library.find(
+            let rows = library.find(
                 query: query, kind: kind, collectionID: collectionID,
                 favoritesOnly: favoritesOnly, sort: sort, limit: limit
-            ).map(BookmarkAppEntity.init)
+            )
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
         }
         let dialog = entities.isEmpty ? "No bookmarks match." : IntentDialogText.found(entities.count)
-        return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
+        return .result(
+            value: entities, dialog: "\(dialog)",
+            view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
+        )
     }
 }
 
@@ -106,11 +110,15 @@ struct RecentBookmarksIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
         let kind = kind?.kind
         let limit = limit
-        let entities = try await MainActor.run {
-            try IntentLibrary.shared().recent(kind: kind, limit: limit).map(BookmarkAppEntity.init)
+        let (entities, thumbnails) = try await MainActor.run {
+            let rows = try IntentLibrary.shared().recent(kind: kind, limit: limit)
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
         }
         let dialog = entities.isEmpty ? "Nothing tucked yet." : IntentDialogText.found(entities.count)
-        return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
+        return .result(
+            value: entities, dialog: "\(dialog)",
+            view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
+        )
     }
 }
 
@@ -136,10 +144,14 @@ struct ShowFavoritesIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
         let limit = limit
-        let entities = try await MainActor.run {
-            try IntentLibrary.shared().favorites(limit: limit).map(BookmarkAppEntity.init)
+        let (entities, thumbnails) = try await MainActor.run {
+            let rows = try IntentLibrary.shared().favorites(limit: limit)
+            return (rows.map(BookmarkAppEntity.init), SnippetThumbnails.forList(rows))
         }
         let dialog = entities.isEmpty ? "No favorites yet." : IntentDialogText.found(entities.count)
-        return .result(value: entities, dialog: "\(dialog)", view: BookmarkListSnippet(bookmarks: entities))
+        return .result(
+            value: entities, dialog: "\(dialog)",
+            view: BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
+        )
     }
 }
