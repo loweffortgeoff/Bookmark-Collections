@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-11-30 (Tappable result cards on iOS 26; Siri phrases follow them)
+
+- **Decision:** On iOS 26 / macOS 26, the rows of the six result cards (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) open the bookmark when tapped. Each intent has two types: the plain name returns a live `SnippetIntent` card, and a `…LegacyIntent` twin, deprecated at 26, draws the static card on iOS 18 / macOS 15. Shortcuts hides the deprecated twins on 26 (checked on iOS 27.2). The six Siri and Spotlight phrases point at the iOS 26 types, so iOS 18 / macOS 15 keep only Save Link and Save Snippet as phrases. There the six stay Shortcuts actions.
+- **Why:** One `perform()` cannot return both a static card and a live card, because the result types differ. `AppShortcutsBuilder` has no `else`, rejects `#unavailable`, and counts every branch toward the 10-shortcut limit (a test layout hit 14). So the phrases cannot split by OS. Geoff accepted the phrase loss on older systems in exchange for tappable cards. App Intents had not shipped, so the type names could still change.
+- **Follow-up:** Delete the legacy twins when the deployment target reaches 26.
+
 ## 2026-11-29 (v1.2.0 Siri, Shortcuts & Spotlight implementation calls)
 
 Made while building v1.2.0 on `dev/v1.2.0` ([plan](docs/superpowers/plans/2026-11-27-v1.2.0-siri-shortcuts.md), [design](docs/superpowers/specs/2026-11-27-v1.2.0-siri-shortcuts-design.md)). Geoff approved each stop.

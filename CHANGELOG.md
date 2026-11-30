@@ -23,6 +23,13 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 - Fixed: Spotlight refresh builds thumbnails and indexes off the main actor, writes current items before removing stale ones, and never overlaps runs.
 - Changed: Show Forgotten's empty dialog reads "Nothing forgotten right now."; Recent Bookmarks reads "Get 5 recent bookmarks from Tucked" with Kind in the options.
 
+#### Result cards and image titles (2026-11-30)
+
+- Added: result cards show a small preview for images and for links that have one. Only the visible rows are downsampled (120 px).
+- Added: on iOS 26 / macOS 26, a tap on a result-card row opens the bookmark: a link opens in the browser, and an image or snippet opens in Tucked. The six list intents each have a `…LegacyIntent` twin for iOS 18 / macOS 15, which Shortcuts hides on 26.
+- Changed: the six result-card Siri phrases need iOS 26 / macOS 26. iOS 18 / macOS 15 keep Save Link and Save Snippet ([decision](DECISIONS.md#2026-11-30-tappable-result-cards-on-ios-26-siri-phrases-follow-them)).
+- Fixed: an image saved from the share sheet or file import with a UUID file name is titled "Image — <date>" instead of "Text <UUID>". Existing images with an empty or UUID title are renamed the same way when the app becomes active.
+
 #### Changed
 
 - Changed: the library container is opened once per process (`LibraryStore`), shared by the app scene and every intent.
