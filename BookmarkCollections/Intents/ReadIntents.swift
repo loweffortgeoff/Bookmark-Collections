@@ -13,6 +13,10 @@ import SwiftUI
 // card on earlier systems. It is deprecated at 26, which hides it from the
 // Shortcuts action list there. Delete the legacy twins when the deployment
 // target reaches 26. Both twins share one loader in `BookmarkLists`.
+//
+// On macOS the plain-name intents return the static card with tappable rows
+// (`tappableStaticCard`) instead of the live card: macOS 27.3 draws no live
+// card. See DECISIONS.md, 2026-12-03.
 
 enum IntentDialogText {
     /// "Found 1 bookmark." / "Found 3 bookmarks."
@@ -100,6 +104,15 @@ extension BookmarkListOutcome {
         BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails)
     }
 
+    /// The static card with tappable rows, for the macOS 26 intents. Shortcuts,
+    /// Siri, and Spotlight on macOS 27.3 draw no live (`SnippetIntent`) card at
+    /// all, even a plain Text one, but they draw this card and run its row
+    /// buttons (checked 2026-12-03).
+    @available(iOS 26.0, macOS 26.0, *)
+    var tappableStaticCard: BookmarkListSnippet {
+        BookmarkListSnippet(bookmarks: entities, thumbnails: thumbnails, opensOnTap: true)
+    }
+
     /// The live card, for the iOS 26 twins.
     @available(iOS 26.0, macOS 26.0, *)
     var liveCard: BookmarkListSnippetIntent {
@@ -154,6 +167,15 @@ struct FindBookmarksIntent: AppIntent {
         }
     }
 
+    #if os(macOS)
+    func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
+        let outcome = try await BookmarkLists.find(
+            query: query, kind: kind, collection: collection,
+            favoritesOnly: favoritesOnly, sort: sort, limit: limit, thumbnails: true
+        )
+        return .result(value: outcome.entities, dialog: "\(outcome.dialog)", view: outcome.tappableStaticCard)
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await BookmarkLists.find(
             query: query, kind: kind, collection: collection,
@@ -161,6 +183,7 @@ struct FindBookmarksIntent: AppIntent {
         )
         return .result(value: outcome.entities, dialog: "\(outcome.dialog)", snippetIntent: outcome.liveCard)
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "FindBookmarksIntent")
@@ -246,10 +269,17 @@ struct RecentBookmarksIntent: AppIntent {
         }
     }
 
+    #if os(macOS)
+    func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
+        let outcome = try await BookmarkLists.recent(kind: kind, limit: limit, thumbnails: true)
+        return .result(value: outcome.entities, dialog: "\(outcome.dialog)", view: outcome.tappableStaticCard)
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await BookmarkLists.recent(kind: kind, limit: limit, thumbnails: false)
         return .result(value: outcome.entities, dialog: "\(outcome.dialog)", snippetIntent: outcome.liveCard)
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "RecentBookmarksIntent")
@@ -308,10 +338,17 @@ struct ShowFavoritesIntent: AppIntent {
         Summary("Get \(\.$limit) favorites from Tucked")
     }
 
+    #if os(macOS)
+    func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
+        let outcome = try await BookmarkLists.favorites(limit: limit, thumbnails: true)
+        return .result(value: outcome.entities, dialog: "\(outcome.dialog)", view: outcome.tappableStaticCard)
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await BookmarkLists.favorites(limit: limit, thumbnails: false)
         return .result(value: outcome.entities, dialog: "\(outcome.dialog)", snippetIntent: outcome.liveCard)
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "ShowFavoritesIntent")

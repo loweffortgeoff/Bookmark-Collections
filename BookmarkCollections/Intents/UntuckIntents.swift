@@ -31,10 +31,17 @@ struct ShowForgottenIntent: AppIntent {
         Summary("Get \(\.$limit) forgotten bookmarks from Tucked")
     }
 
+    #if os(macOS)
+    func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
+        let outcome = try await BookmarkLists.forgotten(limit: limit, thumbnails: true)
+        return .result(value: outcome.entities, dialog: "\(outcome.dialog)", view: outcome.tappableStaticCard)
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await BookmarkLists.forgotten(limit: limit, thumbnails: false)
         return .result(value: outcome.entities, dialog: "\(outcome.dialog)", snippetIntent: outcome.liveCard)
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "ShowForgottenIntent")
@@ -114,6 +121,19 @@ struct SurpriseMeIntent: AppIntent {
         }
     }
 
+    #if os(macOS)
+    /// macOS 27.3 draws no live card, so the Mac gets the static card with a
+    /// tappable row. See the note at the top of ReadIntents.swift.
+    func perform() async throws -> some IntentResult & ReturnsValue<BookmarkAppEntity?> & ProvidesDialog & ShowsSnippetView {
+        guard let picked = try await SurprisePick.pick(collection: collection, kind: kind, thumbnail: true) else {
+            return .result(value: nil, dialog: "\(SurprisePick.emptyDialog)", view: AnyView(EmptyView()))
+        }
+        return .result(
+            value: picked.entity, dialog: "\(SurprisePick.foundDialog)",
+            view: AnyView(BookmarkCardSnippet(bookmark: picked.entity, thumbnail: picked.thumbnail, opensOnTap: true))
+        )
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<BookmarkAppEntity?> & ProvidesDialog & ShowsSnippetIntent {
         guard let picked = try await SurprisePick.pick(collection: collection, kind: kind, thumbnail: false) else {
             return .result(value: nil, dialog: "\(SurprisePick.emptyDialog)", snippetIntent: EmptySnippetIntent())
@@ -123,6 +143,7 @@ struct SurpriseMeIntent: AppIntent {
             snippetIntent: BookmarkCardSnippetIntent(id: picked.entity.id)
         )
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "SurpriseMeIntent")
@@ -182,10 +203,17 @@ struct OnThisDayIntent: AppIntent {
         Summary("Get \(\.$limit) bookmarks saved on this day from Tucked")
     }
 
+    #if os(macOS)
+    func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetView {
+        let outcome = try await BookmarkLists.onThisDay(limit: limit, thumbnails: true)
+        return .result(value: outcome.entities, dialog: "\(outcome.dialog)", view: outcome.tappableStaticCard)
+    }
+    #else
     func perform() async throws -> some IntentResult & ReturnsValue<[BookmarkAppEntity]> & ProvidesDialog & ShowsSnippetIntent {
         let outcome = try await BookmarkLists.onThisDay(limit: limit, thumbnails: false)
         return .result(value: outcome.entities, dialog: "\(outcome.dialog)", snippetIntent: outcome.liveCard)
     }
+    #endif
 }
 
 @available(iOS, deprecated: 26.0, renamed: "OnThisDayIntent")
