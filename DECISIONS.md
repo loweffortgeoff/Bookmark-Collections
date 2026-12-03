@@ -4,6 +4,14 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-03 (Mac result cards use the static card)
+
+- **Decision:** On macOS 26 and later, the six list and rediscovery intents (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) return the static card with tappable rows (`result(view:)` with `Button(intent:)` rows) instead of the live `SnippetIntent` card. iOS 26 keeps the live card. The split is an `#if os(macOS)` branch in each `perform()`.
+- **Why:** On the Mac mini (macOS 27.3 beta, 26C5056a), Shortcuts, Siri, and Spotlight drew no live card at all. Tucked ran every `SnippetIntent.perform()` with no error, and a test live card holding only `Text` also drew nothing. A static card with the same rows drew, and a row click opened the link (Geoff, 2026-12-03). Static cards were never broken on the Mac; they draw with no frame, so they read as "dialog only".
+- **Cost:** a Mac card shows the result as it was when the action ran. It does not redraw after a row opens or a bookmark is deleted.
+- **Alternative considered:** keep the live card and wait for an Apple fix. Rejected: the Mac would show no card at all until then.
+- **Follow-up:** file an Apple Feedback report with the Text-only live card as the repro. Retest on each new macOS build; when live cards draw, remove the macOS branches.
+
 ## 2026-11-30 (Tappable result cards on iOS 26; Siri phrases follow them)
 
 - **Decision:** On iOS 26 / macOS 26, the rows of the six result cards (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) open the bookmark when tapped. Each intent has two types: the plain name returns a live `SnippetIntent` card, and a `…LegacyIntent` twin, deprecated at 26, draws the static card on iOS 18 / macOS 15. Shortcuts hides the deprecated twins on 26 (checked on iOS 27.2). The six Siri and Spotlight phrases point at the iOS 26 types, so iOS 18 / macOS 15 keep only Save Link and Save Snippet as phrases. There the six stay Shortcuts actions.

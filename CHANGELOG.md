@@ -30,6 +30,10 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 - Changed: the six result-card Siri phrases need iOS 26 / macOS 26. iOS 18 / macOS 15 keep Save Link and Save Snippet ([decision](DECISIONS.md#2026-11-30-tappable-result-cards-on-ios-26-siri-phrases-follow-them)).
 - Fixed: an image saved from the share sheet or file import with a UUID file name is titled "Image — <date>" instead of "Text <UUID>". Existing images with an empty or UUID title are renamed the same way when the app becomes active.
 
+#### Mac result cards (2026-12-03)
+
+- Fixed: on macOS 26, Find Bookmarks, Recent Bookmarks, Show Favorites, Show Forgotten, On This Day, and Surprise Me showed only their dialog ("Found 5 bookmarks.") with no card. macOS 27.3 draws no live `SnippetIntent` card, even a plain Text one. On macOS these six now return the static card with tappable rows, which the Mac draws and whose rows open the bookmark. iOS keeps the live card ([decision](DECISIONS.md#2026-12-03-mac-result-cards-use-the-static-card)).
+
 #### Changed
 
 - Changed: the library container is opened once per process (`LibraryStore`), shared by the app scene and every intent.
