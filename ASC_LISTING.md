@@ -1,6 +1,6 @@
 # App Store Connect — Current Listing (v1.1.3)
 
-Initial release listing for Tucked 1.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
+Current English listing for Tucked 1.1.3. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
 
 ## Subtitle (30 characters max)
 Bookmarks, Images & Snippets — 28 characters
@@ -22,7 +22,7 @@ Catch duplicates, clean up dead links, and save from the clipboard.
 • On iPad, drag links onto an empty library or into a collection to save them there.
 • Settings has a new We Also Make section, plus Version and Rate & Review under About.
 
-## What's New — macOS (paste by hand)
+## What's New — macOS
 Catch duplicates, clean up dead links, and save from the clipboard.
 
 • Add Link fills in a web address you copied, and the menu bar has a new Save Link from Clipboard command.
@@ -117,7 +117,7 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 
 ## Notes
 
-- 2026-11-26 (v1.1.3 release pass): New What's New for iOS and a separate macOS What's New that leaves out the iOS-only items (Quick Actions, Share Sheet notice, Paste button, sheet-dismiss fix). The connector edits only the iOS version, so Geoff pastes the macOS text by hand. Description adds Quick Actions (labeled "On iPhone and iPad"), the clipboard menu bar command, the duplicate notice, and Check for Broken Links; it uses platform labels, so one Description serves both versions. Subtitle, Promotional Text, and Keywords unchanged.
+- 2026-11-26 (v1.1.3 release pass): New What's New for iOS and a separate macOS What's New that leaves out the iOS-only items (Quick Actions, Share Sheet notice, Paste button, sheet-dismiss fix). The connector edits only the iOS version, so Geoff pastes the macOS text by hand. (Update 2026-12-03: macOS What's New was pasted and is live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description was not updated: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches this file.) Description adds Quick Actions (labeled "On iPhone and iPad"), the clipboard menu bar command, the duplicate notice, and Check for Broken Links; it uses platform labels, so one Description serves both versions. Subtitle, Promotional Text, and Keywords unchanged.
 
 - 2026-11-10 (v1.1.1 release pass): Fixes-only What's New. Promotional Text and What's New transferred to both the iOS and macOS 1.1.1 versions and read back; Subtitle and Keywords are unchanged. Description was not transferred: the live copy on both versions is 2,328 characters and ends at "macOS keyboard shortcuts", while this file adds a closing "No accounts, no subscriptions, no ads, and no analytics" line. Decide whether to add that line before submission.
 

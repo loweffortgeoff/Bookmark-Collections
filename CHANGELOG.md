@@ -13,7 +13,7 @@ Fixes, capture polish, and library health. Merged into `main` at `f9839f5`. No p
 #### Delivery
 
 - Delivery (2026-11-26, Mac mini, macOS 27.2, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.1.3 (18) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. iOS build 18 is VALID, export compliance reads false, attached, and live on the App Store since Nov 27, 12:15 PM ET (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28 (approval email, reported by Geoff).
-- ASC copy (2026-11-26): iOS 1.1.3 en-US What's New and Description saved and read back; Promotional Text and Keywords already matched. The macOS What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS). iOS build 18 is attached and released (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28.
+- ASC copy (2026-11-26): iOS 1.1.3 en-US What's New and Description saved and read back; Promotional Text and Keywords already matched. The macOS What's New and Description were prepared in `ASC_LISTING.md` (the connector edits only iOS). macOS What's New was pasted and is live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description was not updated: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches this file. iOS build 18 is attached and released (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28.
 
 #### New
 
@@ -28,6 +28,7 @@ Fixes, capture polish, and library health. Merged into `main` at `f9839f5`. No p
 
 - Fixed: the image viewer pans while zoomed, clamped to the image edges, and no longer drags the sheet closed while zoomed (F20).
 - Fixed: dropping URLs onto an empty library or collection now saves them; new links join the open collection; invalid URLs no longer abort the batch (F22).
+- Fixed: on Mac, dragging from the Safari address bar now saves (`e296bed`, `516d76f`, 2026-11-26).
 
 #### Tests
 
@@ -37,7 +38,7 @@ Fixes, capture polish, and library health. Merged into `main` at `f9839f5`. No p
 - Changed (2026-11-26): Rate & Review opens Tucked's App Store write-review page instead of calling `requestReview()`, which the system may silently skip.
 - Fixed (2026-11-26): the sweep confirms a HEAD 404 or 410 with a ranged GET before flagging the link, and after the last finding is moved the sheet says "Moved N links to Recently Deleted" instead of "All checked links look reachable".
 - Fixed (2026-11-26): Broken Links row buttons read "Open" and "Delete" (VoiceOver keeps the full names), stack vertically at accessibility text sizes instead of breaking labels mid-word, and show red trash icons. A Mac "Couldn't Reach the Internet" report came from a build older than `4457b3a`; current code passes a live 49-link sweep in the macOS sandbox.
-- Verified (2026-11-26, MacBook Pro): final macOS unit suite 321 tests, 0 failures (16 audit and screenshot-seed skips), after the last fixes.
+- Verified (2026-11-26, MacBook Pro): macOS unit suite 321 tests, 0 failures (16 audit and screenshot-seed skips), after the last fixes then on the MacBook Pro. Pre-merge rerun on the Mac mini at `9575aba` was 322 (16 skipped); see TODO.
 - Verified (2026-11-26, Geoff, devices): Save from Clipboard pre-fills Add Link on the iPhone 17 Pro (iOS 27.3) after the system paste prompt; macOS shows no paste prompt before the clipboard read (Mac mini); iCloud push and pull appear to work across devices; pinch while zoomed works.
 - Verified (2026-11-26, MacBook Pro): macOS unit 318, iOS unit 309, macOS UI 20, iOS UI 20, all 0 failures (audit and screenshot-seed skips only).
 - Verified: the paywall item is not a bug. Under `Tucked Audit` with `-free-limit 0`, `$4.99` shows and Unlock is enabled (iPhone 18 Pro, iOS 27.2).

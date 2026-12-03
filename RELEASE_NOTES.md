@@ -19,11 +19,11 @@ Theme: Catch duplicates, clean up dead links, and save from the clipboard.
 
 - **Dropped links save.** Drag links onto an empty library and they save. Links dropped on a collection join it, and one bad address no longer stops the rest. On Mac, dragging from the Safari address bar works.
 
-## macOS What's New (paste by hand)
+## macOS What's New
 
-The App Store Connect connector edits only the iOS version. Paste this into the macOS 1.1.3 version. It leaves out the iOS-only items: Home Screen Quick Actions, the Share Sheet notice, the Paste button, and the sheet-dismiss fix.
+The App Store Connect connector edits only the iOS version, so the macOS 1.1.3 text was pasted by hand. It leaves out the iOS-only items: Home Screen Quick Actions, the Share Sheet notice, the Paste button, and the sheet-dismiss fix.
 
-See `ASC_LISTING.md` ▸ What's New — macOS for the text.
+See `ASC_LISTING.md` ▸ What's New — macOS for the text. Update 2026-12-03: the macOS What's New is pasted and live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description is still stale: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches `ASC_LISTING.md`.
 
 ## What to Test — 1.1.3 (18)
 

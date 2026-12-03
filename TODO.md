@@ -32,7 +32,7 @@ Clipboard *snippet* capture still has no demonstrated gap; v1.1.3 shipped URL cl
 
 ## Done — v1.1.3 (iOS live 2026-11-27; macOS live 2026-11-28)
 
-- [x] **Recheck iCloud push/pull side by side** once all devices run the 1.1.3 TestFlight build (from the 2026-11-26 two-device check).
+- [x] **Recheck iCloud push/pull side by side** (from the 2026-11-26 two-device check) — ticked 2026-11-28 (`8bbae9d`); date, devices, and result were not recorded.
 
 - [x] **Release 1.1.3 (18)** for iOS and macOS. Archived and uploaded 2026-11-26 (Mac mini, macOS 27.2, Xcode 27.2). iOS ASC copy saved and read back.
   - [x] **iOS:** build 18 is VALID, export compliance reads false, attached, and live on the App Store since Nov 27, 12:15 PM ET (ASC read 2026-11-27). — 2026-11-27
@@ -59,7 +59,7 @@ Implemented on `dev/v1.1.3` (2026-11-26, MacBook Pro, macOS 27.2, Xcode 27.2). M
 - [x] **Settings: We Also Make section** (2026-11-26). Five live apps, Tucked excluded, IDs checked against the App Store lookup (Weather in Words `6806063498`; `6760272161` returns nothing). About adds Version and Rate & Review (Q5).
   - [x] Visual: light and dark icons, XXXL text; tap each row to open the App Store. (Geoff, 2026-11-26)
 - [x] **Settings: visible device-observed iCloud sync timestamps** (2026-11-26). Precondition met: SwiftData delivers `NSPersistentCloudKitContainer.eventChangedNotification` on macOS 27.2 (MacBook Pro) and iOS 27.3 (iPhone 17 Pro), Debug builds, CloudKit Development. Both devices stored real push and pull dates.
-  - [x] Two-device check (Geoff, 2026-11-26): push and pull appear to work. Hard to read side by side because his devices run different app builds; recheck once all devices run the 1.1.3 TestFlight build.
+  - [x] Two-device check (Geoff, 2026-11-26): push and pull appear to work. Hard to read side by side because his devices run different app builds; the recheck is closed; see Done, "Recheck iCloud push/pull side by side" (ticked 2026-11-28, `8bbae9d`).
 - [x] **Settings: manual "Check for Broken Links" sweep** (2026-11-26). Library Data entry (Q6); ephemeral review sheet; 8 deterministic checker tests.
   - [x] Real network: a real `404`, an unreachable domain, a bot-walled site, Cancel mid-sweep, Airplane Mode, Open in Browser, single and Move All soft-delete. Simulator (2026-11-26): a sweep of the seeded library finished, found real 404s, skipped the image and snippet, and one soft-delete removed its row.
     - Device (Geoff, 2026-11-26, iPhone, Debug build): all checks pass. httpbin `404` and `410` and a `.invalid` host are listed; `403`, `429`, `503`, and slow `delay/8` links are skipped. Cancel mid-sweep, Airplane Mode (offline screen, Retry), Open, single Delete, Move All, and restore from Recently Deleted work. Open shows a blank page for the httpbin links because they return an empty body (expected).
