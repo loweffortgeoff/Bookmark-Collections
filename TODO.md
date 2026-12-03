@@ -1,6 +1,6 @@
 # Tucked TODO
 
-Next holds the agreed work queue. Deferred holds work with a firm deadline. Backlog holds unscheduled work. Watch List items move only when their stated trigger occurs. Canceled items need a new product decision before they return.
+Next holds the agreed work queue. Deferred holds work with a soft target date. Backlog holds unscheduled work. Watch List items move only when their stated trigger occurs. Canceled items need a new product decision before they return.
 
 Start here for current work; [decisions](DECISIONS.md), [change history](CHANGELOG.md), and the [device matrix](docs/superpowers/archive/cloudkit-device-matrix.md) explain why, what landed, and what still needs verification. If TODO and changelog disagree, TODO is the queue authority.
 
@@ -30,6 +30,7 @@ Approved 2026-11-27 in the Backlog triage ([decision](DECISIONS.md#2026-11-27-ba
 ### Monitor / Unscheduled
 
 - [ ] **Low priority, investigate: Release build window did not appear under remote launch.** On 2026-11-10 Claude launched the same build with the same `open -n … --args -ui-testing -ApplePersistenceIgnoreState YES` command from the agent session (MacBook, macOS 27.2). It happened twice. The second run had screen recording granted and a screenshot confirms it: Tucked is frontmost with its menu bar and status item, but no window opens in 20 s. The same command from Geoff's T3 terminal opens the window. Cause not known; it may be how a background agent process launches the app. Recheck only if a user sees a window-less launch.
+- [ ] **When the deployment target reaches iOS 26 / macOS 26: delete the `…LegacyIntent` twins.** v1.2.0 ships each result-card intent (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) twice. The plain name has a live, tappable card. The deprecated `…LegacyIntent` draws the static card on iOS 18 / macOS 15. When the floor is 26: delete the twins and `BookmarkListOutcome.staticCard`, and remove the `if #available` around the six phrases in `TuckedShortcuts`. Background: `DECISIONS.md` 2026-11-30 on `dev/v1.2.0` (filed 2026-11-30).
 
 
 Clipboard *snippet* capture still has no demonstrated gap; v1.1.3 shipped URL clipboard assist only.
