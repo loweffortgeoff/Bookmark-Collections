@@ -23,7 +23,7 @@ Theme: Catch duplicates, clean up dead links, and save from the clipboard.
 
 The App Store Connect connector edits only the iOS version, so the macOS 1.1.3 text was pasted by hand. It leaves out the iOS-only items: Home Screen Quick Actions, the Share Sheet notice, the Paste button, and the sheet-dismiss fix.
 
-See `ASC_LISTING.md` ▸ What's New — macOS for the text. Update 2026-12-03: the macOS What's New is pasted and live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description is still stale: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches `ASC_LISTING.md`.
+See `ASC_LISTING.md` ▸ What's New — macOS for the text. Update 2026-12-03: the macOS What's New is pasted and live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description is still stale: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches `ASC_LISTING.md`. Decision 2026-12-03 (Geoff): update the macOS Description with 1.2.0, not on the live 1.1.3 version.
 
 ## What to Test — 1.1.3 (18)
 

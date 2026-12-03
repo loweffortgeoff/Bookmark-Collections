@@ -32,7 +32,7 @@ Clipboard *snippet* capture still has no demonstrated gap; v1.1.3 shipped URL cl
 
 ## Done — v1.1.3 (iOS live 2026-11-27; macOS live 2026-11-28)
 
-- [x] **Recheck iCloud push/pull side by side** (from the 2026-11-26 two-device check) — ticked 2026-11-28 (`8bbae9d`); date, devices, and result were not recorded.
+- [x] **Recheck iCloud push/pull side by side** (from the 2026-11-26 two-device check) — ticked 2026-11-28 (`8bbae9d`) on iPhone 17 and iPhone 17 Pro (per Geoff, 2026-12-03); date and result were not recorded.
 
 - [x] **Release 1.1.3 (18)** for iOS and macOS. Archived and uploaded 2026-11-26 (Mac mini, macOS 27.2, Xcode 27.2). iOS ASC copy saved and read back.
   - [x] **iOS:** build 18 is VALID, export compliance reads false, attached, and live on the App Store since Nov 27, 12:15 PM ET (ASC read 2026-11-27). — 2026-11-27
