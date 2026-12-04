@@ -21,7 +21,7 @@ struct LibraryContentView: View {
                 SpotlightSync.shared.schedule()
                 let repository = BookmarkRepository(context: context)
                 try? repository.reconcileDuplicates()
-                try? repository.repairSystemImageTitles()
+                _ = try? repository.repairSystemImageTitles()
                 _ = try? repository.purgeExpiredDeleted()
                 let enricher = MetadataEnricher(
                     context: context,
