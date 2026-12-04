@@ -1,6 +1,8 @@
+import Foundation
 import Observation
 
-/// What a menu bar item or Home Screen Quick Action asks the library window to show.
+/// What a menu bar item, Home Screen Quick Action, App Intent, or Spotlight
+/// tap asks the library window to show.
 enum MenuBarRequest: Equatable {
     case destination(LibraryDestination)
     case search
@@ -8,6 +10,16 @@ enum MenuBarRequest: Equatable {
     case addLink(prefilledURL: String?)
     case saveFromClipboard
     case newSnippet
+    /// Select and highlight the bookmark with this id (Spotlight).
+    case focusBookmark(UUID)
+    /// Focus the bookmark, then open its image viewer or snippet, as a card
+    /// tap does (Open Bookmark for images and snippets).
+    case showBookmark(UUID)
+}
+
+/// Mac Settings › Menu Bar. On by default so existing users keep the item.
+enum MenuBarPreference {
+    static let showsItemKey = "showsMenuBarItem"
 }
 
 /// Hands a menu bar or Quick Action choice to the library window. The window
@@ -22,6 +34,10 @@ final class MenuBarRouter {
     private(set) var pending: MenuBarRequest?
     /// Bumps on every request so repeating the same choice still triggers `onChange`.
     private(set) var generation = 0
+    /// True while an unsaved draft, the paywall, or a drop summary is up.
+    /// The library window keeps it current, so an intent can tell that its
+    /// request will be dropped.
+    var isBlocked = false
 
     func request(_ request: MenuBarRequest) {
         pending = request

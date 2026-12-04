@@ -55,3 +55,33 @@ that makes the first error findable.
   `ScreenshotSeedTests`. UI suites skip 1:
   `PaywallFlowAuditTests.testPurchaseClearsRestoreErrorAndUnlocksRunningApp`
   (also `Tucked Audit` only). Any other skip is new — find out why.
+
+## App Intents Testing (v1.2.0)
+
+- **After a new build, re-add Tucked actions in Shortcuts.** A saved action
+  keeps the definition from the build it was added under. After an intent's
+  signature changes it can fail (for example "perform() returned types not
+  declared in method signature") until you remove the action and add it again
+  (2026-11-29).
+- **Mac: an App Store copy in `/Applications` hides the dev build's intents.**
+  Same bundle ID, no App Intents, so Shortcuts reports "action could not be
+  found". Remove the App Store copy (Geoff's call) and install the dev build
+  with `scripts/install-mac.sh`.
+- **Simulator: test intents against a seeded library.** Launch Tucked with
+  `-ui-testing` and leave it running. Intents then run inside that process
+  and see its in-memory seed (an image, a snippet, and the "Reading"
+  collection). A relaunch reseeds with new link ids, so re-pick bookmark
+  parameters after it.
+- **Check intent availability in the build metadata.** Read
+  `Tucked.app/Metadata.appintents/extract.actionsdata` (JSON) in DerivedData.
+  Each action's `availabilityAnnotations` shows `introducedVersion` and
+  `deprecatedVersion`, and `autoShortcuts` lists the App Shortcuts that were
+  exported. Shortcuts hides an intent marked `@available(iOS, deprecated:)`
+  on that OS and later (confirmed on iOS 27.2, 2026-11-30). This is how the
+  `…LegacyIntent` twins stay out of the action list on iOS 26+.
+- **`appShortcuts` limits (Apple).** `AppShortcutsBuilder` accepts only
+  `if #available` with no `else`, and rejects `#unavailable`. The
+  10-shortcut limit counts every branch, so a build fails with "Found 14 App
+  Shortcuts, but each app may have at most 10". The metadata extractor also
+  ignores a `do { }` block: shortcuts inside one are not exported. So a
+  phrase cannot point at different intent types per OS (2026-11-30).

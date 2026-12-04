@@ -82,15 +82,10 @@ final class ShareCaptureModel: ObservableObject {
                 guard let data = capture.previewImageData else {
                     throw ShareCaptureError.missingImageData
                 }
-                let title: String
-                if let suggested = capture.suggestedTitle, !suggested.isEmpty {
-                    title = suggested
-                } else {
-                    title = "Image — \(Date().formatted(date: .abbreviated, time: .omitted))"
-                }
+                // saveImage swaps an empty or system-generated name for "Image — <date>".
                 let bookmark = try BookmarkRepository(context: context).saveImage(
                     data: data,
-                    title: title,
+                    title: capture.suggestedTitle ?? "",
                     collection: collection,
                     favorite: favorite
                 )

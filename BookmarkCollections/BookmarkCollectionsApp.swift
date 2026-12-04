@@ -23,6 +23,9 @@ struct BookmarkCollectionsApp: App {
     @State private var storefront = Storefront()
     @State private var menuBarRouter = MenuBarRouter.shared
     @State private var syncHealth: SyncHealthMonitor
+    #if os(macOS)
+    @AppStorage(MenuBarPreference.showsItemKey) private var showsMenuBarItem = true
+    #endif
     private let container: ModelContainer?
 
     init() {
@@ -31,16 +34,15 @@ struct BookmarkCollectionsApp: App {
         // Observe CloudKit mirroring events before the container opens so
         // launch-time sync activity is recorded.
         let monitor = SyncHealthMonitor()
+        monitor.onRemoteImport = { SpotlightSync.shared.schedule() }
         monitor.start()
         _syncHealth = State(initialValue: monitor)
-        container = Self.openLibrary(runtime: runtime) {
-            try ModelContainerFactory.make(
-                inMemory: runtime.usesInMemoryStore,
-                cloudKit: runtime.usesCloudKit
-            )
-        }
+        container = LibraryStore.shared
         if let container, runtime.isUITesting {
             Self.seedUITestLibrary(in: container.mainContext)
+        }
+        if !runtime.usesInMemoryStore {
+            SpotlightSync.shared.start()
         }
     }
 
@@ -52,7 +54,7 @@ struct BookmarkCollectionsApp: App {
         }
         .commands { BookmarkCommands() }
 
-        MenuBarExtra("Tucked", systemImage: "bookmark") {
+        MenuBarExtra("Tucked", systemImage: "bookmark", isInserted: $showsMenuBarItem) {
             MenuBarContent(router: menuBarRouter)
         }
         #else
