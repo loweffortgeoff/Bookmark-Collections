@@ -1,6 +1,6 @@
-# App Store Connect — Current Listing (v1.1.3)
+# App Store Connect — Current Listing (v1.2.0)
 
-Current English listing for Tucked 1.1.3. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
+Current English listing for Tucked 1.2.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
 
 ## Subtitle (30 characters max)
 Bookmarks, Images & Snippets — 28 characters
@@ -8,30 +8,24 @@ Bookmarks, Images & Snippets — 28 characters
 Rationale: The app name ("Tucked") does not contain any category keywords, so the subtitle carries the primary discovery terms. "Bookmarks", "Images", and "Snippets" name the three item kinds Tucked stores while indexing high-intent searches for bookmark managers, image/screenshot savers, and text snippet tools.
 
 ## Promotional Text (170 characters max)
-Save links, screenshots, and highlighted text from the Share Sheet on iPhone, iPad, and Mac. Forgotten and Surprise me bring back what you tucked away and never opened. — 168 characters
+Save links, screenshots, and snippets from the Share Sheet, Siri, or Shortcuts on iPhone, iPad, and Mac. Find anything in Spotlight, or untuck what you forgot. — 159 characters
 
 ## What's New
-Catch duplicates, clean up dead links, and save from the clipboard.
+Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
 
-• Home Screen Quick Actions: touch and hold the Tucked icon to add a link, save from the clipboard, write a snippet, or search.
-• Tucked tells you when a link is already saved, in Add Link and in the Share Sheet. In Add Link, tap View to go to it.
-• Add Link offers Paste when you have copied a web address.
-• New: Check for Broken Links in Settings ▸ Library Data finds links that no longer load, so you can open or remove them.
-• Settings ▸ iCloud shows when this device last sent and received changes.
-• You can pan a zoomed image, and the viewer no longer closes while you are zoomed in.
-• On iPad, drag links onto an empty library or into a collection to save them there.
-• Settings has a new We Also Make section, plus Version and Rate & Review under About.
+• Siri & App Shortcuts: 8 built-in phrases let you save links and snippets, search your library, check recent or favorite saves, or rediscover something with Show Forgotten, Surprise Me, and On This Day.
+• 12 Shortcuts actions: find, browse, save, favorite, move, and open bookmarks or collections. Most run in the background and show a result card without bringing Tucked forward; on iOS 26, tap any row to open it.
+• Spotlight search: your saved links, images, and snippets appear in Spotlight. Tap a result to jump straight to it in Tucked.
+• Shared images with random system filenames now get a clean dated title (like "Image — Dec 3") instead of a UUID string, and existing ones are repaired automatically.
 
 ## What's New — macOS
-Catch duplicates, clean up dead links, and save from the clipboard.
+Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
 
-• Add Link fills in a web address you copied, and the menu bar has a new Save Link from Clipboard command.
-• Add Link tells you when a link is already tucked. Click View to go to it.
-• New: Check for Broken Links in Settings ▸ Library Data finds links that no longer load, so you can open or remove them.
-• Settings ▸ iCloud shows when this Mac last sent and received changes.
-• Drag links onto an empty library or into a collection to save them there. One bad address no longer stops the rest.
-• You can pan a zoomed image.
-• Settings has a new We Also Make section, plus Version and Rate & Review under About.
+• Siri & App Shortcuts: 8 built-in phrases let you save links and snippets, search your library, check recent or favorite saves, or rediscover something with Show Forgotten, Surprise Me, and On This Day.
+• 12 Shortcuts actions: find, browse, save, favorite, move, and open bookmarks or collections. Most run in the background and show a result card without bringing Tucked forward; on macOS 26, click any row to open it.
+• Spotlight search: your saved links, images, and snippets appear in Spotlight. Click a result to jump straight to it in Tucked.
+• New setting: turn off Settings ▸ Menu Bar ▸ Show Tucked in Menu Bar if you prefer to reach Tucked from the Dock only.
+• Shared images with random system filenames now get a clean dated title (like "Image — Dec 3") instead of a UUID string, and existing ones are repaired automatically.
 
 ## Description
 Tucked — Save it now. Actually find it later.
@@ -47,8 +41,13 @@ Capture From Anywhere
 • On iPhone and iPad, the Save to Tucked Share Sheet lets you assign a Collection and mark Favorite right as you save.
 • On Mac, Save to Tucked uses Quick Save: one click in any Share menu saves the link, image, or highlighted text immediately without interrupting your work.
 • On iPhone and iPad, Home Screen Quick Actions jump straight to Add Link, Save from Clipboard, New Snippet, or Search.
-• On Mac, Tucked stays in the menu bar for quick jumps to Search, Links, Images, and Snippets, or to save a link you copied.
+• On Mac, Tucked stays in the menu bar (optional in Settings) for quick jumps to Search, Links, Images, and Snippets, or to save a link you copied.
 • Tucked tells you when a link is already in your library, so you do not save it twice.
+
+Siri, Shortcuts & Spotlight
+• Ask Siri to save a link or snippet, find bookmarks, show recent or favorite saves, or surface forgotten items without leaving what you are doing.
+• Build automations with 12 Shortcuts actions that run in the background and show result cards you can tap or click to open.
+• Search your saved links, images, and snippets right from Spotlight and jump straight to the card in Tucked.
 
 Clean, Predictable Organization
 • Each item belongs to zero or one Collection, plus an independent Favorites list — no messy tag sprawl to maintain.
@@ -116,6 +115,8 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 - "research" ↔ "curate"
 
 ## Notes
+
+- 2026-12-03 (v1.2.0 release pass): New Promotional Text (159 chars), iOS and macOS What's New (macOS adds the "Show Tucked in Menu Bar" toggle), and updated Description adding the Siri, Shortcuts & Spotlight section and noting the optional Mac menu bar setting. Per Geoff's 2026-12-03 decision, the macOS Description should also be pasted in App Store Connect with 1.2.0 so macOS catches up to the full current listing. Subtitle and Keywords unchanged.
 
 - 2026-11-26 (v1.1.3 release pass): New What's New for iOS and a separate macOS What's New that leaves out the iOS-only items (Quick Actions, Share Sheet notice, Paste button, sheet-dismiss fix). The connector edits only the iOS version, so Geoff pastes the macOS text by hand. (Update 2026-12-03: macOS What's New was pasted and is live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description was not updated: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches this file. Decision 2026-12-03 (Geoff): update the macOS Description with 1.2.0, not on the live 1.1.3 version.) Description adds Quick Actions (labeled "On iPhone and iPad"), the clipboard menu bar command, the duplicate notice, and Check for Broken Links; it uses platform labels, so one Description serves both versions. Subtitle, Promotional Text, and Keywords unchanged.
 

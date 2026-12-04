@@ -4,9 +4,14 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
-### 1.2.0 — in progress on `dev/v1.2.0` (not released)
+### 1.2.0 — 2026-12-03 (iOS and macOS, build 19 — uploaded, not submitted)
 
-Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit configuration change.
+Siri, Shortcuts & Spotlight. Merged into `main` at `31cc174` (plus `fe541fa` to silence an unused-result warning). No persisted model, entitlement, or StoreKit configuration change, so no CloudKit Production deploy is needed. Marketing version set to 1.2.0 and build set to 19 in the release pass.
+
+#### Delivery
+
+- Delivery (2026-12-03, MacBook Pro, macOS 27.2.1, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.2.0 (19) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 19 (min OS 18.0) and macOS build 19 (min OS 15.0) under 1.2.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Neither build is attached to the `PREPARE_FOR_SUBMISSION` 1.2.0 versions and nothing is submitted.
+- ASC copy (2026-12-03): iOS 1.2.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS).
 
 #### New
 
@@ -15,6 +20,7 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 - Added: result cards and lists in Siri and Shortcuts, and friendly dialogs for empty results, the free limit, a missing bookmark or collection, and a blocked route.
 - Added: 8 App Shortcuts phrases ("Save a link in Tucked", …).
 - Added: Spotlight indexing of active bookmarks. It refreshes on launch, on return to the foreground, on every save, and after an iCloud import. A tap selects the bookmark in Tucked.
+- Added (Mac): Settings ▸ Menu Bar ▸ "Show Tucked in Menu Bar" toggle (on by default) to hide the menu bar item while keeping Tucked in the Dock (`3b3d442`).
 
 #### Fixed (review and device pass, 2026-11-29)
 
@@ -39,9 +45,11 @@ Siri, Shortcuts & Spotlight. No persisted model, entitlement, or StoreKit config
 - Changed: the library container is opened once per process (`LibraryStore`), shared by the app scene and every intent.
 - Changed: `BookmarkRepository.saveKeepingUnsetFields` saves a link and changes only the collection or favorite value that is set.
 
-#### Tests
+#### Tests and Verification
 
 - Added: `LibraryStoreTests`, `IntentLibraryTests`, `IntentEntityMappingTests`, `IntentWriteTests`, `IntentUntuckTests`, `IntentMissingEntityTests`, `SpotlightIndexerTests`, and new cases in `BookmarkRepositoryTests`, `QuickActionRoutingTests`, and `SyncHealthMonitorTests`.
+- Verified (2026-12-03, Mac mini, macOS 27.3 beta, Xcode 27.2; iPhone 18 Pro clone on iOS 27.2, at `965a3ee`): `BookmarkCollections` iOS 403 tests (0 failures, 17 expected skips), macOS 407 tests (0 failures, 17 expected skips); `Tucked Audit` iOS 403 tests (0 failures, 1 expected skip), macOS 392 + 15/15 StoreKit audit re-run (0 failures).
+- Verified (2026-11-29 to 2026-12-03, Geoff, devices): iPhone 17 Pro, iPad mini, and Mac mini passes (dark-mode cards, tappable cards on iPhone/iPad, all six Mac static clickable cards, Spotlight, live Mac menu bar toggle, and Siri voice phrases on `main`). iOS 18 / macOS 15 hardware checks skipped (no devices on those OS versions).
 
 > **Platform note:** 1.0.1 and 1.0.2 shipped on iOS only. The approved Mac 1.0 (2026-11-02) carries the 1.0 source plus the Mac App Review fix (window reopen, unused entitlements; `4931b3a`). 1.1.0 is the first shared iOS and macOS update, so it brings the 1.0.1 and 1.0.2 changes to Mac.
 

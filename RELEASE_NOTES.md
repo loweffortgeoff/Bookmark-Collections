@@ -1,3 +1,32 @@
+# Release Notes — v1.2.0
+
+Theme: Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
+
+## NEW
+
+- **Siri and App Shortcuts.** Eight built-in phrases let you save links and snippets, search your library, check recent or favorite saves, or rediscover something with Show Forgotten, Surprise Me, and On This Day.
+- **12 Shortcuts actions.** Find, browse, save, favorite, move, and open bookmarks or collections in Shortcuts. Most actions run in the background and show a result card without bringing Tucked forward; on iOS 26 and macOS 26, tapping a card row opens the bookmark directly.
+- **Spotlight search.** Your saved links, images, and snippets appear in Spotlight. Tap a result to jump straight to that item in Tucked.
+- **Hide the Mac menu bar item** (Mac). Turn off Settings ▸ Menu Bar ▸ Show Tucked in Menu Bar if you prefer to reach Tucked from the Dock only.
+
+## FIXED
+
+- **Readable titles for shared images.** Images shared or imported with random system filenames now get a dated title (like "Image — Dec 3") instead of a UUID string, and existing UUID-named images are repaired automatically.
+
+## macOS What's New & Description
+
+The App Store Connect connector edits only the iOS version, so the macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` to paste by hand. Per the 2026-12-03 decision, this release also updates the macOS Description to match the current full listing.
+
+## What to Test — 1.2.0 (19)
+
+- **Siri phrases:** Run the built-in phrases (e.g., "Show my recent bookmarks in Tucked", "Surprise me in Tucked", "Save a link in Tucked"). Confirm result cards appear without bringing Tucked forward and rows open on tap.
+- **Shortcuts:** Run Find Bookmarks, Show Forgotten, On This Day, and Save Snippet in Shortcuts. Confirm deleted bookmarks in saved shortcuts report a friendly message instead of an empty picker.
+- **Spotlight:** Search Spotlight for a saved link, image, or snippet title and tap the result. Confirm Tucked opens to that card.
+- **Mac menu bar toggle:** In Settings ▸ Menu Bar, toggle "Show Tucked in Menu Bar" off and back on.
+- **Shared image titles:** Share an image with a UUID filename and confirm it saves with a dated "Image — <date>" title.
+
+---
+
 # Release Notes — v1.1.3
 
 Theme: Catch duplicates, clean up dead links, and save from the clipboard.
