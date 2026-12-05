@@ -4,13 +4,13 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
-### 1.2.0 — 2026-12-03 (iOS and macOS, build 19 — uploaded, not submitted)
+### 1.2.0 — 2026-12-03 (iOS and macOS, build 19 — Ready for Sale on iOS and macOS; per Geoff, 2026-12-05, from ASC)
 
 Siri, Shortcuts & Spotlight. Merged into `main` at `31cc174` (plus `fe541fa` to silence an unused-result warning). No persisted model, entitlement, or StoreKit configuration change, so no CloudKit Production deploy is needed. Marketing version set to 1.2.0 and build set to 19 in the release pass.
 
 #### Delivery
 
-- Delivery (2026-12-03, MacBook Pro, macOS 27.2.1, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.2.0 (19) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 19 (min OS 18.0) and macOS build 19 (min OS 15.0) under 1.2.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Neither build is attached to the `PREPARE_FOR_SUBMISSION` 1.2.0 versions and nothing is submitted.
+- Delivery (2026-12-03, MacBook Pro, macOS 27.2.1, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.2.0 (19) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 19 (min OS 18.0) and macOS build 19 (min OS 15.0) under 1.2.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Neither build is attached to the `PREPARE_FOR_SUBMISSION` 1.2.0 versions and nothing is submitted. (Update 2026-12-05: Ready for Sale on iOS and macOS, per Geoff, from ASC.)
 - ASC copy (2026-12-03): iOS 1.2.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS).
 
 #### New
