@@ -11,7 +11,7 @@ Siri, Shortcuts & Spotlight. Merged into `main` at `31cc174` (plus `fe541fa` to 
 #### Delivery
 
 - Delivery (2026-12-03, MacBook Pro, macOS 27.2.1, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.2.0 (19) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 19 (min OS 18.0) and macOS build 19 (min OS 15.0) under 1.2.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Neither build is attached to the `PREPARE_FOR_SUBMISSION` 1.2.0 versions and nothing is submitted. (Update 2026-12-05: Ready for Sale on iOS and macOS, per Geoff, from ASC.)
-- ASC copy (2026-12-03): iOS 1.2.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS).
+- ASC copy (2026-12-03): iOS 1.2.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS). (Update 2026-12-05: pasted into ASC with 1.2.0, per Geoff.)
 
 #### New
 
@@ -60,7 +60,7 @@ Fixes, capture polish, and library health. Merged into `main` at `f9839f5`. No p
 #### Delivery
 
 - Delivery (2026-11-26, Mac mini, macOS 27.2, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.1.3 (18) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. iOS build 18 is VALID, export compliance reads false, attached, and live on the App Store since Nov 27, 12:15 PM ET (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28 (approval email, reported by Geoff).
-- ASC copy (2026-11-26): iOS 1.1.3 en-US What's New and Description saved and read back; Promotional Text and Keywords already matched. The macOS What's New and Description were prepared in `ASC_LISTING.md` (the connector edits only iOS). macOS What's New was pasted and is live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description was not updated: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches this file. Decision 2026-12-03 (Geoff): update the macOS Description with 1.2.0, not on the live 1.1.3 version. iOS build 18 is attached and released (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28.
+- ASC copy (2026-11-26): iOS 1.1.3 en-US What's New and Description saved and read back; Promotional Text and Keywords already matched. The macOS What's New and Description were prepared in `ASC_LISTING.md` (the connector edits only iOS). macOS What's New was pasted and is live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description was not updated: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches this file. Decision 2026-12-03 (Geoff): update the macOS Description with 1.2.0, not on the live 1.1.3 version. (Update 2026-12-05: the 1.2.0 macOS Description was pasted into ASC and replaced this 1.1.3 live text, per Geoff.) iOS build 18 is attached and released (ASC read 2026-11-27). macOS 1.1.3 approved and auto-released 2026-11-28.
 
 #### New
 
