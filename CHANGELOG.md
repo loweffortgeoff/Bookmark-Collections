@@ -4,6 +4,22 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
+### 1.3.0 — In progress (`dev/v1.3.0`)
+
+Visual polish (Phase 1) plus planned v1.3.0 visual-tuck and image-import work. No persisted SwiftData schema change.
+
+#### Changed (2026-12-07)
+
+- Added: Tucked brand `AccentColor` (indigo-violet, light/dark) and `TuckedMark` image asset, backed by `TuckedTheme` surface tokens applied from `BookmarkCollectionsApp`.
+- Changed: redesigned `BookmarkCard` with `16pt` clipped continuous corners (rounding top preview corners), hairline border, elevated shadow, off-main-thread cached `FaviconThumbnail` beside domains, frosted top-left collection badge (hidden inside collection views), frosted top-right gold Favorite badge (hidden in selection mode), and deterministic domain-tinted gradient fallbacks with a centered favicon/monogram badge.
+- Changed: `SnippetExcerpt` now renders on a warm paper-tinted surface with an indigo quote glyph and serif excerpt typography.
+- Changed: `LibraryGridView` uses a grouped canvas background so cards lift cleanly in Light and Dark modes, with matching `16pt` focus highlight corners.
+- Changed: `PaywallView` uses the Tucked app icon with an ambient brand glow and an elevated feature card with tinted rounded-square icon tiles.
+
+#### Tests and Verification (2026-12-07)
+
+- Verified: macOS `BookmarkCollectionsTests` (387 passed, 16 expected skips, 0 failures), targeted macOS UI tests (`testBookmarkCardExposesOrganizationAndFavoriteState`, `testSelectionModeOffersBulkActions`: 2 passed, 0 failures), signed generic iOS build (`generic/platform=iOS`), and iOS Simulator visual check on iPhone 18 Pro (iOS 27.2) covering Light mode, Dark mode, snippet cards, collection/favorite badges, and Paywall.
+
 ### 1.2.0 — 2026-12-03 (iOS and macOS, build 19 — Ready for Sale on iOS and macOS; per Geoff, 2026-12-05, from ASC)
 
 Siri, Shortcuts & Spotlight. Merged into `main` at `31cc174` (plus `fe541fa` to silence an unused-result warning). No persisted model, entitlement, or StoreKit configuration change, so no CloudKit Production deploy is needed. Marketing version set to 1.2.0 and build set to 19 in the release pass.

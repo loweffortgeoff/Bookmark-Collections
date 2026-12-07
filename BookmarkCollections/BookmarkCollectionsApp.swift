@@ -67,15 +67,18 @@ struct BookmarkCollectionsApp: App {
 
     @ViewBuilder
     private var libraryContent: some View {
-        if let container {
-            LibraryContentView()
-                .environment(storefront)
-                .environment(menuBarRouter)
-                .environment(syncHealth)
-                .modelContainer(container)
-        } else {
-            LibraryStoreFailureView()
+        Group {
+            if let container {
+                LibraryContentView()
+                    .environment(storefront)
+                    .environment(menuBarRouter)
+                    .environment(syncHealth)
+                    .modelContainer(container)
+            } else {
+                LibraryStoreFailureView()
+            }
         }
+        .tint(TuckedTheme.accent)
     }
 
     static func openLibrary(

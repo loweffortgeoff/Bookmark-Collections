@@ -10,6 +10,7 @@ Start here for current work; [decisions](DECISIONS.md), [change history](CHANGEL
 
 Approved 2026-11-27 in the Backlog triage ([decision](DECISIONS.md#2026-11-27-backlog-triage-after-v113)). One product bet: save what you *saw*. No persisted SwiftData schema change is expected. Write a spec before work starts.
 
+- [x] **Visual polish — Phase 1 (brand palette, cards, snippets, paywall)** (2026-12-07, on `dev/v1.3.0`). Added indigo-violet `AccentColor` and `TuckedMark` assets plus `TuckedTheme` surface tokens; redesigned `BookmarkCard` with `16pt` clipped squircle corners, hairline border, elevated shadow, off-main-thread cached `FaviconThumbnail`, frosted top-left collection pill and top-right gold Favorite star, and domain-seeded gradient fallbacks; upgraded `SnippetExcerpt` to a warm editorial quote card; added grouped canvas background to `LibraryGridView`; branded `PaywallView` with the Tucked icon and elevated feature card. Phases 2 & 3 (list/grid toggle, quick filter pills, rich detail sheet, visual collection cards, masonry) remain candidates for later update cycles if Phase 1 passes muster.
 - [ ] **Visual tuck (OCR / screenshot search).** On-device Vision OCR so screenshots are searchable; optional “links found in this image.” Privacy-fit (no cloud AI). Rough size: 1–2 weeks for a useful v1.
 - [ ] **Photos-picker in-app image import.** An alternate in-app import path; Share surfaces already capture images.
 - [ ] **Drag & drop image import onto the library grid (Mac/iPad).** Reuse the v1.1.3 F22 drop path where it fits.

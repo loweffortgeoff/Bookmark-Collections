@@ -7,6 +7,7 @@ private let dropLog = Logger(subsystem: "com.loweffortapps.BookmarkCollections",
 
 struct LibraryGridView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let bookmarks: [Bookmark]
@@ -56,13 +57,15 @@ struct LibraryGridView: View {
                                     ZStack(alignment: .topTrailing) {
                                         BookmarkCard(
                                             bookmark: bookmark,
+                                            showsCollectionBadge: !isViewingCollection,
+                                            showsFavoriteBadge: !isSelecting,
                                             onOpen: cardOpenAction(for: bookmark),
                                             onCommandSelection: { onCommandSelection(bookmark) }
                                         )
                                         .frame(width: layout.cellWidth)
                                         .overlay {
                                             if focusedBookmarkID == bookmark.persistentModelID {
-                                                RoundedRectangle(cornerRadius: 14)
+                                                RoundedRectangle(cornerRadius: 16, style: .continuous)
                                                     .stroke(Color.accentColor, lineWidth: 3)
                                                     .padding(-4)
                                                     .accessibilityHidden(true)
@@ -100,6 +103,7 @@ struct LibraryGridView: View {
                 }
             }
         }
+        .background(TuckedTheme.canvasBackground)
         // On the outer stack so an empty library or collection accepts drops too.
         // Reads `public.url` from each item. On macOS, SwiftUI delivers
         // Safari's address-bar drag (a URL plus a `.webloc` file promise) as
@@ -175,6 +179,11 @@ struct LibraryGridView: View {
     private var dropTargetCollection: BookmarkCollection? {
         guard case let .collection(id) = destination else { return nil }
         return collections.first(where: { $0.id == id })
+    }
+
+    private var isViewingCollection: Bool {
+        if case .collection = destination { return true }
+        return false
     }
 
     private var selectedBookmarks: [Bookmark] {
