@@ -52,7 +52,7 @@ struct LibraryGridView: View {
                         let layout = GridLayout(width: proxy.size.width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                         ScrollViewReader { scrollProxy in
                         ScrollView {
-                            LazyVGrid(columns: layout.columns, spacing: 18) {
+                            LazyVGrid(columns: layout.columns, spacing: GridLayout.rowSpacing) {
                                 ForEach(visible, id: \.persistentModelID) { bookmark in
                                     ZStack(alignment: .topTrailing) {
                                         BookmarkCard(
@@ -338,13 +338,18 @@ struct LibraryGridView: View {
 /// width an input every cell re-renders with, so cells resize in place
 /// instead of the grid being torn down and rebuilt as the width changes.
 private struct GridLayout {
+    #if os(macOS)
+    static let padding: CGFloat = 24
+    static let minimumCellWidth: CGFloat = 240
+    static let maximumCellWidth: CGFloat = 300
+    static let spacing: CGFloat = 20
+    static let rowSpacing: CGFloat = 20
+    #else
     static let padding: CGFloat = 16
     static let minimumCellWidth: CGFloat = 160
     static let maximumCellWidth: CGFloat = 210
-    #if os(macOS)
-    static let spacing: CGFloat = 18
-    #else
     static let spacing: CGFloat = 14
+    static let rowSpacing: CGFloat = 18
     #endif
 
     let columns: [GridItem]
