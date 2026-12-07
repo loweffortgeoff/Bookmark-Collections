@@ -4,6 +4,13 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-07 (Compiled brand accent with native sidebar selection)
+
+- **Decision:** Restore a single compiled `AccentColor` (indigo-violet, light/dark, pulled from the app icon) via `.tint(TuckedTheme.accent)` at the app root while keeping native `List(selection:)` in `CollectionListView` with no runtime theme picker or custom sidebar row backgrounds.
+- **Why:** Phase 1 visual polish introduces a cohesive brand identity across toolbar controls, sidebar icons, cards, snippets, and the paywall without giving up native macOS/iOS sidebar keyboard navigation, hover states, vibrancy, or Liquid Glass.
+- **Alternative considered:** Keep the sidebar and chrome on the platform system accent and apply the Tucked palette only inside cards, snippets, and the paywall. Geoff chose to stand pat with the compiled brand accent and native sidebar.
+- **Supersedes:** [2026-08-12 (Native system accent)](#2026-08-12-native-system-accent) for the single compiled accent; the rejection of a runtime color picker and custom sidebar pill selection still stands.
+
 ## 2026-12-03 (Mac result cards use the static card)
 
 - **Decision:** On macOS 26 and later, the six list and rediscovery intents (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) return the static card with tappable rows (`result(view:)` with `Button(intent:)` rows) instead of the live `SnippetIntent` card. iOS 26 keeps the live card. The split is an `#if os(macOS)` branch in each `perform()`.
