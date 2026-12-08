@@ -10,10 +10,13 @@ struct BookmarkCard: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFocused: Bool
+    @State private var isHovered = false
     let bookmark: Bookmark
     let showsCollectionBadge: Bool
     let showsFavoriteBadge: Bool
+    let liftsOnHover: Bool
     let onOpen: (() -> Void)?
     let onCommandSelection: (() -> Void)?
 
@@ -23,18 +26,22 @@ struct BookmarkCard: View {
         bookmark: Bookmark,
         showsCollectionBadge: Bool = true,
         showsFavoriteBadge: Bool = true,
+        liftsOnHover: Bool = true,
         onOpen: (() -> Void)? = nil,
         onCommandSelection: (() -> Void)? = nil
     ) {
         self.bookmark = bookmark
         self.showsCollectionBadge = showsCollectionBadge
         self.showsFavoriteBadge = showsFavoriteBadge
+        self.liftsOnHover = liftsOnHover
         self.onOpen = onOpen
         self.onCommandSelection = onCommandSelection
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+        // Visual only: hover never sets the command target (DECISIONS 2026-10-24).
+        let isLifted = liftsOnHover && isHovered
         Button {
             onCommandSelection?()
             if let onOpen {
@@ -90,10 +97,17 @@ struct BookmarkCard: View {
                 shape
                     .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.75)
             }
-            .shadow(color: TuckedTheme.cardShadow(colorScheme), radius: 8, y: 3)
+            .shadow(
+                color: isLifted ? TuckedTheme.cardHoverShadow(colorScheme) : TuckedTheme.cardShadow(colorScheme),
+                radius: isLifted ? 14 : 8,
+                y: isLifted ? 6 : 3
+            )
+            .scaleEffect(isLifted && !reduceMotion ? 1.02 : 1)
+            .animation(.spring(duration: 0.2, bounce: 0), value: isLifted)
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
         .focused($isFocused)
         .onChange(of: isFocused) { _, focused in
             if focused { onCommandSelection?() }

@@ -48,6 +48,11 @@ enum TuckedTheme {
         Color.black.opacity(colorScheme == .dark ? 0.24 : 0.06)
     }
 
+    /// Deeper shadow for a card lifted under the pointer.
+    static func cardHoverShadow(_ colorScheme: ColorScheme) -> Color {
+        Color.black.opacity(colorScheme == .dark ? 0.36 : 0.12)
+    }
+
     /// Subtle warm paper-tinted surface for saved text snippets.
     static func snippetBackground(_ colorScheme: ColorScheme) -> LinearGradient {
         let colors: [Color] = colorScheme == .dark

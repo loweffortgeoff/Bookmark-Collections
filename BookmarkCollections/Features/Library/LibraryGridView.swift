@@ -59,6 +59,7 @@ struct LibraryGridView: View {
                                             bookmark: bookmark,
                                             showsCollectionBadge: !isViewingCollection,
                                             showsFavoriteBadge: !isSelecting,
+                                            liftsOnHover: !isSelecting,
                                             onOpen: cardOpenAction(for: bookmark),
                                             onCommandSelection: { onCommandSelection(bookmark) }
                                         )
