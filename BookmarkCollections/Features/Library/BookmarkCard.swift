@@ -97,13 +97,16 @@ struct BookmarkCard: View {
                 shape
                     .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.75)
             }
-            .shadow(
-                color: isLifted ? TuckedTheme.cardHoverShadow(colorScheme) : TuckedTheme.cardShadow(colorScheme),
-                radius: isLifted ? 14 : 8,
-                y: isLifted ? 6 : 3
-            )
-            .scaleEffect(isLifted && !reduceMotion ? 1.02 : 1)
-            .animation(.spring(duration: 0.2, bounce: 0), value: isLifted)
+            // Scoped so only the lift animates, not badges that change in the same update.
+            .animation(.spring(duration: 0.2, bounce: 0)) {
+                $0
+                    .shadow(
+                        color: isLifted ? TuckedTheme.cardHoverShadow(colorScheme) : TuckedTheme.cardShadow(colorScheme),
+                        radius: isLifted ? 14 : 8,
+                        y: isLifted ? 6 : 3
+                    )
+                    .scaleEffect(isLifted && !reduceMotion ? 1.02 : 1)
+            }
             .contentShape(shape)
         }
         .buttonStyle(.plain)
