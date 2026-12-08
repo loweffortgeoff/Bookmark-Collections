@@ -6,7 +6,17 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ### 1.3.0 — In progress (`dev/v1.3.0`)
 
-Visual polish (Phase 1) plus planned v1.3.0 visual-tuck and image-import work. No persisted SwiftData schema change.
+Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds one optional persisted field (`BookmarkCollection.symbolName: String? = nil`), so v1.3.0 will need an additive CloudKit Production schema deploy before release.
+
+#### Changed (2026-12-08)
+
+- Added: SF Symbol picker (`CollectionSymbolCatalog` + `CollectionEditor`) with live icon preview, search, category filters (`All`, `Suggested`, `Work`, `Media`, `Life`, `Travel`), and a `Use Default` reset action to clear back to `folder`. Stored as optional `BookmarkCollection.symbolName` (default `nil`, backward-compatible JSON backup support).
+- Changed: `CollectionListView` renders each collection's chosen SF Symbol in place of `folder` while keeping existing collections on `folder` and preserving the native sidebar; renamed the sidebar context menu action from `"Rename"` to `"Edit"` and the editor sheet title to `"Edit Collection"`.
+- Changed: `BookmarkInfoView` replaces the plain Collection dropdown with wrapping icon-and-name chips (`CollectionChipPicker`, including a `None` chip and tap-to-deselect) and replaces the Favorite `Toggle` with an animated gold star button (`FavoriteStarButton`, `.symbolEffect(.bounce)`, with `"Favorite"` + `"On"`/`"Off"` VoiceOver semantics).
+
+#### Tests and Verification (2026-12-08)
+
+- Verified: macOS `BookmarkCollectionsTests` (391 passed, 16 expected skips, 0 failures — including new unit tests for create/edit/clear icon, on-disk store reopen persistence for collection icon and Favorite on/off, JSON backup round-trip and legacy backup decoding, and symbol catalog filtering), targeted macOS UI tests (`testBookmarkCardExposesOrganizationAndFavoriteState`, `testSeededCardOpensInfoPanelFromContextMenu`, `testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar`, `testCollectionEditorCreatesEditsAndClearsIcon`: 4 passed, 0 failures), signed generic iOS build (`generic/platform=iOS`), and macOS Light/Dark visual captures of `Edit Collection`, `Info` with collection chips + Favorite star on, and `Info` with Favorite star off.
 
 #### Changed (2026-12-07)
 

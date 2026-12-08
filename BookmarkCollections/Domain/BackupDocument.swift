@@ -38,6 +38,23 @@ struct BackupDocument: Codable, Sendable {
         let sortPosition: Int
         let createdAt: Date
         let modifiedAt: Date
+        let symbolName: String?
+
+        init(
+            id: UUID,
+            name: String,
+            sortPosition: Int,
+            createdAt: Date,
+            modifiedAt: Date,
+            symbolName: String? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.sortPosition = sortPosition
+            self.createdAt = createdAt
+            self.modifiedAt = modifiedAt
+            self.symbolName = symbolName
+        }
     }
 
     struct BookmarkRecord: Codable, Sendable {

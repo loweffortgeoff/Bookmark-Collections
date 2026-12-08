@@ -28,7 +28,8 @@ struct LibraryExportService {
                     name: collection.name,
                     sortPosition: collection.sortPosition,
                     createdAt: collection.createdAt,
-                    modifiedAt: collection.modifiedAt
+                    modifiedAt: collection.modifiedAt,
+                    symbolName: collection.symbolName
                 )
             },
             bookmarks: bookmarks.map { bookmark in

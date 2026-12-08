@@ -4,6 +4,13 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-08 (Store collection SF Symbol on `BookmarkCollection`)
+
+- **Decision:** Persist custom collection icons as an optional `symbolName: String? = nil` property on `BookmarkCollection` (normalizing empty strings and `"folder"` to `nil`, with `resolvedSymbolName` falling back to `"folder"`) and include optional `symbolName` in `BackupDocument.CollectionRecord`. Icons use Tucked's compiled brand accent with no per-collection color picker.
+- **Why:** Storing `symbolName` on the SwiftData model lets collection icons sync across iPhone, iPad, and Mac via CloudKit and round-trip cleanly in JSON backups while keeping existing collections on the default `"folder"` icon and keeping legacy v1 JSON backups backward-compatible.
+- **Cost / Release gate:** This is an additive CloudKit schema change, so v1.3.0 requires deploying the updated schema to CloudKit Production before shipping (safe for older builds, which ignore the new field).
+- **Alternative considered:** Store a `collectionID -> symbolName` map in App Group `UserDefaults` (no schema change, but icons would not sync across devices or survive a backup restore) or `NSUbiquitousKeyValueStore` (requires adding a KVS entitlement). Rejected by Geoff in favor of the single optional SwiftData field.
+
 ## 2026-12-07 (Compiled brand accent with native sidebar selection)
 
 - **Decision:** Restore a single compiled `AccentColor` (indigo-violet, light/dark, pulled from the app icon) via `.tint(TuckedTheme.accent)` at the app root while keeping native `List(selection:)` in `CollectionListView` with no runtime theme picker or custom sidebar row backgrounds.

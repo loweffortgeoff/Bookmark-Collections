@@ -37,13 +37,14 @@ struct CollectionListView: View {
                         destinationRow(
                             destination,
                             title: collection.name,
+                            symbolName: collection.resolvedSymbolName,
                             identifier: index == 0
                                 ? "destination.collections"
                                 : "destination.collection.\(collection.id)",
                             count: counts[destination, default: 0]
                         )
                         .contextMenu {
-                            Button("Rename") { onEdit(collection) }
+                            Button("Edit") { onEdit(collection) }
                             Button("Delete", role: .destructive) { onDelete(collection) }
                         }
                     }
@@ -90,13 +91,15 @@ struct CollectionListView: View {
     private func destinationRow(
         _ destination: LibraryDestination,
         title: String,
+        symbolName: String? = nil,
         identifier: String,
         count: Int?
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let iconName = symbolName ?? destination.systemImage
+        return VStack(alignment: .leading, spacing: 4) {
             if dynamicTypeSize.isAccessibilitySize {
                 HStack {
-                    Image(systemName: destination.systemImage)
+                    Image(systemName: iconName)
                         .foregroundStyle(selection == destination ? Color.primary : Color.accentColor)
                     Spacer()
                     if let count {
@@ -111,9 +114,9 @@ struct CollectionListView: View {
                     Text(title)
                 } icon: {
                     if selection == destination {
-                        Image(systemName: destination.systemImage)
+                        Image(systemName: iconName)
                     } else {
-                        Image(systemName: destination.systemImage)
+                        Image(systemName: iconName)
                             .foregroundStyle(Color.accentColor)
                     }
                 }

@@ -57,8 +57,10 @@ struct BookmarkInfoView: View {
                         .font(.headline)
                 }
                 Section("Organization") {
-                    CollectionPicker(collections: collections, selection: collectionSelection)
-                    Toggle("Favorite", isOn: favoriteSelection)
+                    CollectionChipPicker(collections: collections, selection: collectionSelection)
+                    LabeledContent("Favorite") {
+                        FavoriteStarButton(isFavorite: favoriteSelection)
+                    }
                 }
                 Section("Details") {
                     LabeledContent("Added", value: bookmark.createdAt.formatted(date: .abbreviated, time: .shortened))

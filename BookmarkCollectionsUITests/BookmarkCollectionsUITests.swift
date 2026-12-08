@@ -99,6 +99,93 @@ final class BookmarkCollectionsUITests: XCTestCase {
         add(infoScreenshot)
     }
 
+    func testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        let card = identified("bookmark.seeded-active")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Get Info"))
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+
+        // Star starts On for Seeded Active.
+        let star = identified("info.favoriteButton")
+        XCTAssertTrue(star.waitForExistence(timeout: 3))
+        XCTAssertEqual(star.label, "Favorite")
+        XCTAssertEqual(star.value as? String, "On")
+
+        // Toggle star Off.
+        activate(star)
+        XCTAssertEqual(star.value as? String, "Off")
+
+        // Move item out of Reading via None chip.
+        let noneChip = identified("info.collectionChip.none")
+        XCTAssertTrue(noneChip.waitForExistence(timeout: 3))
+        activate(noneChip)
+
+        // Close Info and confirm card reflects updated organization and Favorite state.
+        activate(app.buttons["Done"])
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        let updatedValue = card.value as? String ?? ""
+        XCTAssertFalse(updatedValue.contains("Favorite"), updatedValue)
+        XCTAssertFalse(updatedValue.contains("Reading"), updatedValue)
+
+        // Reopen Info, move back to Reading via chip, and star back On.
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Get Info"))
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+
+        let readingChip = app.buttons["Reading"]
+        XCTAssertTrue(readingChip.waitForExistence(timeout: 3))
+        activate(readingChip)
+
+        let starAgain = identified("info.favoriteButton")
+        XCTAssertTrue(starAgain.waitForExistence(timeout: 3))
+        activate(starAgain)
+        XCTAssertEqual(starAgain.value as? String, "On")
+
+        activate(app.buttons["Done"])
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        let restoredValue = card.value as? String ?? ""
+        XCTAssertTrue(restoredValue.contains("Favorite"), restoredValue)
+        XCTAssertTrue(restoredValue.contains("Reading"), restoredValue)
+    }
+
+    func testCollectionEditorCreatesEditsAndClearsIcon() {
+        showSidebarIfNeeded()
+        let readingRow = destinationElement("destination.collections")
+        XCTAssertTrue(readingRow.waitForExistence(timeout: 5))
+
+        // Edit existing collection from sidebar context menu.
+        activateContextMenu(on: readingRow)
+        activate(contextMenuItem("Edit"))
+        XCTAssertTrue(identified("collectionEditor").waitForExistence(timeout: 3))
+
+        // Pick a custom symbol (book) from Suggested.
+        let bookSymbol = identified("collectionEditor.symbol.book")
+        XCTAssertTrue(bookSymbol.waitForExistence(timeout: 3))
+        activate(bookSymbol)
+
+        // Use Default button should now appear.
+        let clearButton = identified("collectionEditor.clearIcon")
+        XCTAssertTrue(clearButton.waitForExistence(timeout: 3))
+
+        // Save with custom icon.
+        activate(identified("collectionEditor.save"))
+        XCTAssertTrue(identified("collectionEditor").waitForNonExistence(timeout: 3))
+
+        // Reopen Edit and clear icon back to default folder.
+        activateContextMenu(on: readingRow)
+        activate(contextMenuItem("Edit"))
+        XCTAssertTrue(identified("collectionEditor").waitForExistence(timeout: 3))
+        XCTAssertTrue(identified("collectionEditor.clearIcon").waitForExistence(timeout: 3))
+        activate(identified("collectionEditor.clearIcon"))
+        XCTAssertTrue(identified("collectionEditor.clearIcon").waitForNonExistence(timeout: 2))
+        activate(identified("collectionEditor.save"))
+        XCTAssertTrue(identified("collectionEditor").waitForNonExistence(timeout: 3))
+    }
+
     func testPermanentDeletionRequiresConfirmation() {
         showSidebarIfNeeded()
         let recentlyDeleted = destinationElement("destination.recentlyDeleted")

@@ -144,12 +144,14 @@ struct LibraryImportService {
                     name: record.name,
                     sortPosition: record.sortPosition,
                     createdAt: record.createdAt,
-                    modifiedAt: record.modifiedAt
+                    modifiedAt: record.modifiedAt,
+                    symbolName: record.symbolName
                 )
                 context.insert(collection)
                 collectionsByID[record.id] = collection
             }
             collection.name = record.name
+            collection.symbolName = BookmarkCollection.normalizedSymbolName(record.symbolName)
             collection.sortPosition = record.sortPosition
             collection.createdAt = record.createdAt
             collection.modifiedAt = record.modifiedAt
