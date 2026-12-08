@@ -10,6 +10,7 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 
 #### Changed (2026-12-08)
 
+- Added: hover lift on `BookmarkCard` (Mac and iPad pointer). Under the pointer the card scales to 1.02 and the shadow deepens from radius 8 / y 3 to radius 14 / y 6 (`TuckedTheme.cardHoverShadow`), with a 0.2 s spring and no bounce, scoped to the shadow and scale only. Reduce Motion drops the scale. `LibraryGridView` passes `liftsOnHover: !isSelecting`. Hover never sets the command target. Spec: `docs/superpowers/specs/2026-12-08-card-hover-lift-design.md`.
 - Added: SF Symbol picker (`CollectionSymbolCatalog` + `CollectionEditor`) with live icon preview, search, category filters (`All`, `Suggested`, `Work`, `Media`, `Life`, `Travel`), and a `Use Default` reset action to clear back to `folder`. Stored as optional `BookmarkCollection.symbolName` (default `nil`, backward-compatible JSON backup support).
 - Changed: `CollectionListView` renders each collection's chosen SF Symbol in place of `folder` while keeping existing collections on `folder` and preserving the native sidebar; renamed the sidebar context menu action from `"Rename"` to `"Edit"` and the editor sheet title to `"Edit Collection"`.
 - Changed: `BookmarkInfoView` replaces the plain Collection dropdown with wrapping icon-and-name chips (`CollectionChipPicker`, including a `None` chip and tap-to-deselect) and replaces the Favorite `Toggle` with an animated gold star button (`FavoriteStarButton`, `.symbolEffect(.bounce)`, with `"Favorite"` + `"On"`/`"Off"` VoiceOver semantics).

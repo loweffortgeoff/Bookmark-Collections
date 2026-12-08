@@ -4,6 +4,13 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-08 (Hover lift is visual only)
+
+- **Decision:** Bookmark cards lift on hover (scale, deeper shadow, short spring) on Mac and iPad. The lift changes appearance only. It never calls `onCommandSelection` or moves focus, so menu commands and ⌘⌫ still act on the last card clicked.
+- **Why:** Geoff found the app "lifeless, like a digital cork board" and named Fantastical as the feel to aim for: everything answers the pointer, quickly and softly. A visual-only lift adds that without bringing back the 2026-10-24 hover-targeting bug.
+- **Alternative considered:** (B) quick actions that fade in on hover, and (C) a floating sidebar panel that previews a collection's items (non-activating `NSPanel`; see the "macOS Hover Preview Support and Limits" research thread). Deferred: Geoff tries the lift first. B needs a decision about which actions appear. C is the most work and adds information more than feel.
+- **Known risk:** The lift is now the only per-card highlight in the grid, so a user may read it as the selection. Geoff approved the feel on Mac (2026-12-08). No one has yet confirmed that ⌘⌫ with the pointer resting on another card feels safe. If it does not, a visible Finder-style selection (deferred on 2026-10-24) is the fix.
+
 ## 2026-12-08 (Store collection SF Symbol on `BookmarkCollection`)
 
 - **Decision:** Persist custom collection icons as an optional `symbolName: String? = nil` property on `BookmarkCollection` (normalizing empty strings and `"folder"` to `nil`, with `resolvedSymbolName` falling back to `"folder"`) and include optional `symbolName` in `BackupDocument.CollectionRecord`. Icons use Tucked's compiled brand accent with no per-collection color picker.
