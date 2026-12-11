@@ -4,6 +4,18 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (Unique fallback titles for untitled images)
+
+- **Decision:** An image with no title gets "Image — <date> at <time>". When one batch holds several untitled images, the second and later ones get " (2)", " (3)" and so on. Geoff's call.
+- **Why:** A date alone gave three Photos cards the same title, so they looked like duplicates. Time makes most titles differ, and numbering covers images saved in the same minute.
+- **Alternative considered:** Naming images with AI. Not now. A later "Rename with AI" idea is filed in the Backlog on `main`.
+
+## 2026-12-11 (Dropped non-image files stay on the link path)
+
+- **Decision:** When a dropped file is not an image, the drop code does not discard it. It stays on the link path. A Safari `.webloc` file still saves as a link. Other files are skipped without a message.
+- **Why:** Throwing every non-image file away would break dragging a `.webloc` from Safari, which works today. A message for each skipped file would be noise.
+- **Alternative considered:** Skip every non-image file, as plan Task 2.4 said. This is a small deviation from the plan's wording.
+
 ## 2026-12-11 (Mac sidebar Settings gear uses a safe-area bar)
 
 - **Decision:** The Mac sidebar's Settings gear sits in `safeAreaBar(edge: .bottom)` on macOS 26 and later. Earlier versions use `safeAreaInset(edge: .bottom)` with a `.bar` background. The gear is still a footer button, not a `List` row, so the native sidebar decision (2026-12-07) holds.

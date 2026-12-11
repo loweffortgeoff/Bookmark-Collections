@@ -8,6 +8,16 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds one optional persisted field (`BookmarkCollection.symbolName: String? = nil`), so v1.3.0 will need an additive CloudKit Production schema deploy before release.
 
+#### Changed (2026-12-11, Chapter 2: image capture)
+
+- Changed: captured images are stored as JPEG unless they have transparency (`ImageDownsampler.downsampleForStorage`). Transparent images stay PNG.
+- Added: the + menu gains **Add Photos…**, **Add Image Files…** (now on iPhone and iPad too, not only Mac), **Add from Clipboard** and **Add from Clipboard to Collection ▸**. A copied link opens Add Link; a copied image saves as an image.
+- Changed: the Mac File menu item is renamed **Add Image Files…** and gains the two clipboard items.
+- Added: drop images onto the library (Mac and iPad). The result summary reads "Items Dropped" when a drop holds an image. A dropped file's kind is decided by its own type; a non-image file stays on the link path ([decision](DECISIONS.md#2026-12-11-dropped-non-image-files-stay-on-the-link-path)).
+- Changed: untitled images are titled "Image — <date> at <time>". The second and later untitled images in one batch get " (2)", " (3)" and so on ([decision](DECISIONS.md#2026-12-11-unique-fallback-titles-for-untitled-images)).
+- Fixed: review findings for Chapter 2 images (`ef1f651`).
+- Not checked: the iOS paste prompt on a real device (the simulator showed no prompt under "Ask"; the shipped Quick Action behaves the same), and the real Mac drag of images onto the library (plan Task 2.4, Step 5).
+
 #### Changed (2026-12-11)
 
 - Added: Mac **Tucked ▸ Settings… ⌘,** (`CommandGroup(replacing: .appSettings)` in `BookmarkCommands`). It calls `MenuBarRouter.request(.settings)` and then `openWindow(id: LibraryWindow.id)`, so it works after the window is closed. `BookmarkCommands` now takes the router.
