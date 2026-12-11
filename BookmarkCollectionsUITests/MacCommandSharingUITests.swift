@@ -46,6 +46,35 @@ final class MacCommandSharingUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    /// Settings… ⌘, routes through the menu bar router, so it reopens a
+    /// closed library window with Settings showing (spec §4.1).
+    func testSettingsCommandReopensClosedWindow() {
+        let app = XCUIApplication.tucked()
+        app.launch()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["sidebar.settings"].exists)
+        captureWindow(window, "Mac sidebar footer Settings gear")
+        app.menuBars.menuBarItems["Tucked"].click()
+        XCTAssertTrue(app.menuItems["Settings…"].waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows.firstMatch.waitForNonExistence(timeout: 5))
+        app.typeKey(",", modifierFlags: .command)
+
+        XCTAssertTrue(app.buttons["settings.importLinks"].waitForExistence(timeout: 5), app.debugDescription)
+        captureWindow(app.windows.firstMatch, "Mac Settings after Cmd-W then Cmd-comma")
+    }
+
+    /// The window only, so other apps on screen stay out of the attachment.
+    private func captureWindow(_ window: XCUIElement, _ name: String) {
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// Cmd+Delete in a text field is "delete to line start". With a sheet
     /// open it must not reach the Bookmark menu's "Move to Recently Deleted".
     func testCommandDeleteInSnippetEditorDoesNotDeleteTheSnippet() {

@@ -255,14 +255,10 @@ final class BookmarkCollectionsUITests: XCTestCase {
     }
 
     func testSettingsExposesImportExportAndICloudStatus() {
-        #if os(macOS)
-        let addMenu = identified("library.addMenu")
-        #else
-        let addMenu = app.buttons["Add"]
-        #endif
-        XCTAssertTrue(addMenu.waitForExistence(timeout: 5))
-        activate(addMenu)
-        activate(contextMenuItem("Settings"))
+        showSidebarIfNeeded()
+        let gear = identified("sidebar.settings")
+        XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
+        activate(gear)
 
         XCTAssertTrue(identified("settings.importLinks").waitForExistence(timeout: 2))
         XCTAssertTrue(identified("settings.exportHTML").exists)

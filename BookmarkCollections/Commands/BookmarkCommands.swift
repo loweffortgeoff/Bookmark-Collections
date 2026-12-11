@@ -30,9 +30,25 @@ extension FocusedValues {
 }
 
 struct BookmarkCommands: Commands {
+    /// Settings… goes through the router, not a focused action, so it still
+    /// works when the library window is closed (spec §4.1).
+    let router: MenuBarRouter
     @FocusedValue(\.bookmarkCommandActions) private var actions
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     var body: some Commands {
+        #if os(macOS)
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") {
+                router.request(.settings)
+                openWindow(id: LibraryWindow.id)
+            }
+            .keyboardShortcut(",", modifiers: .command)
+        }
+        #endif
+
         CommandGroup(replacing: .newItem) {
             Button("Add Link") { actions?.addLink() }
                 .keyboardShortcut("n", modifiers: .command)

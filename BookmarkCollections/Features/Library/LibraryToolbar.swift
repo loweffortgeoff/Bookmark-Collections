@@ -2,6 +2,9 @@ import SwiftUI
 
 struct LibraryToolbar: ToolbarContent {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     @Binding var sort: BookmarkSort
     @Binding var ascending: Bool
@@ -57,8 +60,14 @@ struct LibraryToolbar: ToolbarContent {
                     action: onNewCollection
                 )
                 .accessibilityLabel("New Collection")
-                Divider()
-                Button("Settings", systemImage: "gear", action: onSettings)
+                #if os(iOS)
+                // iPhone opens on All Items, so the sidebar gear is a back
+                // tap away. Keep Settings here when compact (spec §4.1).
+                if horizontalSizeClass == .compact {
+                    Divider()
+                    Button("Settings", systemImage: "gear", action: onSettings)
+                }
+                #endif
             } label: {
                 Label("Add", systemImage: "plus")
             }

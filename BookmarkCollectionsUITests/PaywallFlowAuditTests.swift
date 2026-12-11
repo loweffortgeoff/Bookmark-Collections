@@ -40,6 +40,23 @@ final class PaywallFlowAuditTests: XCTestCase {
         return application
     }
 
+    /// Opens Settings from the sidebar gear (one back tap from the library on iPhone).
+    private func openSettings(app: XCUIApplication) {
+        #if os(macOS)
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+        #else
+        let back = app.navigationBars.buttons["Bookmarks"]
+        if back.waitForExistence(timeout: 2) {
+            let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: back)
+            wait(for: [hittable], timeout: 5)
+            back.tap()
+        }
+        #endif
+        let gear = app.descendants(matching: .any).matching(identifier: "sidebar.settings").firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
+        gear.clickOrTap()
+    }
+
     private func add(_ title: String, app: XCUIApplication) {
         #if os(macOS)
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
@@ -96,7 +113,7 @@ final class PaywallFlowAuditTests: XCTestCase {
 
     func testSettingsUnlockRowOpensPaywallAndOffersRestoreWhenLocked() {
         let app = launch()
-        add("Settings", app: app)
+        openSettings(app: app)
         let restore = app.buttons["settings.restorePurchases"]
         XCTAssertTrue(restore.waitForExistence(timeout: 5), app.debugDescription)
         let unlock = app.buttons["settings.unlock"]
@@ -107,7 +124,7 @@ final class PaywallFlowAuditTests: XCTestCase {
 
     func testExportRemainsAvailableWhenLocked() {
         let app = launch()
-        add("Settings", app: app)
+        openSettings(app: app)
         let export = app.buttons["settings.exportJSON"]
         XCTAssertTrue(export.waitForExistence(timeout: 5))
         export.clickOrTap()
@@ -174,7 +191,7 @@ final class PaywallFlowAuditTests: XCTestCase {
             cancel.clickOrTap()
             XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
         }
-        add("Settings", app: app)
+        openSettings(app: app)
         let badge = app.descendants(matching: .any).matching(identifier: "settings.proBadge").firstMatch
         XCTAssertTrue(badge.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(session.allTransactions().count, 1, "The local StoreKit session must own this transaction.")

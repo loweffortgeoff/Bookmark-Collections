@@ -181,7 +181,8 @@ struct LibraryRootView: View {
                 selection: $destination,
                 onCreate: { sheet = .newCollection },
                 onEdit: { sheet = .editCollection($0) },
-                onDelete: { deletingCollection = $0 }
+                onDelete: { deletingCollection = $0 },
+                onSettings: { sheet = .settings }
             )
             .navigationTitle("Bookmarks")
         } detail: {

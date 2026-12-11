@@ -52,6 +52,16 @@ final class QuickActionRoutingTests: XCTestCase {
         XCTAssertNil(router.pending)
     }
 
+    /// ⌘, routes through the router, so the request waits for a window
+    /// that the command opens after a close.
+    func testSettingsRequestRoutesWhenWindowClosed() {
+        let router = MenuBarRouter()
+        router.request(.settings)
+
+        XCTAssertEqual(router.consume(blocked: false), .settings)
+        XCTAssertNil(router.pending)
+    }
+
     func testRouterIsNotBlockedByDefault() {
         let router = MenuBarRouter()
         XCTAssertFalse(router.isBlocked)

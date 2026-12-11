@@ -52,7 +52,7 @@ struct BookmarkCollectionsApp: App {
         Window("Tucked", id: LibraryWindow.id) {
             libraryContent
         }
-        .commands { BookmarkCommands() }
+        .commands { BookmarkCommands(router: menuBarRouter) }
 
         MenuBarExtra("Tucked", systemImage: "bookmark", isInserted: $showsMenuBarItem) {
             MenuBarContent(router: menuBarRouter)

@@ -67,12 +67,21 @@ final class AccessibilityLayoutTests: XCTestCase {
         editor.lifetime = .keepAlways
         add(editor)
         app.buttons["Cancel"].tap()
-        // Search mode hides Add. Relaunch the disposable library for Settings.
+        // Relaunch the disposable library, then open Settings from the
+        // sidebar gear (one back tap from All Items on iPhone).
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["Add"].waitForExistence(timeout: 5))
-        app.buttons["Add"].tap()
-        app.buttons["Settings"].tap()
+        let back = app.navigationBars.buttons["Bookmarks"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        let gear = app.buttons["sidebar.settings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(gear.isHittable)
+        let sidebar = XCTAttachment(screenshot: app.screenshot())
+        sidebar.name = "Largest text dark sidebar Settings gear"
+        sidebar.lifetime = .keepAlways
+        add(sidebar)
+        gear.tap()
         XCTAssertTrue(app.buttons["settings.importLinks"].waitForExistence(timeout: 3))
         let settings = XCTAttachment(screenshot: app.screenshot())
         settings.name = "Largest text dark Settings"
