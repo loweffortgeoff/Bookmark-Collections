@@ -19,6 +19,21 @@ final class PaywallImportAuditTests: XCTestCase {
         try action(container)
     }
 
+    private func withLockedStore(_ count: Int, _ action: (ModelContainer) async throws -> Void) async throws {
+        let oldAccess = PurchaseAccess.isUnlocked
+        let oldAvailability = PurchaseAccess.isProductAvailable
+        PurchaseAccess.setUnlocked(false)
+        PurchaseAccess.setProductAvailable(true)
+        defer {
+            PurchaseAccess.setUnlocked(oldAccess)
+            PurchaseAccess.setProductAvailable(oldAvailability)
+        }
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let repository = BookmarkRepository(context: container.mainContext, isUnlocked: true)
+        for index in 0..<count { _ = try repository.save(url: "https://audit.example/\(index)") }
+        try await action(container)
+    }
+
     private func backup(_ urls: [String], collection: Bool = false) throws -> Data {
         let now = Date()
         let document = BackupDocument(exportedAt: now, collections: collection ? [
@@ -96,9 +111,9 @@ final class PaywallImportAuditTests: XCTestCase {
         }
     }
 
-    func testExistingBackupCanUpdateLibraryAboveLimit() throws {
-        try withLockedStore(12) { container in
-            let data = try LibraryExportService(context: container.mainContext).exportJSON()
+    func testExistingBackupCanUpdateLibraryAboveLimit() async throws {
+        try await withLockedStore(12) { container in
+            let data = try await LibraryExportService(context: container.mainContext).exportJSON()
             let summary = try LibraryImportService(context: container.mainContext).importJSON(data)
             XCTAssertEqual(summary.duplicateCount, 12)
             XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Bookmark>()), 12)
@@ -131,15 +146,56 @@ final class PaywallImportAuditTests: XCTestCase {
               modifiedAt: modifiedAt, deletedAt: deletedAt, lastOpenedAt: nil)
     }
 
+    private func image(
+        id: UUID = UUID(),
+        data: Data = Data([1, 2, 3]),
+        modifiedAt: Date = Date()
+    ) -> BackupDocument.ImageRecord {
+        .init(id: id, title: "Imported image", imageData: data, recognizedText: nil,
+              isFavorite: false, collectionID: nil, createdAt: modifiedAt,
+              modifiedAt: modifiedAt, deletedAt: nil, lastOpenedAt: nil)
+    }
+
     private func encoded(
         links: [BackupDocument.BookmarkRecord] = [],
         snippets: [BackupDocument.SnippetRecord] = [],
-        collections: [BackupDocument.CollectionRecord] = []
+        collections: [BackupDocument.CollectionRecord] = [],
+        images: [BackupDocument.ImageRecord] = []
     ) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(BackupDocument(exportedAt: Date(), collections: collections,
-                                               bookmarks: links, snippets: snippets))
+                                               bookmarks: links, snippets: snippets, images: images))
+    }
+
+    func testPreflightCountsImagesTowardFreeLimit() throws {
+        try withLockedStore(9) { container in
+            let context = container.mainContext
+            XCTAssertThrowsError(try LibraryImportService(context: context).importJSON(
+                encoded(images: [image(), image()])
+            )) {
+                XCTAssertEqual($0 as? BookmarkRepository.LimitError, .limitReached)
+            }
+            XCTAssertEqual(try context.fetchCount(FetchDescriptor<Bookmark>()), 9)
+            XCTAssertFalse(context.hasChanges)
+
+            let summary = try LibraryImportService(context: context).importJSON(encoded(images: [image()]))
+            XCTAssertEqual(summary.newCount, 1)
+            XCTAssertEqual(try context.fetchCount(FetchDescriptor<Bookmark>()), 10)
+        }
+    }
+
+    func testEmptyAndCollidingImagesNeedNoSlots() throws {
+        try withLockedStore(10) { container in
+            let context = container.mainContext
+            let link = try XCTUnwrap(context.fetch(FetchDescriptor<Bookmark>()).first)
+            let summary = try LibraryImportService(context: context).importJSON(
+                encoded(images: [image(id: link.id), image(data: Data())])
+            )
+            XCTAssertEqual(summary.newCount, 0)
+            XCTAssertEqual(summary.failedLines.count, 1)
+            XCTAssertEqual(try context.fetchCount(FetchDescriptor<Bookmark>()), 10)
+        }
     }
 
     func testRejectedImportPreservesCollectionAndUnrelatedPendingEdits() throws {

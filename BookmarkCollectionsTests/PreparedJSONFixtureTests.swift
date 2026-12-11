@@ -5,7 +5,7 @@ import XCTest
 #if os(macOS)
 @MainActor
 final class PreparedJSONFixtureTests: XCTestCase {
-    func testFivePreparedFilesThroughActualImporter() throws {
+    func testFivePreparedFilesThroughActualImporter() async throws {
         let oldAccess = PurchaseAccess.isUnlocked
         let oldAvailability = PurchaseAccess.isProductAvailable
         defer {
@@ -25,10 +25,11 @@ final class PreparedJSONFixtureTests: XCTestCase {
         _ = try importer.importJSON(read("02-update-same-10.json"))
         _ = try importer.importJSON(read("03-same-url-new-id.json"))
         XCTAssertEqual(try context.fetchCount(FetchDescriptor<Bookmark>()), 10)
-        let before = try LibraryExportService(context: context).exportJSON()
+        let before = try await LibraryExportService(context: context).exportJSON()
         XCTAssertThrowsError(try importer.importJSON(read("04-reject-11-new.json")))
         XCTAssertThrowsError(try importer.importJSON(read("05-expand-to-12-after-unlock.json")))
-        XCTAssertEqual(try LibraryExportService(context: context).exportJSON(), before)
+        let after = try await LibraryExportService(context: context).exportJSON()
+        XCTAssertEqual(after, before)
         XCTAssertFalse(context.hasChanges)
         PurchaseAccess.setUnlocked(true)
         _ = try importer.importJSON(read("05-expand-to-12-after-unlock.json"))

@@ -1,26 +1,30 @@
 import Foundation
 
 struct BackupDocument: Codable, Sendable {
-    static let currentVersion = 1
+    /// Version 2 adds `images` (v1.3.0). Older Tucked builds refuse a v2 file.
+    static let currentVersion = 2
 
     let version: Int
     let exportedAt: Date
     let collections: [CollectionRecord]
     let bookmarks: [BookmarkRecord]
     let snippets: [SnippetRecord]
+    let images: [ImageRecord]
 
     init(
         version: Int = currentVersion,
         exportedAt: Date,
         collections: [CollectionRecord],
         bookmarks: [BookmarkRecord],
-        snippets: [SnippetRecord] = []
+        snippets: [SnippetRecord] = [],
+        images: [ImageRecord] = []
     ) {
         self.version = version
         self.exportedAt = exportedAt
         self.collections = collections
         self.bookmarks = bookmarks
         self.snippets = snippets
+        self.images = images
     }
 
     init(from decoder: any Decoder) throws {
@@ -30,6 +34,7 @@ struct BackupDocument: Codable, Sendable {
         collections = try container.decode([CollectionRecord].self, forKey: .collections)
         bookmarks = try container.decode([BookmarkRecord].self, forKey: .bookmarks)
         snippets = try container.decodeIfPresent([SnippetRecord].self, forKey: .snippets) ?? []
+        images = try container.decodeIfPresent([ImageRecord].self, forKey: .images) ?? []
     }
 
     struct CollectionRecord: Codable, Sendable {
@@ -76,6 +81,21 @@ struct BackupDocument: Codable, Sendable {
         let title: String
         let body: String
         let sourceUrl: String?
+        let isFavorite: Bool
+        let collectionID: UUID?
+        let createdAt: Date
+        let modifiedAt: Date
+        let deletedAt: Date?
+        let lastOpenedAt: Date?
+    }
+
+    /// An image bookmark. `imageData` holds the stored bytes as base64
+    /// (`Data`'s default `Codable`), so a restore needs no downsampling.
+    struct ImageRecord: Codable, Sendable {
+        let id: UUID
+        let title: String
+        let imageData: Data
+        let recognizedText: String?
         let isFavorite: Bool
         let collectionID: UUID?
         let createdAt: Date

@@ -5,7 +5,24 @@ import SwiftData
 struct LibraryExportService {
     let context: ModelContext
 
-    func exportJSON(exportedAt: Date = Date()) throws -> Data {
+    /// Image metadata read on the main actor; the bytes load later, off it.
+    private struct ImageRow: Sendable {
+        let modelID: PersistentIdentifier
+        let id: UUID
+        let title: String
+        let recognizedText: String?
+        let isFavorite: Bool
+        let collectionID: UUID?
+        let createdAt: Date
+        let modifiedAt: Date
+        let deletedAt: Date?
+        let lastOpenedAt: Date?
+    }
+
+    /// Image bytes and the base64 encoding are the slow part, so both run in a
+    /// background context, as Spotlight indexing does. The export reads the
+    /// saved store, so unsaved main-context edits are not in it.
+    func exportJSON(exportedAt: Date = Date()) async throws -> Data {
         let collections = try context.fetch(
             FetchDescriptor<BookmarkCollection>(sortBy: [
                 SortDescriptor(\BookmarkCollection.sortPosition),
@@ -20,6 +37,20 @@ struct LibraryExportService {
         )
         let bookmarks = allBookmarks.filter { $0.kind == .link }
         let snippets = allBookmarks.filter { $0.kind == .text }
+        let imageRows = allBookmarks.filter { $0.kind == .image }.map { image in
+            ImageRow(
+                modelID: image.persistentModelID,
+                id: image.id,
+                title: image.title,
+                recognizedText: image.recognizedText,
+                isFavorite: image.isFavorite,
+                collectionID: image.collection?.id,
+                createdAt: image.createdAt,
+                modifiedAt: image.modifiedAt,
+                deletedAt: image.deletedAt,
+                lastOpenedAt: image.lastOpenedAt
+            )
+        }
         let document = BackupDocument(
             exportedAt: exportedAt,
             collections: collections.map { collection in
@@ -63,10 +94,52 @@ struct LibraryExportService {
             }
         )
 
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(document)
+        let container = context.container
+        return try await Task.detached(priority: .userInitiated) {
+            let background = ModelContext(container)
+            // An image with no stored bytes cannot be restored, so it is left out.
+            let images = imageRows.compactMap { row -> BackupDocument.ImageRecord? in
+                guard let data = Self.storedImageData(for: row.modelID, in: background),
+                      !data.isEmpty else { return nil }
+                return BackupDocument.ImageRecord(
+                    id: row.id,
+                    title: row.title,
+                    imageData: data,
+                    recognizedText: row.recognizedText,
+                    isFavorite: row.isFavorite,
+                    collectionID: row.collectionID,
+                    createdAt: row.createdAt,
+                    modifiedAt: row.modifiedAt,
+                    deletedAt: row.deletedAt,
+                    lastOpenedAt: row.lastOpenedAt
+                )
+            }
+            let complete = BackupDocument(
+                exportedAt: document.exportedAt,
+                collections: document.collections,
+                bookmarks: document.bookmarks,
+                snippets: document.snippets,
+                images: images
+            )
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            return try encoder.encode(complete)
+        }.value
+    }
+
+    /// The stored image bytes for one row, deleted rows included, so Recently
+    /// Deleted images survive a backup. A fetch returns nil for a row deleted
+    /// since the snapshot.
+    nonisolated private static func storedImageData(
+        for modelID: PersistentIdentifier,
+        in context: ModelContext
+    ) -> Data? {
+        var descriptor = FetchDescriptor<Bookmark>(
+            predicate: #Predicate { $0.persistentModelID == modelID }
+        )
+        descriptor.fetchLimit = 1
+        return (try? context.fetch(descriptor))?.first?.previewImageData
     }
 
     func exportHTML() throws -> Data {

@@ -10,7 +10,7 @@ final class JSONImportNewerRecordTests: XCTestCase {
     private let current = Date(timeIntervalSince1970: 3_000)
     private let newer = Date(timeIntervalSince1970: 4_000)
 
-    func testRestoredLinkSurvivesOlderExpiredTombstoneAndPurge() throws {
+    func testRestoredLinkSurvivesOlderExpiredTombstoneAndPurge() async throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let context = container.mainContext
         let repository = BookmarkRepository(context: context, isUnlocked: true)
@@ -18,7 +18,7 @@ final class JSONImportNewerRecordTests: XCTestCase {
         context.insert(bookmark)
         let now = Date(timeIntervalSince1970: 4_000_000)
         try repository.softDelete(bookmark, at: now.addingTimeInterval(-31 * 24 * 60 * 60))
-        let tombstone = try LibraryExportService(context: context).exportJSON()
+        let tombstone = try await LibraryExportService(context: context).exportJSON()
 
         try repository.restore(bookmark)
         let restoredAt = bookmark.modifiedAt

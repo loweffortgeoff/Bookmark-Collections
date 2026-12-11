@@ -88,7 +88,7 @@ final class PaywallGateAuditTests: XCTestCase {
         assertLimit { _ = try repository.saveSnippet(body: "Eleven") }
     }
 
-    func testExistingLibraryAboveLimitRemainsEditableAndExportable() throws {
+    func testExistingLibraryAboveLimitRemainsEditableAndExportable() async throws {
         let container = try store(12)
         let repository = locked(container)
         let first = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Bookmark>()).first)
@@ -96,7 +96,8 @@ final class PaywallGateAuditTests: XCTestCase {
         try repository.markOpened(first)
         _ = try repository.save(url: first.urlString, favorite: true)
         XCTAssertTrue(first.isFavorite)
-        XCTAssertFalse(try LibraryExportService(context: container.mainContext).exportJSON().isEmpty)
+        let json = try await LibraryExportService(context: container.mainContext).exportJSON()
+        XCTAssertFalse(json.isEmpty)
         XCTAssertFalse(try LibraryExportService(context: container.mainContext).exportHTML().isEmpty)
         assertLimit { _ = try repository.saveSnippet(body: "Over limit") }
         XCTAssertEqual(try activeCount(container), 12)

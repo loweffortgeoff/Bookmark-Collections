@@ -86,7 +86,7 @@ final class ImportExportTests: XCTestCase {
         XCTAssertFalse(saved.isFavorite)
     }
 
-    func testJSONRoundTripPreservesUserDataAndOrganization() throws {
+    func testJSONRoundTripPreservesUserDataAndOrganization() async throws {
         let source = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let collectionID = UUID(uuidString: "00000000-0000-0000-0000-000000000010")!
         let bookmarkID = UUID(uuidString: "00000000-0000-0000-0000-000000000020")!
@@ -115,7 +115,7 @@ final class ImportExportTests: XCTestCase {
         source.mainContext.insert(collection)
         source.mainContext.insert(bookmark)
         try source.mainContext.save()
-        let data = try LibraryExportService(context: source.mainContext).exportJSON(
+        let data = try await LibraryExportService(context: source.mainContext).exportJSON(
             exportedAt: Date(timeIntervalSince1970: 3_000)
         )
 
@@ -174,20 +174,23 @@ final class ImportExportTests: XCTestCase {
         XCTAssertEqual(html.components(separatedBy: "https://example.com/?a=1").count - 1, 1)
     }
 
-    func testImageBookmarksAreExcludedFromJSONAndHTMLExport() throws {
+    func testImageBookmarksAreInJSONButNotHTMLExport() async throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)
         _ = try repository.save(url: "https://example.com/article")
         _ = try repository.saveImage(data: Data([1, 2, 3]), title: "Screenshot")
 
-        let jsonData = try LibraryExportService(context: container.mainContext).exportJSON(
+        let jsonData = try await LibraryExportService(context: container.mainContext).exportJSON(
             exportedAt: Date(timeIntervalSince1970: 3_000)
         )
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let document = try decoder.decode(BackupDocument.self, from: jsonData)
+        XCTAssertEqual(document.version, 2)
         XCTAssertEqual(document.bookmarks.count, 1)
         XCTAssertEqual(document.bookmarks.first?.urlString, "https://example.com/article")
+        XCTAssertEqual(document.images.map(\.title), ["Screenshot"])
+        XCTAssertEqual(document.images.first?.imageData, Data([1, 2, 3]))
 
         let htmlData = try LibraryExportService(context: container.mainContext).exportHTML()
         let html = try XCTUnwrap(String(data: htmlData, encoding: .utf8))
@@ -204,7 +207,99 @@ final class ImportExportTests: XCTestCase {
         }
     }
 
-    func testJSONRoundTripPreservesLastOpenedAt() throws {
+    func testExportIncludesImagesAndRoundTrips() async throws {
+        let source = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = source.mainContext
+        let collection = BookmarkCollection(name: "Trips", sortPosition: 0)
+        context.insert(collection)
+        let bytes = try XCTUnwrap(Data(base64Encoded: Self.onePixelPNG))
+        let image = Bookmark(urlString: "", normalizedURLString: "",
+                             createdAt: Date(timeIntervalSince1970: 1_000),
+                             modifiedAt: Date(timeIntervalSince1970: 2_000))
+        image.kind = .image
+        image.title = "Boarding pass"
+        image.previewImageData = bytes
+        image.recognizedText = "boarding pass gate 12"
+        image.isFavorite = true
+        image.collection = collection
+        image.lastOpenedAt = Date(timeIntervalSince1970: 2_500)
+        image.metadataState = .ready
+        context.insert(image)
+        let deletedImage = Bookmark(urlString: "", normalizedURLString: "",
+                                    createdAt: Date(timeIntervalSince1970: 1_100))
+        deletedImage.kind = .image
+        deletedImage.title = "Old receipt"
+        deletedImage.previewImageData = Data([7, 7])
+        deletedImage.deletedAt = Date(timeIntervalSince1970: 3_000)
+        context.insert(deletedImage)
+        try context.save()
+
+        let data = try await LibraryExportService(context: context).exportJSON()
+        let json = try XCTUnwrap(String(data: data, encoding: .utf8))
+        XCTAssertTrue(json.contains("\"images\""))
+
+        let destination = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let summary = try LibraryImportService(context: destination.mainContext).importJSON(data)
+        XCTAssertEqual(summary.newCount, 2)
+        XCTAssertEqual(summary.failedLines, [])
+
+        let restored = try destination.mainContext.fetch(FetchDescriptor<Bookmark>())
+        let restoredImage = try XCTUnwrap(restored.first { $0.id == image.id })
+        XCTAssertEqual(restoredImage.kind, .image)
+        XCTAssertEqual(restoredImage.previewImageData, bytes)
+        XCTAssertNil(restoredImage.faviconData)
+        XCTAssertEqual(restoredImage.title, "Boarding pass")
+        XCTAssertEqual(restoredImage.collection?.name, "Trips")
+        XCTAssertTrue(restoredImage.isFavorite)
+        XCTAssertEqual(restoredImage.recognizedText, "boarding pass gate 12")
+        XCTAssertEqual(restoredImage.createdAt, Date(timeIntervalSince1970: 1_000))
+        XCTAssertEqual(restoredImage.modifiedAt, Date(timeIntervalSince1970: 2_000))
+        XCTAssertEqual(restoredImage.lastOpenedAt, Date(timeIntervalSince1970: 2_500))
+        XCTAssertNil(restoredImage.deletedAt)
+        XCTAssertEqual(restoredImage.urlString, "")
+        XCTAssertEqual(restoredImage.normalizedURLString, "")
+        XCTAssertEqual(restoredImage.metadataState, .ready)
+
+        let restoredDeleted = try XCTUnwrap(restored.first { $0.id == deletedImage.id })
+        XCTAssertEqual(restoredDeleted.previewImageData, Data([7, 7]))
+        XCTAssertEqual(restoredDeleted.deletedAt, Date(timeIntervalSince1970: 3_000))
+        XCTAssertNil(restoredDeleted.recognizedText)
+    }
+
+    func testImportsVersion1FileUnchanged() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let url = try XCTUnwrap(
+            Bundle(for: Self.self).url(forResource: "glaze-export", withExtension: "json")
+        )
+        let data = try Data(contentsOf: url)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains("\"version\": 1"))
+
+        let summary = try LibraryImportService(context: container.mainContext).importJSON(data)
+
+        XCTAssertEqual(summary.newCount, 3)
+        XCTAssertEqual(summary.duplicateCount, 0)
+        XCTAssertEqual(summary.failedLines, [])
+        let kinds = try container.mainContext.fetch(FetchDescriptor<Bookmark>()).map(\.kind)
+        XCTAssertEqual(kinds.filter { $0 == .link }.count, 1)
+        XCTAssertEqual(kinds.filter { $0 == .text }.count, 2)
+        XCTAssertEqual(kinds.filter { $0 == .image }.count, 0)
+    }
+
+    func testRejectsVersion3File() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let data = Data("{\"version\":3,\"exportedAt\":\"1970-01-01T00:00:00Z\",\"collections\":[],\"bookmarks\":[],\"images\":[]}".utf8)
+
+        XCTAssertThrowsError(try LibraryImportService(context: container.mainContext).importJSON(data)) { error in
+            XCTAssertEqual(error as? BackupDocument.Error, .unsupportedVersion(3))
+        }
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Bookmark>()), 0)
+    }
+
+    /// A 1×1 opaque PNG.
+    private static let onePixelPNG =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+
+    func testJSONRoundTripPreservesLastOpenedAt() async throws {
         let source = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let openedAt = Date(timeIntervalSince1970: 2_500)
         let bookmark = Bookmark(
@@ -217,7 +312,7 @@ final class ImportExportTests: XCTestCase {
         source.mainContext.insert(bookmark)
         try source.mainContext.save()
 
-        let data = try LibraryExportService(context: source.mainContext).exportJSON()
+        let data = try await LibraryExportService(context: source.mainContext).exportJSON()
         let destination = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         _ = try LibraryImportService(context: destination.mainContext).importJSON(data)
 
@@ -309,7 +404,7 @@ final class ImportExportTests: XCTestCase {
         XCTAssertEqual(summary.duplicateCount, 3)
     }
 
-    func testJSONRoundTripPreservesSnippets() throws {
+    func testJSONRoundTripPreservesSnippets() async throws {
         let source = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: source.mainContext)
         let collection = BookmarkCollection(name: "Research", sortPosition: 0)
@@ -323,7 +418,7 @@ final class ImportExportTests: XCTestCase {
         )
         let snippetID = snippet.id
 
-        let data = try LibraryExportService(context: source.mainContext).exportJSON()
+        let data = try await LibraryExportService(context: source.mainContext).exportJSON()
 
         let destination = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         _ = try LibraryImportService(context: destination.mainContext).importJSON(data)
@@ -340,13 +435,13 @@ final class ImportExportTests: XCTestCase {
         XCTAssertEqual(restored.collection?.name, "Research")
     }
 
-    func testJSONExportKeepsSnippetsOutOfTheBookmarksArray() throws {
+    func testJSONExportKeepsSnippetsOutOfTheBookmarksArray() async throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)
         _ = try repository.save(url: "https://example.com/link")
         _ = try repository.saveSnippet(body: "Snippet text")
 
-        let data = try LibraryExportService(context: container.mainContext).exportJSON()
+        let data = try await LibraryExportService(context: container.mainContext).exportJSON()
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let document = try decoder.decode(BackupDocument.self, from: data)

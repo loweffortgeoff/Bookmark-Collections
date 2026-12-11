@@ -137,13 +137,13 @@ final class CollectionRepositoryTests: XCTestCase {
         }
     }
 
-    func testCollectionIconRoundTripsThroughJSONBackupAndLegacyBackupDefaultsToNil() throws {
+    func testCollectionIconRoundTripsThroughJSONBackupAndLegacyBackupDefaultsToNil() async throws {
         let sourceContainer = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repo = CollectionRepository(context: sourceContainer.mainContext)
         let work = try repo.create(name: "Dev Work", symbolName: "terminal")
         let plain = try repo.create(name: "Plain")
 
-        let exported = try LibraryExportService(context: sourceContainer.mainContext).exportJSON()
+        let exported = try await LibraryExportService(context: sourceContainer.mainContext).exportJSON()
 
         let restoredContainer = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         _ = try LibraryImportService(context: restoredContainer.mainContext).importJSON(exported)
