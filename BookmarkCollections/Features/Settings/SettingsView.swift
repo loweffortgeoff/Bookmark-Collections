@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var exportType: UTType = .json
     @State private var exportFilename = "Tucked Bookmarks"
     @State private var isExporting = false
+    @State private var isPreparingExport = false
     @State private var errorMessage: String?
     @State private var showsBrokenLinkCheck = false
     #if os(macOS)
@@ -49,8 +50,10 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.importLinks")
                     Button("Export HTML", systemImage: "safari", action: exportHTML)
                         .accessibilityIdentifier("settings.exportHTML")
+                        .disabled(isPreparingExport)
                     Button("Export JSON", systemImage: "archivebox", action: exportJSON)
                         .accessibilityIdentifier("settings.exportJSON")
+                        .disabled(isPreparingExport)
                     Button("Check for Broken Links", systemImage: "checklist") {
                         showsBrokenLinkCheck = true
                     }
@@ -213,6 +216,11 @@ struct SettingsView: View {
     }
 
     private func prepareExport(type: UTType, filename: String, data: () async throws -> Data) async {
+        // A JSON export with images takes a moment; a second tap must not
+        // start a second export or reopen the save sheet.
+        guard !isPreparingExport else { return }
+        isPreparingExport = true
+        defer { isPreparingExport = false }
         do {
             exportDocument = ExportFileDocument(data: try await data(), contentType: type)
             exportType = type

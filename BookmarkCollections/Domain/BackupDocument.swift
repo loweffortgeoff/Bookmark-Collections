@@ -104,8 +104,15 @@ struct BackupDocument: Codable, Sendable {
         let lastOpenedAt: Date?
     }
 
-    enum Error: Swift.Error, Equatable {
+    enum Error: Swift.Error, Equatable, LocalizedError {
         case unsupportedVersion(Int)
+
+        var errorDescription: String? {
+            switch self {
+            case .unsupportedVersion:
+                String(localized: "This backup was made by a newer version of Tucked. Update Tucked, then import it again.")
+            }
+        }
     }
 }
 

@@ -320,8 +320,10 @@ struct LibraryImportService {
             // The backup holds the stored bytes, already downsampled.
             image.previewImageData = record.imageData
             image.faviconData = nil
-            // nil leaves the image for ImageTextScanner to read.
-            image.recognizedText = record.recognizedText
+            // The scanner fills the text without changing modifiedAt, so a
+            // backup made before the scan has nil at an equal date. Keep the
+            // scanned text then; nil with no text leaves it for the scanner.
+            image.recognizedText = record.recognizedText ?? existing?.recognizedText
             image.isFavorite = record.isFavorite
             image.collection = record.collectionID.flatMap { collectionsByID[$0] }
             image.createdAt = record.createdAt

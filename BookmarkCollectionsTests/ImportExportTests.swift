@@ -285,6 +285,25 @@ final class ImportExportTests: XCTestCase {
         XCTAssertEqual(kinds.filter { $0 == .image }.count, 0)
     }
 
+    func testReimportOfUnscannedBackupKeepsScannedText() async throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let image = try BookmarkRepository(context: context).saveImage(data: Data([1, 2, 3]), title: "Receipt")
+        let data = try await LibraryExportService(context: context).exportJSON()
+        image.recognizedText = "total 42"
+        try context.save()
+
+        let summary = try LibraryImportService(context: context).importJSON(data)
+
+        XCTAssertEqual(summary.duplicateCount, 1)
+        XCTAssertEqual(image.recognizedText, "total 42")
+    }
+
+    func testUnsupportedVersionHasReadableMessage() {
+        let message = BackupDocument.Error.unsupportedVersion(3).localizedDescription
+        XCTAssertTrue(message.contains("newer version of Tucked"))
+    }
+
     func testRejectsVersion3File() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let data = Data("{\"version\":3,\"exportedAt\":\"1970-01-01T00:00:00Z\",\"collections\":[],\"bookmarks\":[],\"images\":[]}".utf8)
