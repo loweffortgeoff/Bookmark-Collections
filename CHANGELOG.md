@@ -16,7 +16,8 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 - Added: drop images onto the library (Mac and iPad). The result summary reads "Items Dropped" when a drop holds an image. A dropped file's kind is decided by its own type; a non-image file stays on the link path ([decision](DECISIONS.md#2026-12-11-dropped-non-image-files-stay-on-the-link-path)).
 - Changed: untitled images are titled "Image — <date> at <time>". The second and later untitled images in one batch get " (2)", " (3)" and so on ([decision](DECISIONS.md#2026-12-11-unique-fallback-titles-for-untitled-images)).
 - Fixed: review findings for Chapter 2 images (`ef1f651`).
-- Not checked: the iOS paste prompt on a real device (the simulator showed no prompt under "Ask"; the shipped Quick Action behaves the same), and the real Mac drag of images onto the library (plan Task 2.4, Step 5).
+- Added: `MacClipboardUITests` copies a Finder PNG and uses Add from Clipboard. It passes on the MacBook (macOS 27.2): the saved image is the file, not its Finder icon. Mac drags stay manual ([decision](DECISIONS.md#2026-12-11-mac-drag-checks-stay-manual)).
+- Not checked: the iOS paste prompt on a real device (the simulator showed no prompt under "Ask"; the shipped Quick Action behaves the same), and the real Mac drags onto the library (plan Task 2.4, Step 5; Geoff does them by hand).
 
 #### Changed (2026-12-11)
 

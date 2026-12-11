@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (Mac drag checks stay manual)
+
+- **Decision:** The Mac Finder and Safari drag checks stay manual. Only "copy a Finder PNG, then Add from Clipboard" is automated (`MacClipboardUITests`). Geoff's call (option 2).
+- **Why:** XCUITest's press-and-drag never moved the pointer out of Finder (11 runs on the MacBook, macOS 27.2). Raw `CGEvent` mouse events need the test runner to hold the Accessibility permission. Geoff has since granted it on the MacBook, but the drag tests were not rerun or kept.
+- **Alternative considered:** Keep raw-event drag tests. Possible later on a Mac that grants the runner Accessibility. Two traps: Finder's column view scrolls after a click, so use list view (⌘2), and the file name also matches the path bar and preview pane, so take the topmost match.
+
 ## 2026-12-11 (Unique fallback titles for untitled images)
 
 - **Decision:** An image with no title gets "Image — <date> at <time>". When one batch holds several untitled images, the second and later ones get " (2)", " (3)" and so on. Geoff's call.
