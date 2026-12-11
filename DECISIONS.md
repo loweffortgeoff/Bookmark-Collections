@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (Mac sidebar Settings gear uses a safe-area bar)
+
+- **Decision:** The Mac sidebar's Settings gear sits in `safeAreaBar(edge: .bottom)` on macOS 26 and later. Earlier versions use `safeAreaInset(edge: .bottom)` with a `.bar` background. The gear is still a footer button, not a `List` row, so the native sidebar decision (2026-12-07) holds.
+- **Why:** With the plan's plain `safeAreaInset`, the list scrolls under a see-through footer. In a short window the gear was drawn over the "Recently Deleted" row (seen on the MacBook, macOS 27.2). A safe-area bar adds the system's scroll-edge effect, so rows fade out under the gear.
+- **Alternative considered:** `safeAreaInset` with a material background on every version. Rejected because on macOS 26 and later it would not match the sidebar's glass look. The macOS 15–25 path has been built but not run.
+
 ## 2026-12-11 (v1.3.0 scope)
 
 - **Decision:** v1.3.0 is Geoff's push to make Tucked a viable App Store product, built around one theme: save what you saw. It holds:

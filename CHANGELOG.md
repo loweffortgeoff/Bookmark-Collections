@@ -8,6 +8,23 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds one optional persisted field (`BookmarkCollection.symbolName: String? = nil`), so v1.3.0 will need an additive CloudKit Production schema deploy before release.
 
+#### Changed (2026-12-11)
+
+- Added: Mac **Tucked ▸ Settings… ⌘,** (`CommandGroup(replacing: .appSettings)` in `BookmarkCommands`). It calls `MenuBarRouter.request(.settings)` and then `openWindow(id: LibraryWindow.id)`, so it works after the window is closed. `BookmarkCommands` now takes the router.
+- Added: a Settings gear in the sidebar (`CollectionListView.onSettings`, identifier `sidebar.settings`). On the Mac it is a footer button: `safeAreaBar` on macOS 26 and later (rows fade under it), and `safeAreaInset` with a `.bar` background on earlier versions. On iPhone and iPad it is a `topBarLeading` toolbar item.
+- Changed: the + menu shows Settings only when the horizontal size class is `.compact` (iPhone). It no longer shows it on iPad or Mac.
+- Removed: Offshoots from Settings › We Also Make (`LowEffortApps.otherApps`), and the unused `offshoots.imageset` asset.
+
+#### Tests and Verification (2026-12-11)
+
+- Added: `QuickActionRoutingTests.testSettingsRequestRoutesWhenWindowClosed` (router side), and `MacCommandSharingUITests.testSettingsCommandReopensClosedWindow` (⌘W, then ⌘,, then Settings shows). The Settings paths in `testSettingsExposesImportExportAndICloudStatus`, `AccessibilityLayoutTests.testLargestTextDarkLinkEditorAndSettingsRemainReachable` and `PaywallFlowAuditTests` now use the sidebar gear. `AboutLinksTests` expects four apps.
+- Verified on the MacBook (Xcode 27.2):
+  - iPhone 18 Pro (iOS 27.2): routing, Settings, largest-text and paywall audit tests passed (14 passed, 1 expected skip).
+  - macOS 27.2: routing, Settings, paywall audit, the new ⌘, test and `testPrimaryLibraryDestinationsAreReachable` (15 passed, 1 expected skip).
+  - `AboutLinksTests` passed 4/4 on iPhone and on macOS.
+  - Both schemes build.
+- Known issue: on iPad Pro 11-inch (M5), iOS 27.2, `testSettingsExposesImportExportAndICloudStatus` fails at `settings.syncLastPush`. It fails the same way before this change (see TODO).
+
 #### Changed (2026-12-08)
 
 - Added: hover lift on `BookmarkCard` (Mac and iPad pointer). Under the pointer the card scales to 1.02 and the shadow deepens from radius 8 / y 3 to radius 14 / y 6 (`TuckedTheme.cardHoverShadow`), with a 0.2 s spring and no bounce, scoped to the shadow and scale only. Reduce Motion drops the scale. `LibraryGridView` passes `liftsOnHover: !isSelecting`. Hover never sets the command target. Spec: `docs/superpowers/specs/2026-12-08-card-hover-lift-design.md`.
