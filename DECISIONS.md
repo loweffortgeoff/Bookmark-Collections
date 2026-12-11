@@ -4,6 +4,13 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (Store OCR text on `Bookmark.recognizedText`)
+
+- **Decision:** Persist on-device Vision OCR output as an optional `recognizedText: String? = nil` property on `Bookmark` (`nil` = not yet scanned; `""` = scanned with no text or unreadable bytes, keeping backfill finite). Scanning runs only in the main app (`ImageTextScanner`, off the main actor, never in the Share Extension) and never advances `modifiedAt`.
+- **Why:** Syncing `recognizedText` via SwiftData/CloudKit lets screenshots scanned on one device become immediately searchable in Tucked and Spotlight on iPhone, iPad, and Mac without re-running Vision everywhere, while staying additive and backward-compatible with older builds. The 13-screenshot 1,200 px spike confirmed 93–99% word recall (91–100% under forced JPEG 0.8), so the existing stored image size needs no change.
+- **Cost / Release gate:** Joins `BookmarkCollection.symbolName` in the single additive CloudKit Production schema deploy required before shipping v1.3.0 (safe for older builds, which ignore the new field).
+- **Alternative considered:** Raise stored image size above 1,200 px or run OCR on full-size originals only on in-app imports. Rejected after the spike gate passed at 1,200 px.
+
 ## 2026-12-11 (A web-page image drag saves the link)
 
 - **Decision:** Dragging an image out of a Safari web page saves a link, not the picture. The drag carries a URL, and a URL wins over image data in one drop (spec §5.3). Geoff's call.

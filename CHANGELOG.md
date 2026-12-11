@@ -6,7 +6,16 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ### 1.3.0 — In progress (`dev/v1.3.0`)
 
-Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds one optional persisted field (`BookmarkCollection.symbolName: String? = nil`), so v1.3.0 will need an additive CloudKit Production schema deploy before release.
+Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 will need one additive CloudKit Production schema deploy before release.
+
+#### Changed (2026-12-11, Chapter 3: visual tuck)
+
+- Added: on-device Vision text recognition (`ImageTextRecognizer`, app-only) using `RecognizeTextRequest` (`.accurate`, language correction on). Passed the 13-screenshot 1,200 px spike gate (**GO**, 93–99% word recall; 91–100% under forced JPEG 0.8).
+- Added: optional synced `Bookmark.recognizedText: String? = nil` (`nil` = unscanned, `""` = scanned with no text) and off-main-actor `ImageTextScanner` that scans active images oldest-first in batches of 3 on launch, foreground, image save, CloudKit import, and Mac refocus without changing `modifiedAt` ([decision](DECISIONS.md#2026-12-11-store-ocr-text-on-bookmarkrecognizedtext)).
+- Added: library search (and App Intents search) matches `recognizedText`; Spotlight sets `CSSearchableItemAttributeSet.textContent` for scanned images.
+- Added: Get Info for images shows **Text in Image** (selectable text + Copy Text) and **Links in Image** (`NSDataDetector` HTTP/HTTPS links, bare domains upgraded to `https://`, deduplicated via `NormalizedURL`, each with **Save as Link** opening pre-filled Add Link). Hidden when no text was found.
+- Fixed: Chapter 3 code review findings (`7e32c59`): HTTPS upgrade and normalized deduplication in `webLinks(in:)`, safe 1-row fetch in `ImageTextScanner.storedImageData`, non-cancelling scan trigger + macOS refocus observer, and additional edge-case tests.
+- Verified on the MacBook (Xcode 27.2): 80/80 focused unit tests (`ImageTextRecognizerTests`, `ImageTextScannerTests`, `LibraryFilteringTests`, `SpotlightIndexerTests`, `ModelContainerTests`, `BookmarkRepositoryTests`) pass on macOS and iPhone 18 Pro (iOS 27.2); both `BookmarkCollections` and `BookmarkShareExtension` schemes build; simulator end-to-end check (import fixture, background OCR, search, Get Info, Save as Link) passes in Dark mode and XXXL Dynamic Type. Real-device CloudKit sync and Production schema deploy remain release-pass checks.
 
 #### Changed (2026-12-11, Chapter 2: image capture)
 
