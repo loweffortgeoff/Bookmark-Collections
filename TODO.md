@@ -180,6 +180,7 @@ Triaged 2026-11-27 ([decision](DECISIONS.md#2026-11-27-backlog-triage-after-v113
 - **F15, Share URL/title classification.** Trigger: payloads captured from 3–4 real host apps. Then choose a heuristic. Preserve selected prose as snippets; implementation is not yet chosen.
 - **Untuck hub sheet (approach B)** on top of `UntuckRules` (~1–2 days). Trigger: usage of the v1.2.0 Forgotten and Surprise Me intents shows that people cannot find these features in the app.
 - **On-device smart tuck.** Trigger: Visual tuck ships. Local-only helpers: similar saves, collection suggestions from title/OCR, automatic dead-link checks on open (the manual sweep shipped in v1.1.3). Apple frameworks only; no third-party AI APIs. Rough size: 2+ weeks.
+- **Rename with AI** (Geoff, 2026-12-11). Trigger: Visual tuck ships. Offer a better title for an image that has a generated title ("Image — Dec 11, 2026 at 9:14 AM", plus " (2)" in a batch, from v1.3.0). Build the suggestion on device from the image's recognized text. Apple frameworks only, as with on-device smart tuck. Open: an explicit "Rename with AI" action or an automatic suggestion; one image or a batch. Rough size: not estimated.
 
 **Parked.**
 
