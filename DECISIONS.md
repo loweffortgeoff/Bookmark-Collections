@@ -4,6 +4,33 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (v1.3.0 scope)
+
+- **Decision:** v1.3.0 is Geoff's push to make Tucked a viable App Store product, built around one theme: save what you saw. It holds:
+  - the finished Phase 1 polish, collection icons and hover lift;
+  - Settings discoverability (sidebar gear, Mac ⌘,);
+  - Offshoots retired from We Also Make;
+  - Photos, Files, clipboard and drop image capture, with photos stored as JPEG;
+  - on-device text recognition in images, with a new synced `Bookmark.recognizedText`;
+  - a Grid/List view (pulled forward from v1.4);
+  - JSON backup v2 with images;
+  - the supplemental spec's proctored iPad pass.
+
+  The work runs as six chapters, one session each ([spec](docs/superpowers/specs/2026-12-11-v1.3.0-spec.md)).
+- **Why:** Geoff accepts high ambition for this cycle and prefers several sessions to one large one. Each piece answers a gap the Stash reference shows (Photos import, clipboard, list view, a visible Settings gear). Each also strengthens the screenshot bet.
+- **Smaller calls (Geoff, 2026-12-11):**
+  - F1 stays deferred: no field reports, and it changes sync reconciliation.
+  - Clipboard capture covers links and images only. Clipboard snippets stay canceled.
+  - Animated GIFs save as still images.
+  - F15 and the remote-launch item stay out.
+  - Documents and videos are not added: an older app shows an unknown `Kind` as a blank link.
+- **Engineering calls:**
+  - `recognizedText` is `String?`. `nil` means not scanned, and `""` means scanned with no text, so the backfill ends.
+  - Text recognition runs in the app, never in the Share extension, and it does not change Date Modified.
+  - `recognizedText` joins `symbolName` in the single Production schema deploy.
+  - A Tucked older than v1.3 refuses a version 2 backup with its existing "unsupported version" error. A clear refusal is better than silently dropping the images.
+- **Alternative considered:** Keep v1.3.0 to visual tuck plus Phase 1 (the 2026-12-07 split), and leave Grid/List in v1.4. Rejected: the list view is cheap, needs no schema change, and helps the release stand out.
+
 ## 2026-12-08 (Hover lift is visual only)
 
 - **Decision:** Bookmark cards lift on hover (scale, deeper shadow, short spring) on Mac and iPad. The lift changes appearance only. It never calls `onCommandSelection` or moves focus, so menu commands and ⌘⌫ still act on the last card clicked.
