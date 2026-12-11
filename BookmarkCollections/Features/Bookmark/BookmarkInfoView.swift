@@ -59,7 +59,12 @@ struct BookmarkInfoView: View {
                 }
                 Section("Organization") {
                     CollectionChipPicker(collections: collections, selection: collectionSelection)
-                    LabeledContent("Favorite") {
+                    // Not LabeledContent: on iOS it merges the row label into
+                    // the button, and VoiceOver reads "Favorite, Favorite".
+                    HStack {
+                        Text("Favorite")
+                            .accessibilityHidden(true)
+                        Spacer()
                         FavoriteStarButton(isFavorite: favoriteSelection)
                     }
                 }
