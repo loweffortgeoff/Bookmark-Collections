@@ -1,39 +1,59 @@
 import Foundation
 import SwiftData
 
-/// Reads image files chosen from a file picker and saves them through the
-/// same downsample-and-store path the Share extension uses.
+/// One image to import. `data` is nil when the source could not be read.
+/// `label` names the item in the summary's failed lines.
+struct ImageImportItem: Sendable {
+    let data: Data?
+    let title: String?
+    let label: String
+}
+
+/// Saves images from the file picker, Photos, the clipboard and drops
+/// through the same downsample-and-store path the Share extension uses.
 @MainActor
 struct ImageImportService {
     let context: ModelContext
 
-    /// One unreadable file must not cost the rest of the selection, so a
-    /// failure is recorded and the batch continues.
-    func importImages(at urls: [URL]) throws -> ImportSummary {
+    func importImages(at urls: [URL], into collection: BookmarkCollection? = nil) throws -> ImportSummary {
+        let items = urls.map { url in
+            let needsScope = url.startAccessingSecurityScopedResource()
+            defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
+            return ImageImportItem(
+                data: try? Data(contentsOf: url),
+                title: url.deletingPathExtension().lastPathComponent,
+                label: url.lastPathComponent
+            )
+        }
+        return importItems(items, into: collection)
+    }
+
+    /// One unreadable item must not cost the rest of the batch, so a
+    /// failure is recorded and the batch continues. A nil title gets the
+    /// repository's fallback title.
+    func importItems(_ items: [ImageImportItem], into collection: BookmarkCollection?) -> ImportSummary {
         let repository = BookmarkRepository(context: context)
         var summary = ImportSummary()
 
-        for url in urls {
-            let needsScope = url.startAccessingSecurityScopedResource()
-            defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
-
-            guard let data = try? Data(contentsOf: url), ImageDownsampler.isValidImage(data) else {
-                summary.failedLines.append(url.lastPathComponent)
+        for item in items {
+            guard let data = item.data, ImageDownsampler.isValidImage(data) else {
+                summary.failedLines.append(item.label)
                 continue
             }
 
             do {
                 try repository.saveImage(
                     data: ImageDownsampler.downsampleForStorage(data),
-                    title: url.deletingPathExtension().lastPathComponent
+                    title: item.title ?? "",
+                    collection: collection
                 )
                 summary.newCount += 1
             } catch is BookmarkRepository.LimitError {
-                // Earlier files are already saved; report the stop.
+                // Earlier items are already saved; report the stop.
                 summary.stoppedAtLimit = true
                 return summary
             } catch {
-                summary.failedLines.append(url.lastPathComponent)
+                summary.failedLines.append(item.label)
             }
         }
 
