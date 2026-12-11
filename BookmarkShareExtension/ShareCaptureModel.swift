@@ -82,7 +82,7 @@ final class ShareCaptureModel: ObservableObject {
                 guard let data = capture.previewImageData else {
                     throw ShareCaptureError.missingImageData
                 }
-                // saveImage swaps an empty or system-generated name for "Image — <date>".
+                // saveImage swaps an empty or system-generated name for "Image — <date> at <time>".
                 let bookmark = try BookmarkRepository(context: context).saveImage(
                     data: data,
                     title: capture.suggestedTitle ?? "",

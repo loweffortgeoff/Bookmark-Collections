@@ -34,6 +34,7 @@ struct ImageImportService {
     func importItems(_ items: [ImageImportItem], into collection: BookmarkCollection?) -> ImportSummary {
         let repository = BookmarkRepository(context: context)
         var summary = ImportSummary()
+        var untitledCount = 0
 
         for item in items {
             guard let data = item.data, ImageDownsampler.isValidImage(data) else {
@@ -41,10 +42,20 @@ struct ImageImportService {
                 continue
             }
 
+            // A batch saves within one minute, so the 2nd and later untitled
+            // images get a number to keep their titles unique.
+            var title = item.title ?? ""
+            if item.title == nil {
+                untitledCount += 1
+                if untitledCount > 1 {
+                    title = BookmarkRepository.deriveImageTitle(nil, savedAt: Date()) + " (\(untitledCount))"
+                }
+            }
+
             do {
                 try repository.saveImage(
                     data: ImageDownsampler.downsampleForStorage(data),
-                    title: item.title ?? "",
+                    title: title,
                     collection: collection
                 )
                 summary.newCount += 1

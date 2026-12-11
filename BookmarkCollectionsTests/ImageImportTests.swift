@@ -102,6 +102,21 @@ final class ImageImportTests: XCTestCase {
         XCTAssertTrue(bookmarks.contains { $0.title.hasPrefix("Image — ") })
     }
 
+    func testUntitledItemsInOneBatchGetUniqueTitles() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let items = try (1...3).map {
+            ImageImportItem(data: try Self.pngData(width: 20, height: 20), title: nil, label: "Photo \($0)")
+        }
+
+        _ = ImageImportService(context: container.mainContext).importItems(items, into: nil)
+
+        let titles = try container.mainContext.fetch(FetchDescriptor<Bookmark>()).map(\.title)
+        XCTAssertEqual(Set(titles).count, 3, "\(titles)")
+        XCTAssertTrue(titles.allSatisfy { $0.hasPrefix("Image — ") })
+        XCTAssertTrue(titles.contains { $0.hasSuffix(" (2)") })
+        XCTAssertTrue(titles.contains { $0.hasSuffix(" (3)") })
+    }
+
     func testItemImportRecordsInvalidDataAndContinues() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let items = [
