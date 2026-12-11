@@ -176,7 +176,7 @@ Approved work queue (2026-10-21). Things: Tucked area, Bug Fixes and Feature Wor
 
 - [ ] **Revisit Share extension CloudKit only if storage errors return (F24).** Capture the exact error and ShareStorage/ShareSave logs first; then assess the device-pair experiment in [Chapter 4](docs/superpowers/archive/2026-11-09-adversarial-review-fixes.md#chapter-4--decisions-for-geoff-no-code-until-chosen). No mirroring-policy change is approved.
 
-- [x] **Repeat iPad Pro resize comparison after the next iPadOS beta update.** Closed 2026-12-11 by the v1.3.0 proctored iPad pass: outcome A2, iPadOS platform behavior. The 2026-12-11 comparison ran on an iPad mini with iPadOS 27.2.1, not the iPad Pro; Files and Settings stretch the same way as Tucked. Reopen only if Tucked looks worse than Apple's apps on a later iPadOS. Original evidence: [2026-11-04](docs/superpowers/archive/2026-11-04-1.1.0-validation.md#ipad-pro-resize-reopened-2026-11-04).
+- [x] **Repeat iPad Pro resize comparison after the next iPadOS beta update.** Closed 2026-12-11 by the v1.3.0 proctored iPad pass: outcome A2, iPadOS platform behavior. The 2026-12-11 comparison ran on an iPad mini with iPadOS 27.2.1, not the iPad Pro; Files and Settings stretch the same way as Tucked. Geoff closed it on the iPad mini evidence. Reopen only if Tucked looks worse than Apple's apps on a later iPadOS. Original evidence: [2026-11-04](docs/superpowers/archive/2026-11-04-1.1.0-validation.md#ipad-pro-resize-reopened-2026-11-04).
 
 ## Backlog
 
@@ -190,6 +190,7 @@ Triaged 2026-11-27 ([decision](DECISIONS.md#2026-11-27-backlog-triage-after-v113
 **Bugs.**
 
 - **iPad: the grid loses its scroll position when the sidebar collapses** (found 2026-12-11 in the v1.3.0 iPad pass). Scroll partway down the library, then make the Stage Manager window narrow enough that the sidebar collapses. The grid jumps back to the first row and stays there when the window grows again. At that width the split view turns into a stack, and the grid is built again. Not yet checked: whether Files keeps its place in the same case, and whether v1.2.0 does the same. Geoff chose Backlog over a v1.3.0 fix (2026-12-11). A fix must keep the scroll position across the collapse, which touches the shared library view.
+- **Large image libraries: import and export can freeze Tucked or use a lot of memory** (found 2026-12-11 in the v1.3.0 branch review). Restoring a JSON backup decodes and saves every image on the main thread, so a restore of a few hundred images can freeze the screen for seconds. Exporting holds every image in memory at once. A drop of many images loads them all before saving the first. Image downsampling runs on the main thread. Picking files from Files was fixed in v1.3.0 (one at a time). Geoff chose Backlog for the rest (2026-12-11). Raise it on a report of a slow restore or a memory crash.
 
 **Trigger-gated.** Start only when the trigger occurs.
 

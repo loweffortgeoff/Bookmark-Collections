@@ -433,9 +433,11 @@ struct LibraryRootView: View {
     }
 
     /// At the limit the saved images stay and the paywall opens (F18).
+    /// A slow Photos import can finish after the user opened another
+    /// sheet; the paywall never replaces it, so a draft is not lost.
     private func handleImageImport(_ summary: ImportSummary, total: Int) {
         if summary.stoppedAtLimit {
-            sheet = .paywall
+            if sheet == nil { sheet = .paywall }
         } else if !summary.failedLines.isEmpty {
             errorMessage = "Could not add \(summary.failedLines.count) of \(total) images."
         }

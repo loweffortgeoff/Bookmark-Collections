@@ -12,6 +12,10 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 
 - Changed: `MARKETING_VERSION` is 1.3.0 in all six build configurations. The build number stays for the release pass.
 - Fixed: on iOS, VoiceOver read the Get Info star button as "Favorite, Favorite". `LabeledContent` in an iOS `Form` merged the row label into the button. The row is now an `HStack` with the label hidden from accessibility. The full iOS suite caught it (`testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar`).
+- Fixed: the OCR backfill saved once per image, and each save started a full Spotlight reindex. `SpotlightSync` now pauses during the scan and reindexes once at the end (`7df0c4b`).
+- Fixed: picking image files reads one file at a time and stops reading at the free limit, instead of loading every file first.
+- Fixed: a slow Photos import that reaches the free limit no longer replaces an open sheet (and its draft) with the paywall.
+- Fixed: the Settings UI test scrolls to the sync rows on iPad (test only).
 - Verified: proctored iPad pass on iPad mini, iPadOS 27.2.1, outcome A2 (iPadOS behavior). See TODO and DECISIONS.
 
 #### Changed (2026-12-11, Chapter 5: image backup)

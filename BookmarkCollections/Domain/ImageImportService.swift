@@ -15,17 +15,24 @@ struct ImageImportItem: Sendable {
 struct ImageImportService {
     let context: ModelContext
 
+    /// Reads one file at a time, so a large pick never holds every file in
+    /// memory and reading stops at the free limit.
     func importImages(at urls: [URL], into collection: BookmarkCollection? = nil) throws -> ImportSummary {
-        let items = urls.map { url in
-            let needsScope = url.startAccessingSecurityScopedResource()
-            defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
-            return ImageImportItem(
-                data: try? Data(contentsOf: url),
-                title: url.deletingPathExtension().lastPathComponent,
-                label: url.lastPathComponent
-            )
+        var batch = Batch()
+        for url in urls {
+            guard save(Self.item(at: url), into: collection, batch: &batch) else { break }
         }
-        return importItems(items, into: collection)
+        return batch.summary
+    }
+
+    private static func item(at url: URL) -> ImageImportItem {
+        let needsScope = url.startAccessingSecurityScopedResource()
+        defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
+        return ImageImportItem(
+            data: try? Data(contentsOf: url),
+            title: url.deletingPathExtension().lastPathComponent,
+            label: url.lastPathComponent
+        )
     }
 
     /// One unreadable item must not cost the rest of the batch, so a
