@@ -62,7 +62,7 @@ struct LibraryToolbar: ToolbarContent {
                 Button("Add from Clipboard", systemImage: "doc.on.clipboard") { onAddFromClipboard(nil) }
                 if !collections.isEmpty {
                     Menu("Add from Clipboard to Collection", systemImage: "folder") {
-                        ForEach(collections) { collection in
+                        ForEach(collections, id: \.persistentModelID) { collection in
                             Button(collection.name, systemImage: collection.resolvedSymbolName) {
                                 onAddFromClipboard(collection)
                             }

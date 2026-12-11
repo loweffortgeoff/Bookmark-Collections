@@ -115,11 +115,18 @@ struct LibraryGridView: View {
                 dropLog.notice("Drop item types: \(provider.registeredTypeIdentifiers, privacy: .public)")
             }
             // `public.file-url` conforms to `public.url`, so files count here.
-            let usable = providers.filter {
+            var usable = providers.filter {
                 $0.hasItemConformingToTypeIdentifier(UTType.url.identifier)
                     || $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
             }
-            let pasteboardURLs = usable.isEmpty ? Self.dragPasteboardURLs() : []
+            var pasteboardURLs: [URL] = []
+            if !usable.contains(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }) {
+                // No item carries a URL. If the drag still holds a web link
+                // (Safari's address bar), it is a link drop: an image-only item
+                // there is the site's icon, not a picture to save (rule 2).
+                pasteboardURLs = Self.dragPasteboardURLs().filter { !$0.isFileURL || $0.pathExtension == "webloc" }
+                if !pasteboardURLs.isEmpty { usable = [] }
+            }
             guard !usable.isEmpty || !pasteboardURLs.isEmpty else { return false }
             if !pasteboardURLs.isEmpty {
                 dropLog.notice("Drop read \(pasteboardURLs.count, privacy: .public) URL(s) from the drag pasteboard")
@@ -188,10 +195,14 @@ struct LibraryGridView: View {
                     drop.urls.append(url)
                     continue
                 }
-                let imageType = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
-                var data: Data?
-                if let imageType { data = await loadData(from: provider, type: imageType) }
-                if data == nil { data = readFile(url) }
+                // The file first. The provider's flavor of the file's own type
+                // is the fallback, for a file the app cannot read directly.
+                var data = readFile(url)
+                if data == nil,
+                   let fileType = UTType(filenameExtension: url.pathExtension),
+                   provider.hasItemConformingToTypeIdentifier(fileType.identifier) {
+                    data = await loadData(from: provider, type: fileType.identifier)
+                }
                 drop.images.append(ImageImportItem(
                     data: data,
                     title: url.deletingPathExtension().lastPathComponent,

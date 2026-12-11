@@ -102,6 +102,32 @@ final class ImageImportTests: XCTestCase {
         XCTAssertTrue(bookmarks.contains { $0.title.hasPrefix("Image — ") })
     }
 
+    func testLoadingImportStopsLoadingAtFreeLimit() async throws {
+        let oldAccess = PurchaseAccess.isUnlocked
+        let oldAvailability = PurchaseAccess.isProductAvailable
+        PurchaseAccess.setUnlocked(false)
+        PurchaseAccess.setProductAvailable(true)
+        defer {
+            PurchaseAccess.setUnlocked(oldAccess)
+            PurchaseAccess.setProductAvailable(oldAvailability)
+        }
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let repository = BookmarkRepository(context: context, isUnlocked: true)
+        for index in 0..<9 { _ = try repository.save(url: "https://audit.example/lazy-batch/\(index)") }
+        let png = try Self.pngData(width: 20, height: 20)
+        var loaded: [Int] = []
+
+        let summary = await ImageImportService(context: context).importItems(count: 5, into: nil) { index in
+            loaded.append(index)
+            return ImageImportItem(data: png, title: nil, label: "Photo \(index + 1)")
+        }
+
+        XCTAssertEqual(summary.newCount, 1)
+        XCTAssertTrue(summary.stoppedAtLimit)
+        XCTAssertEqual(loaded, [0, 1], "Items past the limit are never loaded.")
+    }
+
     func testUntitledItemsInOneBatchGetUniqueTitles() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let items = try (1...3).map {

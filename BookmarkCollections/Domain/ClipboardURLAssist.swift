@@ -42,11 +42,13 @@ enum ClipboardURLAssist {
     static func readForAddFromClipboard() -> ClipboardContent {
         #if os(macOS)
         let pasteboard = NSPasteboard.general
-        let text = pasteboard.string(forType: .string)
-        // A Finder copy carries the file's URL and its icon. Use the file,
-        // never the icon.
+        var text = pasteboard.string(forType: .string)
+        // A Finder copy carries the file's URL, its icon and its name as text.
+        // Use the file, never the icon, and never the name: "shot.png" would
+        // pass as the link https://shot.png.
         let imageData: Data?
         if let fileURL = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])?.first as? URL {
+            text = nil
             let isImage = UTType(filenameExtension: fileURL.pathExtension)?.conforms(to: .image) == true
             imageData = isImage ? try? Data(contentsOf: fileURL) : nil
         } else {

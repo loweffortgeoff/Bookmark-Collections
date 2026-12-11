@@ -128,9 +128,13 @@ struct LibraryRootView: View {
                 photoSelection = []
                 let target = imageImportTarget
                 Task {
-                    let items = await PhotoItemLoader.items(from: selection)
-                    let summary = ImageImportService(context: modelContext).importItems(items, into: target)
-                    handleImageImport(summary, total: items.count)
+                    let summary = await ImageImportService(context: modelContext).importItems(
+                        count: selection.count,
+                        into: target
+                    ) { index in
+                        await PhotoItemLoader.item(from: selection[index], index: index)
+                    }
+                    handleImageImport(summary, total: selection.count)
                 }
             }
     }
@@ -379,7 +383,8 @@ struct LibraryRootView: View {
             )
             handleImageImport(summary, total: 1)
         case .none:
-            errorMessage = "The clipboard has no link or image."        }
+            errorMessage = "The clipboard has no link or image."
+        }
     }
 
     /// At the limit the saved images stay and the paywall opens (F18).
