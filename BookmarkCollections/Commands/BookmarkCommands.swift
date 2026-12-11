@@ -4,6 +4,8 @@ import SwiftUI
 struct BookmarkCommandActions {
     let addLink: () -> Void
     let addImages: () -> Void
+    let addPhotos: () -> Void
+    let addFromClipboard: () -> Void
     let focusSearch: () -> Void
     let newCollection: () -> Void
     let newSnippet: () -> Void
@@ -56,10 +58,12 @@ struct BookmarkCommands: Commands {
             Button("New Snippet") { actions?.newSnippet() }
                 .keyboardShortcut("t", modifiers: .command)
                 .disabled(actions == nil)
-            #if os(macOS)
-            Button("Add Images…") { actions?.addImages() }
+            Button("Add Photos…") { actions?.addPhotos() }
                 .disabled(actions == nil)
-            #endif
+            Button("Add Image Files…") { actions?.addImages() }
+                .disabled(actions == nil)
+            Button("Add from Clipboard") { actions?.addFromClipboard() }
+                .disabled(actions == nil)
             Button("New Collection") { actions?.newCollection() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(actions == nil)

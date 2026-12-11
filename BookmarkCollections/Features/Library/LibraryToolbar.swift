@@ -10,7 +10,11 @@ struct LibraryToolbar: ToolbarContent {
     @Binding var ascending: Bool
     let onAdd: () -> Void
     let onNewSnippet: () -> Void
+    let onAddPhotos: () -> Void
     let onAddImages: () -> Void
+    /// Nil means the menu's default target: the open collection, if any.
+    let onAddFromClipboard: (BookmarkCollection?) -> Void
+    let collections: [BookmarkCollection]
     let onNewCollection: () -> Void
     let onSettings: () -> Void
     let showEmptyRecentlyDeleted: Bool
@@ -49,11 +53,23 @@ struct LibraryToolbar: ToolbarContent {
             }
 
             Menu {
-                Button("Add Link", systemImage: "link", action: onAdd)
+                // Order follows spec §5.2.
                 Button("New Snippet", systemImage: "text.quote", action: onNewSnippet)
-                #if os(macOS)
-                Button("Add Images…", systemImage: "photo.badge.plus", action: onAddImages)
-                #endif
+                Button("Add Link", systemImage: "link", action: onAdd)
+                Button("Add Photos…", systemImage: "photo.on.rectangle", action: onAddPhotos)
+                Button("Add Image Files…", systemImage: "photo.badge.plus", action: onAddImages)
+                Divider()
+                Button("Add from Clipboard", systemImage: "doc.on.clipboard") { onAddFromClipboard(nil) }
+                if !collections.isEmpty {
+                    Menu("Add from Clipboard to Collection", systemImage: "folder") {
+                        ForEach(collections) { collection in
+                            Button(collection.name, systemImage: collection.resolvedSymbolName) {
+                                onAddFromClipboard(collection)
+                            }
+                        }
+                    }
+                }
+                Divider()
                 Button(
                     dynamicTypeSize.isAccessibilitySize ? LocalizedStringKey("New 📁") : LocalizedStringKey("New Collection"),
                     systemImage: "folder.badge.plus",

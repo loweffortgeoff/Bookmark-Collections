@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 #if os(macOS)
 import AppKit
@@ -19,6 +20,51 @@ enum ClipboardURLAssist {
         let candidate = NormalizedURL.userEntered(trimmed)
         guard (try? NormalizedURL(candidate)) != nil else { return nil }
         return candidate
+    }
+
+    /// What Add from Clipboard saves. A valid web URL wins over an image.
+    enum ClipboardContent: Equatable {
+        case link(String)
+        case image(Data)
+        case none
+    }
+
+    static func classify(urlString: String?, imageData: Data?) -> ClipboardContent {
+        if let url = validWebURL(from: urlString) { return .link(url) }
+        if let imageData, ImageDownsampler.isValidImage(imageData) { return .image(imageData) }
+        return .none
+    }
+
+    /// Direct read for the explicit Add from Clipboard menu item. On iOS the
+    /// system paste prompt is expected, as for the Quick Action. Unlike the
+    /// passive reads, it is not suppressed under UI testing: no test taps it,
+    /// and the seeded simulator check needs it (spec §5.2).
+    static func readForAddFromClipboard() -> ClipboardContent {
+        #if os(macOS)
+        let pasteboard = NSPasteboard.general
+        let text = pasteboard.string(forType: .string)
+        // A Finder copy carries the file's URL and its icon. Use the file,
+        // never the icon.
+        let imageData: Data?
+        if let fileURL = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])?.first as? URL {
+            let isImage = UTType(filenameExtension: fileURL.pathExtension)?.conforms(to: .image) == true
+            imageData = isImage ? try? Data(contentsOf: fileURL) : nil
+        } else {
+            imageData = pasteboard.types?
+                .first { UTType($0.rawValue)?.conforms(to: .image) == true }
+                .flatMap { pasteboard.data(forType: $0) }
+        }
+        return classify(urlString: text, imageData: imageData)
+        #else
+        let pasteboard = UIPasteboard.general
+        let text = pasteboard.string ?? pasteboard.url?.absoluteString
+        // Raw bytes, so the stored image keeps its orientation and is
+        // encoded once.
+        let imageData = pasteboard.types
+            .first { UTType($0)?.conforms(to: .image) == true }
+            .flatMap { pasteboard.data(forPasteboardType: $0) }
+        return classify(urlString: text, imageData: imageData)
+        #endif
     }
 
     nonisolated static var defaultIsUITesting: Bool {

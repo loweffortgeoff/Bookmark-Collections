@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
@@ -23,9 +24,13 @@ struct LibraryRootView: View {
     @State private var commandBookmark: Bookmark?
     @State private var focusedBookmarkID: PersistentIdentifier?
     @Environment(MenuBarRouter.self) private var menuBarRouter
-    #if os(macOS)
     @State private var isAddingImages = false
-    #else
+    @State private var isAddingPhotos = false
+    @State private var photoSelection: [PhotosPickerItem] = []
+    /// The collection a picker files into, fixed when the picker opens,
+    /// since the destination can change before it returns (spec §5.2).
+    @State private var imageImportTarget: BookmarkCollection?
+    #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
     @State private var pendingClipboardSave = false
     #endif
@@ -95,7 +100,6 @@ struct LibraryRootView: View {
             .onChange(of: visibleCommandBookmark?.id) { _, bookmarkID in
                 if bookmarkID == nil { commandBookmark = nil }
             }
-            #if os(macOS)
             .fileImporter(
                 isPresented: $isAddingImages,
                 allowedContentTypes: [.image],
@@ -104,18 +108,31 @@ struct LibraryRootView: View {
                 switch result {
                 case let .success(urls):
                     perform {
-                        let summary = try ImageImportService(context: modelContext).importImages(at: urls)
-                        if summary.stoppedAtLimit {
-                            sheet = .paywall
-                        } else if !summary.failedLines.isEmpty {
-                            errorMessage = "Could not add \(summary.failedLines.count) of \(urls.count) images."
-                        }
+                        let summary = try ImageImportService(context: modelContext)
+                            .importImages(at: urls, into: imageImportTarget)
+                        handleImageImport(summary, total: urls.count)
                     }
                 case let .failure(error):
                     errorMessage = error.localizedDescription
                 }
             }
-            #endif
+            .photosPicker(
+                isPresented: $isAddingPhotos,
+                selection: $photoSelection,
+                maxSelectionCount: nil,
+                matching: .images
+            )
+            .onChange(of: photoSelection) { _, selection in
+                guard !selection.isEmpty else { return }
+                // Cleared so picking the same photos again still fires.
+                photoSelection = []
+                let target = imageImportTarget
+                Task {
+                    let items = await PhotoItemLoader.items(from: selection)
+                    let summary = ImageImportService(context: modelContext).importItems(items, into: target)
+                    handleImageImport(summary, total: items.count)
+                }
+            }
     }
 
     private func consumeMenuBarRequest() {
@@ -226,7 +243,10 @@ struct LibraryRootView: View {
                     ascending: $ascending,
                     onAdd: { sheet = .addBookmark() },
                     onNewSnippet: { sheet = .snippetEditor(nil) },
+                    onAddPhotos: addPhotos,
                     onAddImages: addImages,
+                    onAddFromClipboard: { addFromClipboard(into: $0 ?? menuTargetCollection) },
+                    collections: collections,
                     onNewCollection: { sheet = .newCollection },
                     onSettings: { sheet = .settings },
                     showEmptyRecentlyDeleted: destination == .recentlyDeleted && hasRecentlyDeletedBookmarks,
@@ -258,8 +278,12 @@ struct LibraryRootView: View {
     @ViewBuilder
     private func sheetContent(for destination: SheetDestination) -> some View {
         switch destination {
-        case let .addBookmark(initialURL):
-            AddBookmarkView(initialURL: initialURL, onViewExisting: { focusBookmark(persistentID: $0) })
+        case let .addBookmark(initialURL, collectionID):
+            AddBookmarkView(
+                initialURL: initialURL,
+                initialCollectionID: collectionID,
+                onViewExisting: { focusBookmark(persistentID: $0) }
+            )
         case let .editBookmark(bookmark):
             BookmarkEditorView(bookmark: bookmark)
         case let .bookmarkInfo(bookmark):
@@ -325,10 +349,44 @@ struct LibraryRootView: View {
         )
     }
 
+    /// New images and clipboard items go into the open collection, and into
+    /// no collection from any other destination (the F22 rule).
+    private var menuTargetCollection: BookmarkCollection? {
+        guard case let .collection(id) = destination else { return nil }
+        return collections.first { $0.id == id }
+    }
+
     private func addImages() {
-        #if os(macOS)
+        imageImportTarget = menuTargetCollection
         isAddingImages = true
-        #endif
+    }
+
+    private func addPhotos() {
+        imageImportTarget = menuTargetCollection
+        isAddingPhotos = true
+    }
+
+    private func addFromClipboard(into collection: BookmarkCollection?) {
+        switch ClipboardURLAssist.readForAddFromClipboard() {
+        case let .link(url):
+            sheet = .addBookmark(initialURL: url, collectionID: collection?.id)
+        case let .image(data):
+            let summary = ImageImportService(context: modelContext).importItems(
+                [ImageImportItem(data: data, title: nil, label: "Clipboard image")],
+                into: collection
+            )
+            handleImageImport(summary, total: 1)
+        case .none:
+            errorMessage = "The clipboard has no link or image."        }
+    }
+
+    /// At the limit the saved images stay and the paywall opens (F18).
+    private func handleImageImport(_ summary: ImportSummary, total: Int) {
+        if summary.stoppedAtLimit {
+            sheet = .paywall
+        } else if !summary.failedLines.isEmpty {
+            errorMessage = "Could not add \(summary.failedLines.count) of \(total) images."
+        }
     }
 
     private func perform(_ action: () throws -> Void) {
@@ -391,6 +449,8 @@ struct LibraryRootView: View {
         return BookmarkCommandActions(
             addLink: { if sheet == nil { sheet = .addBookmark() } },
             addImages: { if sheet == nil { addImages() } },
+            addPhotos: { if sheet == nil { addPhotos() } },
+            addFromClipboard: { if sheet == nil { addFromClipboard(into: menuTargetCollection) } },
             focusSearch: { isSearchPresented = true },
             newCollection: { if sheet == nil { sheet = .newCollection } },
             newSnippet: { if sheet == nil { sheet = .snippetEditor(nil) } },

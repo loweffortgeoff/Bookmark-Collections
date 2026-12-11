@@ -1,7 +1,7 @@
 import Foundation
 
 enum SheetDestination: Identifiable {
-    case addBookmark(initialURL: String = "")
+    case addBookmark(initialURL: String = "", collectionID: UUID? = nil)
     case editBookmark(Bookmark)
     case bookmarkInfo(Bookmark)
     case imageViewer(Bookmark)

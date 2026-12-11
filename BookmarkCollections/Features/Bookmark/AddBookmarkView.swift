@@ -25,8 +25,13 @@ struct AddBookmarkView: View {
     #endif
     @FocusState private var isURLFieldFocused: Bool
 
-    init(initialURL: String = "", onViewExisting: ((PersistentIdentifier) -> Void)? = nil) {
+    init(
+        initialURL: String = "",
+        initialCollectionID: UUID? = nil,
+        onViewExisting: ((PersistentIdentifier) -> Void)? = nil
+    ) {
         _urlString = State(initialValue: initialURL)
+        _selectedCollectionID = State(initialValue: initialCollectionID)
         _urlSelection = State(initialValue: initialURL.isEmpty ? nil : TextSelection(range: initialURL.startIndex..<initialURL.endIndex))
         self.onViewExisting = onViewExisting
     }
