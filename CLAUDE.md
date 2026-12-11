@@ -55,6 +55,24 @@ that makes the first error findable.
   `ScreenshotSeedTests`. UI suites skip 1:
   `PaywallFlowAuditTests.testPurchaseClearsRestoreErrorAndUnlocksRunningApp`
   (also `Tucked Audit` only). Any other skip is new — find out why.
+- **Geoff's Xcode builds a second clone: `~/Developer/Bookmark-Collections`.**
+  Before he does a manual check, make sure that clone is on the branch and
+  commit under test (`git -C ~/Developer/Bookmark-Collections log -1`). On
+  2026-12-11 it was several commits behind, so the first checks ran a build
+  without the feature. To update it from the working checkout without the
+  network: `git -C ~/Developer/Bookmark-Collections pull --ff-only
+  <working checkout> <branch>`.
+- **Mac drag checks.** Drag the site icon at the left end of Safari's
+  address field, not the address bar: dragging the address bar tears off the
+  tab into a new window. Drop on the library's card area. Sidebar collection
+  rows do not accept drops (2026-12-11).
+- **MacBook: the UI test runner has the Accessibility permission** (granted
+  2026-12-11). So raw `CGEvent` mouse events posted from a UI test work there,
+  for example a drag from Finder into Tucked. XCUITest's own
+  `press(forDuration:thenDragTo:)` does not move the pointer out of the
+  source app. Not set up on the Mac mini.
+- **Read logs with `/usr/bin/log`.** zsh has a `log` builtin, so a bare
+  `log show` fails with "too many arguments".
 
 ## App Intents Testing (v1.2.0)
 
