@@ -8,6 +8,12 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 will need one additive CloudKit Production schema deploy before release.
 
+#### Changed (2026-12-11, Chapter 6: iPad pass and merge prep)
+
+- Changed: `MARKETING_VERSION` is 1.3.0 in all six build configurations. The build number stays for the release pass.
+- Fixed: on iOS, VoiceOver read the Get Info star button as "Favorite, Favorite". `LabeledContent` in an iOS `Form` merged the row label into the button. The row is now an `HStack` with the label hidden from accessibility. The full iOS suite caught it (`testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar`).
+- Verified: proctored iPad pass on iPad mini, iPadOS 27.2.1, outcome A2 (iPadOS behavior). See TODO and DECISIONS.
+
 #### Changed (2026-12-11, Chapter 5: image backup)
 
 - Added: JSON backup version 2 (`BackupDocument.currentVersion = 2`) with an `images` array: stored bytes as base64, title, `recognizedText`, favorite, collection and dates. Recently Deleted images are included. Version 1 files import unchanged. Older Tucked builds refuse a version 2 file with their "unsupported version" error.

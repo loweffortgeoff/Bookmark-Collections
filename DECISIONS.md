@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (iPad resize movement is iPadOS behavior; scroll reset goes to Backlog)
+
+- **Decision:** The v1.3.0 proctored iPad pass ends in outcome A2 (supplemental spec §3.3). The resize stretch is iPadOS behavior. Tucked layout code stays unchanged, and the 2026-11-04 Watch item is closed. The grid's scroll reset when the sidebar collapses goes to Backlog, not into v1.3.0. Geoff's call.
+- **Why:** In the same recording, Settings and Files stretch the same way as Tucked when a Stage Manager window grows, and Files is the worst (iPad mini, iPadOS 27.2.1). The scroll reset is real but small, probably older than v1.3.0, and a fix touches the shared library view late in the release.
+- **Alternative considered:** Fix the scroll reset now as an A3 task before the final suites. Not adopted.
+
 ## 2026-12-11 (JSON backup v2 keeps Recently Deleted images and scanned text)
 
 - **Decision:** Backup version 2 includes images that are in Recently Deleted. On import, a backup record with no `recognizedText` never erases scanned text the library already has.
