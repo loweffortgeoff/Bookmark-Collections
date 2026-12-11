@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (A web-page image drag saves the link)
+
+- **Decision:** Dragging an image out of a Safari web page saves a link, not the picture. The drag carries a URL, and a URL wins over image data in one drop (spec §5.3). Geoff's call.
+- **Why:** Users mean different things by this drag. Some want the picture, some the page. Neither choice satisfies everyone, so the existing rule stays.
+- **Alternative considered:** Save the picture when a drag carries image data. Not adopted.
+
 ## 2026-12-11 (Mac drag checks stay manual)
 
 - **Decision:** The Mac Finder and Safari drag checks stay manual. Only "copy a Finder PNG, then Add from Clipboard" is automated (`MacClipboardUITests`). Geoff's call (option 2).

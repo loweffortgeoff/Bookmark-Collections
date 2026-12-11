@@ -111,13 +111,8 @@ struct LibraryGridView: View {
         // with no types, so that drop falls back to the drag pasteboard.
         .onDrop(of: [.url, .image, .fileURL], isTargeted: nil) { providers in
             guard destination != .recentlyDeleted else { return false }
-            #if os(macOS)
-            // Temporary, for the Task 2.4 Mac check: what the drag really carries.
-            let dragTypes = NSPasteboard(name: .drag).types?.map(\.rawValue) ?? []
-            dropLog.notice("Drop: \(providers.count, privacy: .public) item(s); drag pasteboard types: \(dragTypes, privacy: .public)")
-            #endif
             for provider in providers {
-                dropLog.notice("Drop item types: \(provider.registeredTypeIdentifiers, privacy: .public)")
+                dropLog.debug("Drop item types: \(provider.registeredTypeIdentifiers, privacy: .public)")
             }
             // `public.file-url` conforms to `public.url`, so files count here.
             var usable = providers.filter {
