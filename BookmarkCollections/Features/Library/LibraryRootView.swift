@@ -24,6 +24,8 @@ struct LibraryRootView: View {
     @State private var commandBookmark: Bookmark?
     @State private var focusedBookmarkID: PersistentIdentifier?
     @Environment(MenuBarRouter.self) private var menuBarRouter
+    @Environment(SyncHealthMonitor.self) private var syncHealth
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isAddingImages = false
     @State private var isAddingPhotos = false
     @State private var photoSelection: [PhotosPickerItem] = []
@@ -31,12 +33,16 @@ struct LibraryRootView: View {
     /// since the destination can change before it returns (spec §5.2).
     @State private var imageImportTarget: BookmarkCollection?
     #if os(iOS)
-    @Environment(\.scenePhase) private var scenePhase
     @State private var pendingClipboardSave = false
     #endif
 
     var body: some View {
         let pendingRequest = oldestPendingRequest
+        let imageScanTrigger = ImageScanTrigger(
+            isActive: scenePhase == .active,
+            hasPending: hasPendingImageScan,
+            lastPullDate: syncHealth.lastPullDate
+        )
         navigationView
             .sheet(item: $sheet, content: sheetContent)
             .alert("Delete Permanently?", isPresented: permanentDeletePresented, presenting: permanentlyDeleting) { bookmark in
@@ -88,6 +94,10 @@ struct LibraryRootView: View {
                     context: modelContext,
                     provider: LinkPresentationMetadataProvider()
                 ).enrichPendingBookmark(id: pendingRequest.id)
+            }
+            .task(id: imageScanTrigger) {
+                guard imageScanTrigger.isActive else { return }
+                try? await ImageTextScanner(context: modelContext).scanAllPending()
             }
             .onAppear(perform: consumeMenuBarRequest)
             .onChange(of: menuBarRouter.generation) { consumeMenuBarRequest() }
@@ -332,6 +342,16 @@ struct LibraryRootView: View {
     private var oldestPendingRequest: PendingMetadataRequest? {
         guard let bookmark = bookmarks.first(where: MetadataEnricher.isActivePendingLink) else { return nil }
         return PendingMetadataRequest(id: bookmark.persistentModelID, urlString: bookmark.urlString)
+    }
+
+    private var hasPendingImageScan: Bool {
+        bookmarks.contains(where: ImageTextScanner.isActiveUnscannedImage)
+    }
+
+    private struct ImageScanTrigger: Equatable {
+        let isActive: Bool
+        let hasPending: Bool
+        let lastPullDate: Date?
     }
 
     private var permanentDeletePresented: Binding<Bool> {
