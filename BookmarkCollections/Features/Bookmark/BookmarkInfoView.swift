@@ -14,6 +14,7 @@ struct BookmarkInfoView: View {
     @Query(sort: \BookmarkCollection.sortPosition) private var collections: [BookmarkCollection]
 
     let bookmark: Bookmark
+    var onSaveLink: (String) -> Void = { _ in }
     @State private var errorMessage: String?
 
     var body: some View {
@@ -61,6 +62,9 @@ struct BookmarkInfoView: View {
                     LabeledContent("Favorite") {
                         FavoriteStarButton(isFavorite: favoriteSelection)
                     }
+                }
+                if bookmark.kind == .image, let recognizedText = bookmark.recognizedText {
+                    ImageTextSection(text: recognizedText, onSaveLink: onSaveLink)
                 }
                 Section("Details") {
                     LabeledContent("Added", value: bookmark.createdAt.formatted(date: .abbreviated, time: .shortened))

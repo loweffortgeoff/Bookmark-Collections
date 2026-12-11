@@ -301,7 +301,10 @@ struct LibraryRootView: View {
         case let .editBookmark(bookmark):
             BookmarkEditorView(bookmark: bookmark)
         case let .bookmarkInfo(bookmark):
-            BookmarkInfoView(bookmark: bookmark)
+            BookmarkInfoView(
+                bookmark: bookmark,
+                onSaveLink: { sheet = .addBookmark(initialURL: $0) }
+            )
         case let .imageViewer(bookmark):
             ImageViewerView(bookmark: bookmark)
         case .newCollection:

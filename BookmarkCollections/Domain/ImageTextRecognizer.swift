@@ -22,4 +22,31 @@ enum ImageTextRecognizer {
             return ""
         }
     }
+
+    /// Returns HTTP and HTTPS links found in `text`, de-duplicated in reading
+    /// order. Non-web schemes such as `mailto:` are excluded.
+    static func webLinks(in text: String) -> [String] {
+        guard !text.isEmpty,
+              let detector = try? NSDataDetector(
+                  types: NSTextCheckingResult.CheckingType.link.rawValue
+              ) else {
+            return []
+        }
+        let range = NSRange(text.startIndex..., in: text)
+        var seen = Set<String>()
+        var links: [String] = []
+        for match in detector.matches(in: text, options: [], range: range) {
+            guard let url = match.url,
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https",
+                  let host = url.host(), !host.isEmpty else {
+                continue
+            }
+            let link = url.absoluteString
+            if seen.insert(link).inserted {
+                links.append(link)
+            }
+        }
+        return links
+    }
 }

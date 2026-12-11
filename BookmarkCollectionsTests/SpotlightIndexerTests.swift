@@ -63,6 +63,27 @@ final class SpotlightIndexerTests: XCTestCase {
         XCTAssertEqual(item.attributeSet.contentDescription?.count, 200)
     }
 
+    func testSpotlightItemCarriesRecognizedText() throws {
+        let image = Bookmark(urlString: "", normalizedURLString: "")
+        image.kind = .image
+        image.title = "Flight"
+        image.recognizedText = "boarding pass"
+        context.insert(image)
+
+        let emptyImage = Bookmark(urlString: "", normalizedURLString: "")
+        emptyImage.kind = .image
+        emptyImage.title = "Blank"
+        emptyImage.recognizedText = ""
+        context.insert(emptyImage)
+        try context.save()
+
+        let items = SpotlightIndexer.items(for: [image, emptyImage])
+        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0) })
+
+        XCTAssertEqual(byID[image.id.uuidString]?.attributeSet.textContent, "boarding pass")
+        XCTAssertNil(byID[emptyImage.id.uuidString]?.attributeSet.textContent)
+    }
+
     func testNoThumbnailWithoutStoredImageData() throws {
         let plain = link("plain", createdAt: .now)
         let withPreview = link("preview", createdAt: .now)

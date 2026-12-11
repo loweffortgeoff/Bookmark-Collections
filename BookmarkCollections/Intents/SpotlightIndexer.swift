@@ -23,6 +23,7 @@ enum SpotlightIndexer {
         let id: UUID
         let title: String
         let contentDescription: String?
+        let recognizedText: String?
         let keywords: [String]
         let contentType: UTType
         /// The row to load image bytes from in the background. Image data is
@@ -47,10 +48,12 @@ enum SpotlightIndexer {
                 collections[model.persistentModelID] = entity
                 return entity
             }
+            let recognizedText = bookmark.recognizedText.flatMap { $0.isEmpty ? nil : $0 }
             return Record(
                 id: bookmark.id,
                 title: BookmarkAppEntity.displayTitle(for: bookmark),
                 contentDescription: description(for: bookmark),
+                recognizedText: recognizedText,
                 keywords: keywords(for: bookmark),
                 contentType: contentType(for: bookmark),
                 modelID: bookmark.persistentModelID,
@@ -79,6 +82,9 @@ enum SpotlightIndexer {
         let attributes = CSSearchableItemAttributeSet(contentType: record.contentType)
         attributes.title = record.title
         attributes.contentDescription = record.contentDescription
+        if let recognizedText = record.recognizedText, !recognizedText.isEmpty {
+            attributes.textContent = recognizedText
+        }
         attributes.keywords = record.keywords
         if let imageData {
             attributes.thumbnailData = ImageDownsampler.downsample(
