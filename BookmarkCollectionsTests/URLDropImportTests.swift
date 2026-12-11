@@ -74,7 +74,9 @@ final class URLDropImportTests: XCTestCase {
     func testDropSkipsFileURLsSilentlyAndReportsNonFileInvalidURLsWithoutAborting() throws {
         let container = try makeContainer()
         let summary = LibraryImportService(context: container.mainContext).importDroppedURLs([
-            url("file:///tmp/photo.png"),
+            // A dropped image file now saves as an image (spec §5.3); only
+            // non-image files reach this path and are skipped.
+            url("file:///tmp/notes.pdf"),
             url("mailto:test@example.com"),
             url("https://valid-1.example"),
             url("https://"),
@@ -200,7 +202,15 @@ final class URLDropImportTests: XCTestCase {
         let pdf = folder.appendingPathComponent("notes.pdf")
         try Data("%PDF-1.4".utf8).write(to: pdf)
 
-        let drop = await LibraryGridView.loadDrop([NSItemProvider(object: pdf as NSURL)])
+        // A Finder PDF drag can also carry an image flavor (its preview).
+        let provider = NSItemProvider(object: pdf as NSURL)
+        let png = try Self.pngData()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { completion in
+            completion(png, nil)
+            return nil
+        }
+
+        let drop = await LibraryGridView.loadDrop([provider])
         XCTAssertTrue(drop.images.isEmpty)
 
         let container = try makeContainer()

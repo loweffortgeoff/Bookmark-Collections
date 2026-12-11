@@ -182,12 +182,13 @@ struct LibraryGridView: View {
                     drop.urls.append(url)
                     continue
                 }
-                let imageType = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
-                let isImageFile = UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
-                guard imageType != nil || isImageFile else {
+                // The file's own type decides. A registered image flavor can
+                // be a PDF's preview or icon, so it only supplies the bytes.
+                guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true else {
                     drop.urls.append(url)
                     continue
                 }
+                let imageType = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
                 var data: Data?
                 if let imageType { data = await loadData(from: provider, type: imageType) }
                 if data == nil { data = readFile(url) }
