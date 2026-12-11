@@ -349,7 +349,7 @@ final class ShareCaptureModel: ObservableObject {
                 urlString: "",
                 suggestedTitle: provider.suggestedName,
                 faviconData: nil,
-                previewImageData: ImageDownsampler.downsample(data, maximumPixelSize: 1_200)
+                previewImageData: ImageDownsampler.downsampleForStorage(data)
             )
         }
         return nil

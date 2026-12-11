@@ -13,6 +13,22 @@ final class ImageDownsamplerTests: XCTestCase {
         XCTAssertEqual(try Self.type(of: output), UTType.png.identifier)
     }
 
+    func testStorageEncodingIsJPEGForOpaqueImage() throws {
+        let data = try Self.imageData(alpha: .noneSkipLast, type: .png)
+
+        let output = ImageDownsampler.downsampleForStorage(data)
+
+        XCTAssertEqual(try Self.type(of: output), UTType.jpeg.identifier)
+    }
+
+    func testStorageEncodingKeepsPNGForTransparentImage() throws {
+        let data = try Self.imageData(alpha: .premultipliedLast, type: .png)
+
+        let output = ImageDownsampler.downsampleForStorage(data)
+
+        XCTAssertEqual(try Self.type(of: output), UTType.png.identifier)
+    }
+
     func testOpaqueLinkPreviewsBecomeJPEG() throws {
         let data = try Self.imageData(alpha: .noneSkipLast, type: .jpeg)
 

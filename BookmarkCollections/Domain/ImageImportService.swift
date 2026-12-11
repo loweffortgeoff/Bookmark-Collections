@@ -24,7 +24,7 @@ struct ImageImportService {
 
             do {
                 try repository.saveImage(
-                    data: ImageDownsampler.downsample(data, maximumPixelSize: 1_200),
+                    data: ImageDownsampler.downsampleForStorage(data),
                     title: url.deletingPathExtension().lastPathComponent
                 )
                 summary.newCount += 1
