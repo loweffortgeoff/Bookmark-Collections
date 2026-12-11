@@ -34,8 +34,7 @@ enum LowEffortApps {
         LowEffortApp(name: "Task(ed)", iconName: "tasked", appStoreID: "6755186421", slug: "task-ed"),
         LowEffortApp(name: "EveryPaw", iconName: "everypaw", appStoreID: "6754781167", slug: nil),
         LowEffortApp(name: "AisleWise", iconName: "aislewise", appStoreID: "6755057084", slug: nil),
-        LowEffortApp(name: "Weather in Words", iconName: "weatherinwords", appStoreID: "6806063498", slug: nil),
-        LowEffortApp(name: "Offshoots", iconName: "offshoots", appStoreID: "6757363128", slug: nil)
+        LowEffortApp(name: "Weather in Words", iconName: "weatherinwords", appStoreID: "6806063498", slug: nil)
     ]
 }
 
