@@ -12,7 +12,7 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 
 - Added: compact List view (`LibraryViewMode`, `BookmarkRow`) as a global alternative to the card grid (`@AppStorage("libraryViewMode")`, default `grid`). On Mac, switched via a segmented toolbar picker or **View ▸ as Grid ⌘1 / as List ⌘2**; on iPhone and iPad, via a **View** picker inside the Sort menu.
 - Added: full list parity inside `LibraryGridView`'s existing `ScrollView` (`LazyVStack` with hairline dividers, shared context-menu modifier, selection bar, drag-and-drop target, focus highlight, visual-only hover, and Accessibility XXXL stacking). Image rows with derived date titles display the first line of `recognizedText` when available; wide widths show aligned trailing dates.
-- Added: `BookmarkRowTests` (4 unit cases) and `BookmarkCollectionsUITests` (`testListModeShowsRowsAndKeepsContextMenu`, `testListModeSelectionBarWorks`). Verified on the MacBook (Xcode 27.2): focused unit and UI tests pass on iPhone 18 Pro (iOS 27.2) and macOS; both `BookmarkCollections` and `BookmarkShareExtension` schemes build; Light/Dark, iPhone XXXL, Mac window, and iPad full + narrow-resize captures verified.
+- Added: `BookmarkRowTests` (4 unit cases) and `BookmarkCollectionsUITests` (`testListModeShowsRowsAndKeepsContextMenu`, `testListModeSelectionBarWorks`). Verified on the MacBook (Xcode 27.2): focused unit and UI tests pass on iPhone 18 Pro (iOS 27.2) and macOS; both `BookmarkCollections` and `BookmarkShareExtension` schemes build; Light/Dark, iPhone XXXL, Mac window, and iPad full + narrow-resize captures verified; Geoff approved look and feel across iPhone, iPad, and Mac (2026-12-11).
 
 #### Changed (2026-12-11, Chapter 3: visual tuck)
 
