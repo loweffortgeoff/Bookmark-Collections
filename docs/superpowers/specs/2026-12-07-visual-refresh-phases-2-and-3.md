@@ -44,7 +44,7 @@ Tucked's product rule favors **one clear bet per release** rather than dumping m
 
 ## 3. Phase 2 — Browsing Density & Rich Detail (Target: v1.4.0)
 
-### 3.1 Grid / Compact List View Toggle
+### 3.1 Grid / Compact List View Toggle *(moved to v1.3.0, 2026-12-11)*
 
 Inspired by **BasicClips** and **Linkeeper**, give users a compact list alternative for scanning large link or snippet libraries quickly.
 
