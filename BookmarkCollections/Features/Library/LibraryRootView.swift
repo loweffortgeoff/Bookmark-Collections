@@ -2,6 +2,9 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct LibraryRootView: View {
     @Environment(\.modelContext) private var modelContext
@@ -32,6 +35,7 @@ struct LibraryRootView: View {
     /// The collection a picker files into, fixed when the picker opens,
     /// since the destination can change before it returns (spec §5.2).
     @State private var imageImportTarget: BookmarkCollection?
+    @State private var imageScanRunToken = 0
     #if os(iOS)
     @State private var pendingClipboardSave = false
     #endif
@@ -40,8 +44,7 @@ struct LibraryRootView: View {
         let pendingRequest = oldestPendingRequest
         let imageScanTrigger = ImageScanTrigger(
             isActive: scenePhase == .active,
-            hasPending: hasPendingImageScan,
-            lastPullDate: syncHealth.lastPullDate
+            runToken: imageScanRunToken
         )
         navigationView
             .sheet(item: $sheet, content: sheetContent)
@@ -99,6 +102,23 @@ struct LibraryRootView: View {
                 guard imageScanTrigger.isActive else { return }
                 try? await ImageTextScanner(context: modelContext).scanAllPending()
             }
+            .onChange(of: hasPendingImageScan) { wasPending, isPending in
+                if !wasPending && isPending {
+                    imageScanRunToken += 1
+                }
+            }
+            .onChange(of: syncHealth.lastPullDate) { _, _ in
+                if !hasPendingImageScan {
+                    imageScanRunToken += 1
+                }
+            }
+            #if os(macOS)
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                if !hasPendingImageScan {
+                    imageScanRunToken += 1
+                }
+            }
+            #endif
             .onAppear(perform: consumeMenuBarRequest)
             .onChange(of: menuBarRouter.generation) { consumeMenuBarRequest() }
             .onChange(of: sheet?.blocksAppActions == true, initial: true) { _, blocked in
@@ -353,8 +373,7 @@ struct LibraryRootView: View {
 
     private struct ImageScanTrigger: Equatable {
         let isActive: Bool
-        let hasPending: Bool
-        let lastPullDate: Date?
+        let runToken: Int
     }
 
     private var permanentDeletePresented: Binding<Bool> {

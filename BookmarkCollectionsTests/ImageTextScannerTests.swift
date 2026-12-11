@@ -113,6 +113,68 @@ final class ImageTextScannerTests: XCTestCase {
         XCTAssertEqual(second, 0)
     }
 
+    func testScannerMarksEmptyImageDataAsScannedEmpty() async throws {
+        let image = makeImage(title: "Empty Bytes", createdAt: Date(timeIntervalSince1970: 100), data: Data())
+        try context.save()
+
+        let scanner = ImageTextScanner(context: context) { _ in "should not run" }
+        let first = try await scanner.scanPending(limit: 3)
+        let second = try await scanner.scanPending(limit: 3)
+
+        XCTAssertEqual(first, 1)
+        XCTAssertEqual(image.recognizedText, "")
+        XCTAssertEqual(second, 0)
+    }
+
+    func testScanAllPendingDrainsMultipleBatches() async throws {
+        var images: [Bookmark] = []
+        for index in 0..<5 {
+            images.append(
+                makeImage(
+                    title: "Batch \(index)",
+                    createdAt: Date(timeIntervalSince1970: Double(100 + index)),
+                    data: Data([UInt8(index)])
+                )
+            )
+        }
+        try context.save()
+
+        let scanner = ImageTextScanner(context: context) { data in
+            "scanned-\(data.first ?? 255)"
+        }
+        try await scanner.scanAllPending(batchLimit: 2)
+
+        XCTAssertEqual(
+            images.map(\.recognizedText),
+            ["scanned-0", "scanned-1", "scanned-2", "scanned-3", "scanned-4"]
+        )
+    }
+
+    func testScannerSkipsBookmarkSoftDeletedMidScan() async throws {
+        let image = makeImage(title: "Deleted Mid-Scan", createdAt: Date(timeIntervalSince1970: 100), data: Data([9]))
+        try context.save()
+
+        let (startedStream, startedCont) = AsyncStream<Void>.makeStream()
+        let (proceedStream, proceedCont) = AsyncStream<Void>.makeStream()
+        let scanTask = Task { @MainActor in
+            let scanner = ImageTextScanner(context: context) { _ in
+                startedCont.yield()
+                startedCont.finish()
+                for await _ in proceedStream {}
+                return "late text"
+            }
+            return try await scanner.scanPending(limit: 3)
+        }
+        for await _ in startedStream {}
+        image.deletedAt = Date()
+        try context.save()
+        proceedCont.finish()
+
+        let count = try await scanTask.value
+        XCTAssertEqual(count, 0)
+        XCTAssertNil(image.recognizedText)
+    }
+
     func testScannerLeavesNilWhenCancelledDuringRecognition() async throws {
         let image = makeImage(title: "In Flight", createdAt: Date(timeIntervalSince1970: 100), data: Data([1]))
         try context.save()

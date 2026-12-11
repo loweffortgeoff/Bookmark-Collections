@@ -23,8 +23,10 @@ enum ImageTextRecognizer {
         }
     }
 
-    /// Returns HTTP and HTTPS links found in `text`, de-duplicated in reading
-    /// order. Non-web schemes such as `mailto:` are excluded.
+    /// Returns HTTP and HTTPS links found in `text`, de-duplicated by
+    /// normalized URL in reading order. Bare domains without an explicit scheme
+    /// are upgraded to `https://` to match `NormalizedURL.userEntered`.
+    /// Non-web schemes such as `mailto:` are excluded.
     static func webLinks(in text: String) -> [String] {
         guard !text.isEmpty,
               let detector = try? NSDataDetector(
@@ -42,8 +44,20 @@ enum ImageTextRecognizer {
                   let host = url.host(), !host.isEmpty else {
                 continue
             }
-            let link = url.absoluteString
-            if seen.insert(link).inserted {
+            let raw = Range(match.range, in: text).map { String(text[$0]) } ?? ""
+            let hasExplicitScheme = raw.lowercased().hasPrefix("http://")
+                || raw.lowercased().hasPrefix("https://")
+            let link: String
+            if hasExplicitScheme {
+                link = url.absoluteString
+            } else if var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                components.scheme = "https"
+                link = components.string ?? url.absoluteString
+            } else {
+                link = url.absoluteString
+            }
+            let dedupeKey = (try? NormalizedURL(link).string) ?? link.lowercased()
+            if seen.insert(dedupeKey).inserted {
                 links.append(link)
             }
         }

@@ -48,7 +48,13 @@ enum SpotlightIndexer {
                 collections[model.persistentModelID] = entity
                 return entity
             }
-            let recognizedText = bookmark.recognizedText.flatMap { $0.isEmpty ? nil : $0 }
+            let recognizedText: String? = if bookmark.kind == .image,
+                                             let text = bookmark.recognizedText?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                             !text.isEmpty {
+                text
+            } else {
+                nil
+            }
             return Record(
                 id: bookmark.id,
                 title: BookmarkAppEntity.displayTitle(for: bookmark),

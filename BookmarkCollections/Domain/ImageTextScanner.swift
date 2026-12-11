@@ -77,12 +77,20 @@ struct ImageTextScanner {
     }
 
     /// Reads the stored image bytes in a background context so external storage
-    /// disk reads and Vision OCR stay off the main actor.
+    /// disk reads and Vision OCR stay off the main actor. Uses a fetch instead
+    /// of `model(for:)` so a concurrently deleted row safely returns `nil`.
     nonisolated static func storedImageData(
         for modelID: PersistentIdentifier,
         in context: ModelContext
     ) -> Data? {
-        guard let bookmark = context.model(for: modelID) as? Bookmark else { return nil }
+        var descriptor = FetchDescriptor<Bookmark>(
+            predicate: #Predicate { $0.persistentModelID == modelID }
+        )
+        descriptor.fetchLimit = 1
+        guard let bookmark = (try? context.fetch(descriptor))?.first,
+              bookmark.deletedAt == nil else {
+            return nil
+        }
         return bookmark.previewImageData
     }
 

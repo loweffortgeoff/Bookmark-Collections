@@ -3,15 +3,15 @@ import SwiftUI
 /// Displays on-device recognized text and any detected HTTP/HTTPS links inside
 /// `BookmarkInfoView` for image bookmarks. Hidden when no text is present.
 struct ImageTextSection: View {
-    let text: String
-    let onSaveLink: (String) -> Void
+    private let trimmedText: String
+    private let links: [String]
+    private let onSaveLink: (String) -> Void
 
-    private var trimmedText: String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var links: [String] {
-        ImageTextRecognizer.webLinks(in: trimmedText)
+    init(text: String, onSaveLink: @escaping (String) -> Void) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.trimmedText = trimmed
+        self.links = ImageTextRecognizer.webLinks(in: trimmed)
+        self.onSaveLink = onSaveLink
     }
 
     var body: some View {
@@ -30,7 +30,7 @@ struct ImageTextSection: View {
             if !links.isEmpty {
                 Section("Links in Image") {
                     ForEach(Array(links.enumerated()), id: \.offset) { index, link in
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 4) {
                             Text(link)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
@@ -41,8 +41,10 @@ struct ImageTextSection: View {
                             }
                             .buttonStyle(.borderless)
                             .multilineTextAlignment(.leading)
+                            .padding(.vertical, 6)
+                            .contentShape(Rectangle())
                             .accessibilityIdentifier("info.imageLink.\(index)")
-                            .accessibilityHint(link)
+                            .accessibilityValue(link)
                         }
                         .padding(.vertical, 2)
                     }

@@ -20,6 +20,11 @@ final class ImageTextRecognizerTests: XCTestCase {
         XCTAssertEqual(text, "")
     }
 
+    func testReturnsEmptyStringForEmptyData() async {
+        let text = await ImageTextRecognizer.recognizeText(in: Data())
+        XCTAssertEqual(text, "")
+    }
+
     func testWebLinksFindsHTTPOnly() {
         let links = ImageTextRecognizer.webLinks(
             in: "see https://a.com and mailto:x@y.z and http://b.org/p"
@@ -32,5 +37,17 @@ final class ImageTextRecognizerTests: XCTestCase {
             in: "First https://example.com/one then https://example.com/two and https://example.com/one again."
         )
         XCTAssertEqual(links, ["https://example.com/one", "https://example.com/two"])
+    }
+
+    func testWebLinksUpgradesBareDomainToHTTPSAndDeduplicatesNormalized() {
+        let links = ImageTextRecognizer.webLinks(
+            in: "Visit example.com and HTTPS://EXAMPLE.COM/ then example.com/page and HTTPS://EXAMPLE.COM/page#top"
+        )
+        XCTAssertEqual(links, ["https://example.com", "https://example.com/page"])
+    }
+
+    func testWebLinksReturnsEmptyWhenNoLinksExist() {
+        XCTAssertEqual(ImageTextRecognizer.webLinks(in: ""), [])
+        XCTAssertEqual(ImageTextRecognizer.webLinks(in: "Just plain text with no web addresses."), [])
     }
 }
