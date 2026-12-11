@@ -12,7 +12,10 @@ extension XCUIApplication {
     /// writing it.
     static var tuckedLaunchDefaults: [String] {
         #if os(macOS)
-        ["-ApplePersistenceIgnoreState", "YES"]
+        [
+            "-ApplePersistenceIgnoreState", "YES",
+            "-NSWindow Frame library", "160 180 1100 780 0 0 1920 1049"
+        ]
         #else
         []
         #endif

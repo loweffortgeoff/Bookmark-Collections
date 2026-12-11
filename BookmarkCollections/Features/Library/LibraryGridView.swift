@@ -27,6 +27,7 @@ struct LibraryGridView: View {
     /// The card to scroll to and highlight, by row identity.
     var focusedBookmarkID: PersistentIdentifier?
 
+    @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
     @State private var isSelecting = false
     @State private var selection: Set<UUID> = []
 
@@ -52,47 +53,71 @@ struct LibraryGridView: View {
                         let layout = GridLayout(width: proxy.size.width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                         ScrollViewReader { scrollProxy in
                         ScrollView {
-                            LazyVGrid(columns: layout.columns, spacing: GridLayout.rowSpacing) {
-                                ForEach(visible, id: \.persistentModelID) { bookmark in
-                                    ZStack(alignment: .topTrailing) {
-                                        BookmarkCard(
-                                            bookmark: bookmark,
-                                            showsCollectionBadge: !isViewingCollection,
-                                            showsFavoriteBadge: !isSelecting,
-                                            liftsOnHover: !isSelecting,
-                                            onOpen: cardOpenAction(for: bookmark),
-                                            onCommandSelection: { onCommandSelection(bookmark) }
-                                        )
-                                        .frame(width: layout.cellWidth)
-                                        .overlay {
-                                            if focusedBookmarkID == bookmark.persistentModelID {
-                                                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                                    .stroke(Color.accentColor, lineWidth: 3)
-                                                    .padding(-4)
+                            switch viewMode {
+                            case .grid:
+                                LazyVGrid(columns: layout.columns, spacing: GridLayout.rowSpacing) {
+                                    ForEach(visible, id: \.persistentModelID) { bookmark in
+                                        ZStack(alignment: .topTrailing) {
+                                            BookmarkCard(
+                                                bookmark: bookmark,
+                                                showsCollectionBadge: !isViewingCollection,
+                                                showsFavoriteBadge: !isSelecting,
+                                                liftsOnHover: !isSelecting,
+                                                onOpen: cardOpenAction(for: bookmark),
+                                                onCommandSelection: { onCommandSelection(bookmark) }
+                                            )
+                                            .frame(width: layout.cellWidth)
+                                            .overlay {
+                                                if focusedBookmarkID == bookmark.persistentModelID {
+                                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                        .stroke(Color.accentColor, lineWidth: 3)
+                                                        .padding(-4)
+                                                        .accessibilityHidden(true)
+                                                }
+                                            }
+                                            if isSelecting {
+                                                Image(systemName: selection.contains(bookmark.id) ? "checkmark.circle.fill" : "circle")
+                                                    .font(.title2)
+                                                    .foregroundStyle(selection.contains(bookmark.id) ? Color.accentColor : Color.secondary)
+                                                    .padding(10)
                                                     .accessibilityHidden(true)
                                             }
                                         }
-                                        if isSelecting {
-                                            Image(systemName: selection.contains(bookmark.id) ? "checkmark.circle.fill" : "circle")
-                                                .font(.title2)
-                                                .foregroundStyle(selection.contains(bookmark.id) ? Color.accentColor : Color.secondary)
-                                                .padding(10)
-                                                .accessibilityHidden(true)
-                                        }
-                                    }
-                                    .contextMenu {
-                                        BookmarkActions(
-                                            bookmark: bookmark,
-                                            isRecentlyDeleted: destination == .recentlyDeleted,
-                                            onEdit: { onEdit(bookmark) },
-                                            onInfo: { onInfo(bookmark) },
-                                            onPermanentDelete: { onPermanentDelete(bookmark) },
-                                            onError: onError
-                                        )
+                                        .modifier(itemContextMenu(for: bookmark))
                                     }
                                 }
+                                .padding(GridLayout.padding)
+                            case .list:
+                                LazyVStack(spacing: 0) {
+                                    ForEach(visible, id: \.persistentModelID) { bookmark in
+                                        BookmarkRow(
+                                            bookmark: bookmark,
+                                            showsCollection: !isViewingCollection,
+                                            isSelecting: isSelecting,
+                                            isSelected: selection.contains(bookmark.id),
+                                            isFocused: focusedBookmarkID == bookmark.persistentModelID,
+                                            onOpen: cardOpenAction(for: bookmark),
+                                            onCommandSelection: { onCommandSelection(bookmark) }
+                                        )
+                                        .modifier(itemContextMenu(for: bookmark))
+
+                                        if bookmark.persistentModelID != visible.last?.persistentModelID {
+                                            Divider()
+                                                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 14 : 82)
+                                        }
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .background(
+                                    TuckedTheme.cardBackground(colorScheme),
+                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.75)
+                                }
+                                .padding(GridLayout.padding)
                             }
-                            .padding(GridLayout.padding)
                         }
                         // ForEach is keyed by persistentModelID, so it doubles as the scroll ID.
                         .onChange(of: focusedBookmarkID, initial: true) { _, id in
@@ -332,6 +357,7 @@ struct LibraryGridView: View {
             Button("Favorite", systemImage: "star") {
                 updateSelection { $0.isFavorite = true }
             }
+            .accessibilityIdentifier("selection.favorite")
             Button("Unfavorite", systemImage: "star.slash") {
                 updateSelection { $0.isFavorite = false }
             }
@@ -372,6 +398,17 @@ struct LibraryGridView: View {
         if !selection.insert(bookmark.id).inserted {
             selection.remove(bookmark.id)
         }
+    }
+
+    private func itemContextMenu(for bookmark: Bookmark) -> BookmarkItemContextMenu {
+        BookmarkItemContextMenu(
+            bookmark: bookmark,
+            isRecentlyDeleted: destination == .recentlyDeleted,
+            onEdit: { onEdit(bookmark) },
+            onInfo: { onInfo(bookmark) },
+            onPermanentDelete: { onPermanentDelete(bookmark) },
+            onError: onError
+        )
     }
 
     private func cardOpenAction(for bookmark: Bookmark) -> (() -> Void)? {
@@ -455,6 +492,29 @@ struct LibraryGridView: View {
             }
         }
         .padding()
+    }
+}
+
+/// Shared context menu attached to both `BookmarkCard` and `BookmarkRow`.
+private struct BookmarkItemContextMenu: ViewModifier {
+    let bookmark: Bookmark
+    let isRecentlyDeleted: Bool
+    let onEdit: () -> Void
+    let onInfo: () -> Void
+    let onPermanentDelete: () -> Void
+    let onError: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content.contextMenu {
+            BookmarkActions(
+                bookmark: bookmark,
+                isRecentlyDeleted: isRecentlyDeleted,
+                onEdit: onEdit,
+                onInfo: onInfo,
+                onPermanentDelete: onPermanentDelete,
+                onError: onError
+            )
+        }
     }
 }
 

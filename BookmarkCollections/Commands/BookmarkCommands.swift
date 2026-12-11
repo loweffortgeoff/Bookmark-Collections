@@ -38,6 +38,7 @@ struct BookmarkCommands: Commands {
     @FocusedValue(\.bookmarkCommandActions) private var actions
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
     #endif
 
     var body: some Commands {
@@ -74,6 +75,15 @@ struct BookmarkCommands: Commands {
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(actions == nil)
         }
+
+        #if os(macOS)
+        CommandGroup(after: .toolbar) {
+            Button("as Grid") { viewMode = .grid }
+                .keyboardShortcut("1", modifiers: .command)
+            Button("as List") { viewMode = .list }
+                .keyboardShortcut("2", modifiers: .command)
+        }
+        #endif
 
         CommandMenu("Bookmark") {
             Button("Open") { actions?.openSelected() }

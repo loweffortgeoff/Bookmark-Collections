@@ -5,6 +5,7 @@ struct LibraryToolbar: ToolbarContent {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
+    @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
 
     @Binding var sort: BookmarkSort
     @Binding var ascending: Bool
@@ -39,6 +40,19 @@ struct LibraryToolbar: ToolbarContent {
                 .accessibilityIdentifier("library.surpriseMe")
             }
 
+            #if os(macOS)
+            Picker("View", selection: $viewMode) {
+                ForEach(LibraryViewMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.systemImage)
+                        .tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel("View Mode")
+            .accessibilityIdentifier("library.viewMode")
+            #endif
+
             Menu {
                 Picker("Sort By", selection: $sort) {
                     Text("Date Added").tag(BookmarkSort.dateAdded)
@@ -48,9 +62,19 @@ struct LibraryToolbar: ToolbarContent {
                     Text("Last Opened").tag(BookmarkSort.lastOpened)
                 }
                 Toggle("Ascending", isOn: $ascending)
+                #if os(iOS)
+                Divider()
+                Picker("View", selection: $viewMode) {
+                    ForEach(LibraryViewMode.allCases) { mode in
+                        Label(mode.title, systemImage: mode.systemImage)
+                            .tag(mode)
+                    }
+                }
+                #endif
             } label: {
                 Label("Sort", systemImage: "arrow.up.arrow.down")
             }
+            .accessibilityIdentifier("library.sortMenu")
 
             Menu {
                 // Order follows spec §5.2.

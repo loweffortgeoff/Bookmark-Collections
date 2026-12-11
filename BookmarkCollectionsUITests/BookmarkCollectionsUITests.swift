@@ -254,6 +254,88 @@ final class BookmarkCollectionsUITests: XCTestCase {
         XCTAssertTrue(value.contains("Favorite"))
     }
 
+    func testListModeShowsRowsAndKeepsContextMenu() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+
+        switchViewMode(to: "List")
+
+        let row = identified("bookmarkRow.seeded-active")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(identified("bookmark.seeded-active").exists)
+
+        #if os(macOS)
+        let listScreenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        #else
+        let listScreenshot = XCTAttachment(screenshot: app.screenshot())
+        #endif
+        listScreenshot.name = "Library List Mode"
+        listScreenshot.lifetime = .keepAlways
+        add(listScreenshot)
+
+        activateContextMenu(on: row)
+        let getInfo = contextMenuItem("Get Info")
+        XCTAssertTrue(getInfo.waitForExistence(timeout: 2), app.debugDescription)
+        activate(getInfo)
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+        activate(app.buttons["Done"])
+        XCTAssertTrue(identified("bookmarkInfo").waitForNonExistence(timeout: 3))
+
+        switchViewMode(to: "Grid")
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+        XCTAssertFalse(identified("bookmarkRow.seeded-active").exists)
+    }
+
+    func testListModeSelectionBarWorks() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+
+        switchViewMode(to: "List")
+
+        let firstRow = identified("bookmarkRow.seeded-portrait")
+        let secondRow = identified("bookmarkRow.seeded-wide")
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(secondRow.waitForExistence(timeout: 5), app.debugDescription)
+
+        let selectButton = identified("selection.toggle")
+        XCTAssertTrue(selectButton.waitForExistence(timeout: 5))
+        activate(selectButton)
+        activate(firstRow)
+        activate(secondRow)
+
+        let favoriteButton = identified("selection.favorite")
+        XCTAssertTrue(favoriteButton.waitForExistence(timeout: 2))
+        activate(favoriteButton)
+
+        XCTAssertTrue(identified("selection.delete").waitForNonExistence(timeout: 3))
+        XCTAssertTrue(((firstRow.value as? String) ?? "").contains("Favorite"))
+        XCTAssertTrue(((secondRow.value as? String) ?? "").contains("Favorite"))
+
+        switchViewMode(to: "Grid")
+    }
+
+    private func switchViewMode(to mode: String) {
+        #if os(macOS)
+        app.typeKey(mode == "List" ? "2" : "1", modifierFlags: .command)
+        #else
+        let sortMenu = identified("library.sortMenu")
+        let trigger = sortMenu.exists ? sortMenu : app.buttons["Sort"]
+        XCTAssertTrue(trigger.waitForExistence(timeout: 5), app.debugDescription)
+        activate(trigger)
+        let option = app.buttons[mode]
+        if !option.waitForExistence(timeout: 1) {
+            let viewSubmenu = app.buttons["View"]
+            if viewSubmenu.exists {
+                activate(viewSubmenu)
+            }
+        }
+        XCTAssertTrue(option.waitForExistence(timeout: 2), app.debugDescription)
+        activate(option)
+        #endif
+    }
+
     func testAddMenuOffersPhotosFilesAndClipboard() {
         let menu = identified("library.addMenu")
         XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)

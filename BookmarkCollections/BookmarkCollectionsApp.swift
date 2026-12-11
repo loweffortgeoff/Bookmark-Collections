@@ -39,6 +39,7 @@ struct BookmarkCollectionsApp: App {
         _syncHealth = State(initialValue: monitor)
         container = LibraryStore.shared
         if let container, runtime.isUITesting {
+            UserDefaults.standard.removeObject(forKey: LibraryViewMode.storageKey)
             Self.seedUITestLibrary(in: container.mainContext)
         }
         if !runtime.usesInMemoryStore {
