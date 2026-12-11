@@ -81,10 +81,10 @@ On activation, the app reconciles independently created records for the same nor
 Settings supports:
 
 - UTF-8 text import with one URL per line.
-- Versioned JSON backup and restore, preserving UUIDs, titles, collections/order, favorites, dates, and text snippets.
-- Netscape-compatible HTML export for browser portability.
+- Versioned JSON backup and restore, preserving UUIDs, titles, collections/order, favorites, dates, text snippets, and image bookmarks with their image bytes (backup version 2; version 1 files still import).
+- Netscape-compatible HTML export for browser portability (links only).
 
-Preview and favicon binaries are deliberately omitted from JSON backups and are fetched again after restore.
+Link preview and favicon binaries are deliberately omitted from JSON backups and are fetched again after restore. Image bookmarks are the exception: their stored image bytes are backed up.
 
 Update every device to a build that knows the `text` kind before any snippet
 reaches the library. Snippets arrive by two routes: you create them in Tucked,

@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (JSON backup v2 keeps Recently Deleted images and scanned text)
+
+- **Decision:** Backup version 2 includes images that are in Recently Deleted. On import, a backup record with no `recognizedText` never erases scanned text the library already has.
+- **Why:** Recently Deleted items are still part of the library until they are purged, and links already back up that way. A backup made before a scan would otherwise wipe the OCR text, and the scan would have to run again.
+- **Alternative considered:** Skip deleted images, or let the backup value always win. Rejected for the reasons above. Older builds refuse a version 2 file by design (spec §8).
+
 ## 2026-12-11 (Store OCR text on `Bookmark.recognizedText`)
 
 - **Decision:** Persist on-device Vision OCR output as an optional `recognizedText: String? = nil` property on `Bookmark` (`nil` = not yet scanned; `""` = scanned with no text or unreadable bytes, keeping backfill finite). Scanning runs only in the main app (`ImageTextScanner`, off the main actor, never in the Share Extension) and never advances `modifiedAt`.

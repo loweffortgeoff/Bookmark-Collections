@@ -8,6 +8,18 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 will need one additive CloudKit Production schema deploy before release.
 
+#### Changed (2026-12-11, Chapter 5: image backup)
+
+- Added: JSON backup version 2 (`BackupDocument.currentVersion = 2`) with an `images` array: stored bytes as base64, title, `recognizedText`, favorite, collection and dates. Recently Deleted images are included. Version 1 files import unchanged. Older Tucked builds refuse a version 2 file with their "unsupported version" error.
+- Added: image import follows the link and snippet rules. An equal-ID kind conflict keeps the existing item and reports it. A newer library record wins. Empty image data is skipped. Bytes are not downsampled again. Re-importing a backup made before a scan keeps the scanned text.
+- Changed: the free-limit preflight counts images.
+- Changed: export reads image bytes off the main actor. Settings disables both export buttons while an export is being prepared.
+- Changed: the unsupported-version error reads "This backup was made by a newer version of Tucked. Update Tucked, then import it again."
+- Changed: Settings footer reads "HTML exports links for other browsers. JSON backs up links, snippets, and images."
+- Fixed: Chapter 5 review findings (`a5308cc`): guard against a double export, and keep scanned text on re-import.
+- Verified (Mac mini, Xcode 27.2): 89 focused unit tests pass on iPhone 18 Pro (iOS 27.2) (`ImportExportTests`, `JSONImportKindCollisionTests`, `PaywallImportAuditTests`, `JSONImportNewerRecordTests`, `PaywallGateAuditTests`, `CollectionRepositoryTests`); `PreparedJSONFixtureTests` and `ImportExportTests` pass on macOS (30); both schemes build. Simulator check with `-ui-testing`: the export is version 2 with the seeded image; after that image was permanently deleted, importing the file brought it back.
+- Known limits: the whole export is held in memory, so a very large image library could use a lot of memory. A hand-edited file with non-image base64 imports as a blank card. Not checked: whether an equal-date re-import re-uploads image assets to CloudKit.
+
 #### Changed (2026-12-11, Chapter 4: Grid/List view)
 
 - Added: compact List view (`LibraryViewMode`, `BookmarkRow`) as a global alternative to the card grid (`@AppStorage("libraryViewMode")`, default `grid`). On Mac, switched via a segmented toolbar picker or **View ▸ as Grid ⌘1 / as List ⌘2**; on iPhone and iPad, via a **View** picker inside the Sort menu.
