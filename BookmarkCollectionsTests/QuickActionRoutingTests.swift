@@ -52,8 +52,9 @@ final class QuickActionRoutingTests: XCTestCase {
         XCTAssertNil(router.pending)
     }
 
-    /// ⌘, routes through the router, so the request waits for a window
-    /// that the command opens after a close.
+    /// Router side only: a Settings request stays pending until a window
+    /// consumes it. The ⌘, command itself is covered end to end by
+    /// MacCommandSharingUITests.testSettingsCommandReopensClosedWindow.
     func testSettingsRequestRoutesWhenWindowClosed() {
         let router = MenuBarRouter()
         router.request(.settings)
