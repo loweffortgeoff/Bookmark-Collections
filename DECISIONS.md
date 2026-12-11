@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (v1.3.0 branch review: paywall waits for open sheets; large-library work to Backlog)
+
+- **Decision:** Three calls from the whole-branch review. (1) When an image import reaches the free limit while another sheet is open, the paywall does not open; the saved images stay and the user sees no paywall that time (Geoff's call). (2) The Spotlight sync pauses during the OCR backfill and reindexes once at the end; an item saved during the backfill reaches Spotlight only when the backfill ends. (3) Picking files from Files reads one file at a time (Geoff's call); the other large-library paths (JSON import on the main thread, export in memory, drop loading, main-thread downsampling) go to Backlog (Geoff's call).
+- **Why:** A slow Photos import could replace an Add Link sheet and lose the draft. One reindex per scanned image re-read every image many times on upgrade. The Files change is small and a v1.3 regression; the rest touches four paths and cannot be verified this session.
+- **Alternative considered:** Queue the paywall until the open sheet closes. Not adopted: more state for a rare case; the next save at the limit shows it.
+
 ## 2026-12-11 (iPad resize movement is iPadOS behavior; scroll reset goes to Backlog)
 
 - **Decision:** The v1.3.0 proctored iPad pass ends in outcome A2 (supplemental spec §3.3). The resize stretch is iPadOS behavior. Tucked layout code stays unchanged, and the 2026-11-04 Watch item is closed. The grid's scroll reset when the sidebar collapses goes to Backlog, not into v1.3.0 (Geoff's call). The pass ran on an iPad mini, not the iPad Pro of the original Watch item; Geoff closed the item on that evidence (2026-12-11).
