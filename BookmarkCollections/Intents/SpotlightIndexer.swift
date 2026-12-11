@@ -194,6 +194,29 @@ final class SpotlightSync {
     private var pending: Task<Void, Never>?
     private var running: Task<Void, Never>?
     private var saveObserver: NSObjectProtocol?
+    private var pauseCount = 0
+    /// A reindex was asked for while paused; it runs once on the last resume.
+    private(set) var requestedWhilePaused = false
+
+    /// Holds reindexes while a long run of saves is in progress (the OCR
+    /// backfill saves once per image). Pair every call with `resume()`.
+    func pause() {
+        pauseCount += 1
+        if pending != nil {
+            pending?.cancel()
+            pending = nil
+            requestedWhilePaused = true
+        }
+    }
+
+    /// Ends a pause. The last resume runs one reindex if any was asked for.
+    func resume() {
+        guard pauseCount > 0 else { return }
+        pauseCount -= 1
+        guard pauseCount == 0, requestedWhilePaused else { return }
+        requestedWhilePaused = false
+        schedule()
+    }
 
     /// Covers in-app and intent edits, and Share Extension saves seen on the
     /// next launch or foreground.
@@ -209,6 +232,10 @@ final class SpotlightSync {
 
     func schedule() {
         guard saveObserver != nil else { return }
+        guard pauseCount == 0 else {
+            requestedWhilePaused = true
+            return
+        }
         pending?.cancel()
         pending = Task { @MainActor in
             try? await Task.sleep(for: Self.debounce)

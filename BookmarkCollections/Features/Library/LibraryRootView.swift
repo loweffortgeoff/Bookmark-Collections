@@ -100,6 +100,9 @@ struct LibraryRootView: View {
             }
             .task(id: imageScanTrigger) {
                 guard imageScanTrigger.isActive else { return }
+                // One Spotlight reindex after the backfill, not one per image.
+                SpotlightSync.shared.pause()
+                defer { SpotlightSync.shared.resume() }
                 try? await ImageTextScanner(context: modelContext).scanAllPending()
             }
             .onChange(of: hasPendingImageScan) { wasPending, isPending in

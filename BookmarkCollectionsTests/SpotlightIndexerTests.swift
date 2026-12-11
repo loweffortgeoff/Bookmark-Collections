@@ -12,6 +12,26 @@ final class SpotlightIndexerTests: XCTestCase {
         container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
     }
 
+    /// The OCR backfill saves once per image. A paused sync must hold every
+    /// request and run one reindex only after the last resume.
+    func testPausedSyncHoldsRequestsUntilLastResume() {
+        let sync = SpotlightSync()
+        sync.pause()
+        sync.start()
+        sync.schedule()
+        XCTAssertTrue(sync.requestedWhilePaused)
+
+        sync.pause()
+        sync.resume()
+        XCTAssertTrue(sync.requestedWhilePaused, "A nested resume must not release the hold")
+
+        sync.resume()
+        XCTAssertFalse(sync.requestedWhilePaused)
+
+        sync.resume()
+        XCTAssertFalse(sync.requestedWhilePaused, "An extra resume is ignored")
+    }
+
     func testItemsSkipDeletedAndCollapseClones() throws {
         let sharedID = UUID()
         let older = link("older", id: sharedID, createdAt: Date(timeIntervalSince1970: 100))
