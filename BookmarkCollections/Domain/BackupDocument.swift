@@ -97,5 +97,8 @@ struct ImportSummary: Equatable, Sendable {
     /// A text or image import met the free limit part way. The items before
     /// it are saved; the rest were not tried.
     var stoppedAtLimit = false
+    /// Images a drop held, saved or not. Any image makes the drop summary
+    /// read "Items Dropped" (spec §5.3).
+    var imageCount = 0
 }
 

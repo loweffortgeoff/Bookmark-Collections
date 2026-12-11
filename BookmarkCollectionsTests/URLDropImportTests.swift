@@ -1,4 +1,6 @@
+import ImageIO
 import SwiftData
+import UniformTypeIdentifiers
 import XCTest
 @testable import BookmarkCollections
 
@@ -139,5 +141,136 @@ final class URLDropImportTests: XCTestCase {
         let saved = try XCTUnwrap(try context.fetch(FetchDescriptor<Bookmark>()).first)
         XCTAssertEqual(saved.urlString, "https://twit.tv/")
         XCTAssertEqual(saved.collection?.id, collection.id)
+    }
+
+    // MARK: - Drop classification (spec §5.3)
+
+    func testDropPrefersURLOverImageInSameItem() async throws {
+        let provider = NSItemProvider()
+        let link = url("https://example.com/photo.png")
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.url.identifier, visibility: .all) { completion in
+            completion(link.dataRepresentation, nil)
+            return nil
+        }
+        let png = try Self.pngData()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { completion in
+            completion(png, nil)
+            return nil
+        }
+
+        let drop = await LibraryGridView.loadDrop([provider])
+
+        XCTAssertEqual(drop.urls, [link])
+        XCTAssertTrue(drop.images.isEmpty)
+    }
+
+    func testDropRoutesImageFileToImages() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("shot.png")
+        try Self.pngData().write(to: file)
+
+        let drop = await LibraryGridView.loadDrop([NSItemProvider(object: file as NSURL)])
+
+        XCTAssertTrue(drop.urls.isEmpty)
+        XCTAssertEqual(drop.images.count, 1)
+        XCTAssertEqual(drop.images.first?.title, "shot")
+        XCTAssertNotNil(drop.images.first?.data)
+    }
+
+    func testDropRoutesImageDataWithoutURLToImages() async throws {
+        let png = try Self.pngData()
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { completion in
+            completion(png, nil)
+            return nil
+        }
+
+        let drop = await LibraryGridView.loadDrop([provider])
+
+        XCTAssertTrue(drop.urls.isEmpty)
+        XCTAssertEqual(drop.images.first?.data, png)
+    }
+
+    /// A non-image file is not an image. It stays on the link path, which
+    /// reads a `.webloc` and skips any other file without a message.
+    func testDropSkipsNonImageFileSilently() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pdf = folder.appendingPathComponent("notes.pdf")
+        try Data("%PDF-1.4".utf8).write(to: pdf)
+
+        let drop = await LibraryGridView.loadDrop([NSItemProvider(object: pdf as NSURL)])
+        XCTAssertTrue(drop.images.isEmpty)
+
+        let container = try makeContainer()
+        let summary = LibraryImportService(context: container.mainContext).importDroppedURLs(drop.urls)
+        XCTAssertEqual(summary.newCount, 0)
+        XCTAssertTrue(summary.failedLines.isEmpty)
+    }
+
+    func testDropKeepsSafariWeblocFileOnLinkPath() async throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let webloc = folder.appendingPathComponent("Page.webloc")
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: ["URL": "https://twit.tv/"], format: .binary, options: 0
+        )
+        try data.write(to: webloc)
+
+        let drop = await LibraryGridView.loadDrop([NSItemProvider(object: webloc as NSURL)])
+
+        XCTAssertTrue(drop.images.isEmpty)
+        XCTAssertEqual(drop.urls.map(\.lastPathComponent), ["Page.webloc"])
+    }
+
+    func testMixedDropAtFreeLimitKeepsSavedAndCountsImages() throws {
+        let png = try Self.pngData()
+        try withLockedStore(8) { container in
+            let drop = LibraryGridView.DropContents(
+                urls: [url("https://audit.example/mixed-a")],
+                images: [
+                    ImageImportItem(data: png, title: nil, label: "Dropped image"),
+                    ImageImportItem(data: png, title: nil, label: "Dropped image")
+                ]
+            )
+
+            let summary = LibraryGridView.importDrop(drop, into: nil, context: container.mainContext)
+
+            XCTAssertEqual(summary.newCount, 2, "One link and one image fit under the limit.")
+            XCTAssertTrue(summary.stoppedAtLimit)
+            XCTAssertEqual(summary.imageCount, 2)
+            XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Bookmark>()), 10)
+        }
+    }
+
+    private func makeFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private static func pngData() throws -> Data {
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil,
+                width: 8,
+                height: 8,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            )
+        )
+        context.setFillColor(red: 0.4, green: 0.6, blue: 0.8, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let image = try XCTUnwrap(context.makeImage())
+        let output = NSMutableData()
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(output, UTType.png.identifier as CFString, 1, nil)
+        )
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return output as Data
     }
 }

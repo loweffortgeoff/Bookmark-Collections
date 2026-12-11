@@ -305,8 +305,10 @@ struct LibraryRootView: View {
         case let .dropSummary(summary):
             ImportSummaryView(
                 summary: summary,
-                title: "Links Dropped",
-                stoppedFooter: "The remaining links were not saved."
+                title: summary.imageCount > 0 ? "Items Dropped" : "Links Dropped",
+                stoppedFooter: summary.imageCount > 0
+                    ? "The remaining items were not saved."
+                    : "The remaining links were not saved."
             )
         }
     }

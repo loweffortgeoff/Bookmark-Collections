@@ -106,25 +106,29 @@ struct LibraryGridView: View {
         }
         .background(TuckedTheme.canvasBackground)
         // On the outer stack so an empty library or collection accepts drops too.
-        // Reads `public.url` from each item. On macOS, SwiftUI delivers
-        // Safari's address-bar drag (a URL plus a `.webloc` file promise) as
-        // an item with no types, so that drop falls back to the drag pasteboard.
-        .onDrop(of: [.url], isTargeted: nil) { providers in
+        // Links and images (spec §5.3). On macOS, SwiftUI delivers Safari's
+        // address-bar drag (a URL plus a `.webloc` file promise) as an item
+        // with no types, so that drop falls back to the drag pasteboard.
+        .onDrop(of: [.url, .image, .fileURL], isTargeted: nil) { providers in
             guard destination != .recentlyDeleted else { return false }
-            let urlProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }
-            let pasteboardURLs = urlProviders.isEmpty ? Self.dragPasteboardURLs() : []
-            guard !urlProviders.isEmpty || !pasteboardURLs.isEmpty else { return false }
+            for provider in providers {
+                dropLog.notice("Drop item types: \(provider.registeredTypeIdentifiers, privacy: .public)")
+            }
+            // `public.file-url` conforms to `public.url`, so files count here.
+            let usable = providers.filter {
+                $0.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+                    || $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+            }
+            let pasteboardURLs = usable.isEmpty ? Self.dragPasteboardURLs() : []
+            guard !usable.isEmpty || !pasteboardURLs.isEmpty else { return false }
             if !pasteboardURLs.isEmpty {
                 dropLog.notice("Drop read \(pasteboardURLs.count, privacy: .public) URL(s) from the drag pasteboard")
             }
             let collection = dropTargetCollection
             Task { @MainActor in
-                var urls = pasteboardURLs
-                for provider in urlProviders {
-                    if let url = await Self.loadDroppedURL(from: provider) { urls.append(url) }
-                }
-                let summary = LibraryImportService(context: modelContext)
-                    .importDroppedURLs(urls, collection: collection)
+                var drop = await Self.loadDrop(usable)
+                drop.urls.insert(contentsOf: pasteboardURLs, at: 0)
+                let summary = Self.importDrop(drop, into: collection, context: modelContext)
                 if summary.stoppedAtLimit || !summary.failedLines.isEmpty {
                     onDropSummary(summary)
                 }
@@ -157,13 +161,98 @@ struct LibraryGridView: View {
         }
     }
 
-    /// The URL an item provider carries as `public.url` data, or nil.
-    private static func loadDroppedURL(from provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.url.identifier) { data, _ in
-                continuation.resume(returning: data.flatMap { URL(dataRepresentation: $0, relativeTo: nil) })
+    struct DropContents {
+        var urls: [URL] = []
+        var images: [ImageImportItem] = []
+    }
+
+    /// Sorts a drop's items, each in this order (spec §5.3):
+    /// 1. A file is an image when its type is an image. Any other file stays
+    ///    on the link path, which reads a Safari `.webloc` and skips the rest
+    ///    without a message. Checked first: a file URL is also a URL, and
+    ///    not every file drag registers `public.file-url`.
+    /// 2. An item with a web URL is a link, even when it also carries an image.
+    /// 3. An item with image data only is an image.
+    static func loadDrop(_ providers: [NSItemProvider]) async -> DropContents {
+        var drop = DropContents()
+        for provider in providers {
+            if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                guard let url = await loadURL(from: provider) else { continue }
+                guard url.isFileURL else {
+                    drop.urls.append(url)
+                    continue
+                }
+                let imageType = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
+                let isImageFile = UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
+                guard imageType != nil || isImageFile else {
+                    drop.urls.append(url)
+                    continue
+                }
+                var data: Data?
+                if let imageType { data = await loadData(from: provider, type: imageType) }
+                if data == nil { data = readFile(url) }
+                drop.images.append(ImageImportItem(
+                    data: data,
+                    title: url.deletingPathExtension().lastPathComponent,
+                    label: url.lastPathComponent
+                ))
+            } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+                drop.images.append(ImageImportItem(
+                    data: await loadData(from: provider, type: UTType.image.identifier),
+                    title: provider.suggestedName,
+                    label: provider.suggestedName ?? "Dropped image"
+                ))
             }
         }
+        return drop
+    }
+
+    /// Links first, then images. At the free limit the rest are not tried and
+    /// what was saved stays (F22).
+    static func importDrop(
+        _ drop: DropContents,
+        into collection: BookmarkCollection?,
+        context: ModelContext
+    ) -> ImportSummary {
+        var summary = LibraryImportService(context: context)
+            .importDroppedURLs(drop.urls, collection: collection)
+        summary.imageCount = drop.images.count
+        guard !summary.stoppedAtLimit, !drop.images.isEmpty else { return summary }
+        let images = ImageImportService(context: context).importItems(drop.images, into: collection)
+        summary.newCount += images.newCount
+        summary.failedLines += images.failedLines
+        summary.stoppedAtLimit = images.stoppedAtLimit
+        return summary
+    }
+
+    /// The item's URL. Read as an object first: on iOS an `NSURL` item's
+    /// data is an archived plist, not the URL's bytes. The bytes stay the
+    /// fallback, as the link drop has always read them.
+    private static func loadURL(from provider: NSItemProvider) async -> URL? {
+        if provider.canLoadObject(ofClass: URL.self) {
+            let url: URL? = await withCheckedContinuation { continuation in
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    continuation.resume(returning: url)
+                }
+            }
+            if let url { return url }
+        }
+        let type = provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) ? UTType.fileURL : .url
+        return await loadData(from: provider, type: type.identifier).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
+    }
+
+    private static func loadData(from provider: NSItemProvider, type: String) async -> Data? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+    }
+
+    private static func readFile(_ url: URL) -> Data? {
+        let needsScope = url.startAccessingSecurityScopedResource()
+        defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
+        return try? Data(contentsOf: url)
     }
 
     /// The URLs on the system drag pasteboard (macOS only; empty on iOS).
