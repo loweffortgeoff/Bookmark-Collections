@@ -194,6 +194,38 @@ final class URLDropImportTests: XCTestCase {
         XCTAssertEqual(drop.images.first?.data, png)
     }
 
+    /// A Finder file drag on macOS 27.2 arrives as image data with no name;
+    /// the file URLs ride on the drag pasteboard (Mac check, 2026-12-11).
+    func testUntitledDroppedImagesTakeFileNamesFromDragPasteboard() {
+        var drop = LibraryGridView.DropContents(
+            urls: [URL(string: "https://example.org")!],
+            images: [
+                ImageImportItem(data: Data(), title: "kept", label: "kept.png"),
+                ImageImportItem(data: Data(), title: nil, label: "Dropped image"),
+                ImageImportItem(data: Data(), title: nil, label: "Dropped image"),
+            ]
+        )
+        let files = ["/tmp/kept.png", "/tmp/link.webloc", "/tmp/Beach Day.png", "/tmp/notes.JPG"]
+            .map { URL(fileURLWithPath: $0) }
+
+        LibraryGridView.nameUntitledImages(&drop, fileURLs: files)
+
+        XCTAssertEqual(drop.images.map(\.title), ["kept", "Beach Day", "notes"])
+        XCTAssertEqual(drop.images.map(\.label), ["kept.png", "Beach Day.png", "notes.JPG"])
+    }
+
+    /// When the counts differ, a name cannot be matched to its picture.
+    func testUntitledDroppedImagesKeepFallbackWhenFileCountDiffers() {
+        var drop = LibraryGridView.DropContents(images: [
+            ImageImportItem(data: Data(), title: nil, label: "Dropped image"),
+        ])
+        let files = ["/tmp/a.png", "/tmp/b.png"].map { URL(fileURLWithPath: $0) }
+
+        LibraryGridView.nameUntitledImages(&drop, fileURLs: files)
+
+        XCTAssertNil(drop.images.first?.title)
+    }
+
     /// A non-image file is not an image. It stays on the link path, which
     /// reads a `.webloc` and skips any other file without a message.
     func testDropSkipsNonImageFileSilently() async throws {

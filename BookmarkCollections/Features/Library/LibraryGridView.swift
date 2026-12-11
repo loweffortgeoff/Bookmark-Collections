@@ -132,8 +132,11 @@ struct LibraryGridView: View {
                 dropLog.notice("Drop read \(pasteboardURLs.count, privacy: .public) URL(s) from the drag pasteboard")
             }
             let collection = dropTargetCollection
+            // Read now: the drag pasteboard is only valid during the drop.
+            let dragFileURLs = Self.dragPasteboardURLs().filter(\.isFileURL)
             Task { @MainActor in
                 var drop = await Self.loadDrop(usable)
+                Self.nameUntitledImages(&drop, fileURLs: dragFileURLs)
                 drop.urls.insert(contentsOf: pasteboardURLs, at: 0)
                 let summary = Self.importDrop(drop, into: collection, context: modelContext)
                 if summary.stoppedAtLimit || !summary.failedLines.isEmpty {
@@ -217,6 +220,29 @@ struct LibraryGridView: View {
             }
         }
         return drop
+    }
+
+    /// Names untitled images from the drag's image file URLs, in order. A
+    /// Finder file drag arrives as one image item with no name, while the
+    /// file URLs ride on the drag pasteboard (macOS 27.2, 2026-12-11). Files
+    /// already used as a title are skipped. When the counts differ, a name
+    /// cannot be matched to its picture, so the fallback title stays.
+    static func nameUntitledImages(_ drop: inout DropContents, fileURLs: [URL]) {
+        let titles = Set(drop.images.compactMap(\.title))
+        let files = fileURLs.filter {
+            $0.isFileURL
+                && UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true
+                && !titles.contains($0.deletingPathExtension().lastPathComponent)
+        }
+        let untitled = drop.images.indices.filter { drop.images[$0].title == nil }
+        guard !untitled.isEmpty, untitled.count == files.count else { return }
+        for (index, file) in zip(untitled, files) {
+            drop.images[index] = ImageImportItem(
+                data: drop.images[index].data,
+                title: file.deletingPathExtension().lastPathComponent,
+                label: file.lastPathComponent
+            )
+        }
     }
 
     /// Links first, then images. At the free limit the rest are not tried and
