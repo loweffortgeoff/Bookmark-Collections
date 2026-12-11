@@ -22,8 +22,12 @@ Significant decisions made during development, logged for future reference.
   - F1 stays deferred: no field reports, and it changes sync reconciliation.
   - Clipboard capture covers links and images only. Clipboard snippets stay canceled.
   - Animated GIFs save as still images.
+- **Recommended, pending Geoff's review of the spec:**
+  - The supplemental iPad pass (Track A) is in.
   - F15 and the remote-launch item stay out.
   - Documents and videos are not added: an older app shows an unknown `Kind` as a blank link.
+  - Settings leaves the + menu on iPad and Mac but stays there on iPhone, which opens on All Items.
+  - An image dragged out of a web page saves as a link when the drag carries a web URL.
 - **Engineering calls:**
   - `recognizedText` is `String?`. `nil` means not scanned, and `""` means scanned with no text, so the backfill ends.
   - Text recognition runs in the app, never in the Share extension, and it does not change Date Modified.

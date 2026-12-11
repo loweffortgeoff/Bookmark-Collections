@@ -12,7 +12,7 @@ Approved 2026-11-27 in the Backlog triage ([decision](DECISIONS.md#2026-11-27-ba
 
 Scope set 2026-12-11 ([decision](DECISIONS.md#2026-12-11-v130-scope)). [Spec](docs/superpowers/specs/2026-12-11-v1.3.0-spec.md) and [plan](docs/superpowers/plans/2026-12-11-v1.3.0.md): six chapters, one session each. Settings, then image capture, visual tuck, list view, image backup, and last an iPad pass with merge prep. Start each session at the plan's next unchecked task.
 
-- [ ] **Make Settings easy to find** (Chapter 1). A gear in the sidebar on every platform, and Settings… ⌘, in the Mac app menu. Settings leaves the + menu.
+- [ ] **Make Settings easy to find** (Chapter 1). A gear in the sidebar on every platform, and Settings… ⌘, in the Mac app menu. On iPad and Mac, Settings leaves the + menu. It stays there on iPhone (pending Geoff's spec review).
 - [ ] **Retire Offshoots from We Also Make** (Chapter 1). Offshoots is sunset. Deleting its icon asset waits for Geoff's yes.
 - [ ] **Add from Clipboard in the + menu** (Chapter 2). A copied link opens Add Link. A copied image saves as an image. Optionally files it into a collection. Copied text stays out (clipboard snippets are still canceled).
 - [ ] **Grid/List view** (Chapter 4). Moved here from the v1.4 visual refresh plan. A compact list of rows as an alternative to the card grid.
