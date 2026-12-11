@@ -370,8 +370,9 @@ final class BookmarkCollectionsUITests: XCTestCase {
         XCTAssertTrue(identified("settings.exportJSON").exists)
         XCTAssertTrue(identified("settings.checkBrokenLinks").exists)
         XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncStatus")))
-        XCTAssertTrue(identified("settings.syncLastPush").exists)
-        XCTAssertTrue(identified("settings.syncLastPull").exists)
+        // On iPad the form sheet is short, so these rows can sit below the fold.
+        XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncLastPush")))
+        XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncLastPull")))
         // The list creates rows lazily; We Also Make and About sit below the fold.
         XCTAssertTrue(scrollSettingsUntilExists(identified("settings.otherApp.6806063498")))
         XCTAssertFalse(identified("settings.otherApp.6792490401").exists, "Tucked must not list itself.")
