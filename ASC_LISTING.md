@@ -1,6 +1,6 @@
-# App Store Connect — Current Listing (v1.2.0)
+# App Store Connect — Current Listing (v1.3.0)
 
-Current English listing for Tucked 1.2.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
+Current English listing for Tucked 1.3.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
 
 ## Subtitle (30 characters max)
 Bookmarks, Images & Snippets — 28 characters
@@ -8,24 +8,25 @@ Bookmarks, Images & Snippets — 28 characters
 Rationale: The app name ("Tucked") does not contain any category keywords, so the subtitle carries the primary discovery terms. "Bookmarks", "Images", and "Snippets" name the three item kinds Tucked stores while indexing high-intent searches for bookmark managers, image/screenshot savers, and text snippet tools.
 
 ## Promotional Text (170 characters max)
-Save links, screenshots, and snippets from the Share Sheet, Siri, or Shortcuts on iPhone, iPad, and Mac. Find anything in Spotlight, or untuck what you forgot. — 159 characters
+Save links, screenshots, and snippets on iPhone, iPad, and Mac. Search text inside screenshots, import from Photos or clipboard, and browse in Grid or List. — 156 characters
 
 ## What's New
-Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
+Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
 
-• Siri & App Shortcuts: 8 built-in phrases let you save links and snippets, search your library, check recent or favorite saves, or rediscover something with Show Forgotten, Surprise Me, and On This Day.
-• 12 Shortcuts actions: find, browse, save, favorite, move, and open bookmarks or collections. Most run in the background and show a result card without bringing Tucked forward; on iOS 26, tap any row to open it.
-• Spotlight search: your saved links, images, and snippets appear in Spotlight. Tap a result to jump straight to it in Tucked.
-• Shared images with random system filenames now get a clean dated title (like "Image — Dec 3") instead of a UUID string, and existing ones are repaired automatically.
+• Search text inside screenshots: Tucked recognizes text in saved images on your device so screenshot text shows up in Search and Spotlight. Open Get Info to copy recognized text or save detected links.
+• More ways to save images: add from Photos, Files, or your clipboard in the + menu, or drag and drop images onto your library on iPad.
+• Compact List view: switch between Grid and List in the Sort menu.
+• Image backups: JSON backups now include your saved images alongside links and snippets. (Update Tucked on your other devices before importing a v1.3 backup.)
+• Refreshed look & custom collection icons: updated cards, frosted badges, warm snippet cards, an indigo brand accent, SF Symbol collection icons, and a sidebar Settings button.
 
 ## What's New — macOS
-Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
+Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
 
-• Siri & App Shortcuts: 8 built-in phrases let you save links and snippets, search your library, check recent or favorite saves, or rediscover something with Show Forgotten, Surprise Me, and On This Day.
-• 12 Shortcuts actions: find, browse, save, favorite, move, and open bookmarks or collections. Most run in the background and show a result card without bringing Tucked forward; on macOS 26, click any row to open it.
-• Spotlight search: your saved links, images, and snippets appear in Spotlight. Click a result to jump straight to it in Tucked.
-• New setting: turn off Settings ▸ Menu Bar ▸ Show Tucked in Menu Bar if you prefer to reach Tucked from the Dock only.
-• Shared images with random system filenames now get a clean dated title (like "Image — Dec 3") instead of a UUID string, and existing ones are repaired automatically.
+• Search text inside screenshots: Tucked recognizes text in saved images on your Mac so screenshot text shows up in Search and Spotlight. Open Get Info to copy recognized text or save detected links.
+• More ways to save images: add from Photos, Image Files, or your clipboard in the + and File menus, or drag and drop images onto your library.
+• Compact List view: switch between Grid and List from the toolbar or View menu (⌘1 / ⌘2).
+• Image backups: JSON backups now include your saved images alongside links and snippets. (Update Tucked on your other devices before importing a v1.3 backup.)
+• Refreshed look & custom collection icons: updated cards with subtle hover lift, frosted badges, warm snippet cards, an indigo brand accent, SF Symbol collection icons, a sidebar Settings button, and ⌘, even when the window is closed.
 
 ## Description
 Tucked — Save it now. Actually find it later.
@@ -34,7 +35,7 @@ Tucked is a native bookmark library for iPhone, iPad, and Mac. It keeps the link
 
 Three Kinds of Saves in One Place
 • Links: Visual cards with webpage preview images, favicons, titles, and domains. Tucked strips tracking parameters automatically and merges duplicate links.
-• Images & Screenshots: Save images from the Share Sheet or import them on Mac with File ▸ Add Images. Open any image in a full-screen zoomable viewer.
+• Images & Screenshots: Save images from the Share Sheet, import from Photos, Files, or your clipboard, or drag and drop onto your library on iPad and Mac. On-device text recognition makes screenshot text searchable in Tucked and Spotlight, lets you copy text or save detected links in Get Info, and opens any image in a full-screen zoomable viewer.
 • Text Snippets: Share highlighted text from any app, or write quotes, notes, code, or excerpts directly in Tucked with an optional source URL. Copy the text in one tap or search inside snippet bodies.
 
 Capture From Anywhere
@@ -50,9 +51,9 @@ Siri, Shortcuts & Spotlight
 • Search your saved links, images, and snippets right from Spotlight and jump straight to the card in Tucked.
 
 Clean, Predictable Organization
-• Each item belongs to zero or one Collection, plus an independent Favorites list — no messy tag sprawl to maintain.
-• Filter your sidebar by All Items, Images, Links, Snippets, Favorites, Forgotten, or any Collection, with live item counts on every row.
-• Search across titles, domains, URLs, collections, and snippet text, and sort by date added, date modified, title, domain, or last opened.
+• Each item belongs to zero or one Collection with an optional custom SF Symbol icon, plus an independent Favorites list — no messy tag sprawl to maintain.
+• Browse in a visual Card Grid or compact List view, and filter your sidebar by All Items, Images, Links, Snippets, Favorites, Forgotten, or any Collection, with live item counts on every row.
+• Search across titles, domains, URLs, collections, snippet text, and recognized text inside saved images, and sort by date added, date modified, title, domain, or last opened.
 • Recently Deleted holds removed items for 30 days before permanent removal.
 • Check for Broken Links finds saved links that no longer load, so you can clear them out.
 
@@ -62,7 +63,7 @@ Untuck What You Forgot
 
 Built for iPhone, iPad, and Mac
 • Local-first storage keeps your library fast and available offline, with automatic iCloud sync across your devices.
-• Full data portability: versioned JSON backup and restore, plain-text URL list import, and standard HTML bookmark export.
+• Full data portability: versioned JSON backup and restore for links, snippets, and images, plain-text URL list import, and standard HTML bookmark export.
 • Native Light and Dark appearance, Dynamic Type, VoiceOver support, and macOS keyboard shortcuts.
 • No accounts, no subscriptions, no ads, and no analytics.
 
@@ -115,6 +116,8 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 - "research" ↔ "curate"
 
 ## Notes
+
+- 2026-12-11 (v1.3.0 release pass): New Promotional Text (156 chars), iOS and macOS What's New (highlighting searchable screenshots, Photos/Files/clipboard/drop import, Grid/List view, v2 image backups, refreshed look, custom collection icons, and Settings discoverability), and updated Description adding on-device OCR, multi-source image import, custom collection icons, Grid/List view, and image backups. Subtitle and Keywords unchanged.
 
 - 2026-12-03 (v1.2.0 release pass): New Promotional Text (159 chars), iOS and macOS What's New (macOS adds the "Show Tucked in Menu Bar" toggle), and updated Description adding the Siri, Shortcuts & Spotlight section and noting the optional Mac menu bar setting. Per Geoff's 2026-12-03 decision, the macOS Description should also be pasted in App Store Connect with 1.2.0 so macOS catches up to the full current listing. (Update 2026-12-05: pasted into ASC with 1.2.0, per Geoff.) Subtitle and Keywords unchanged.
 

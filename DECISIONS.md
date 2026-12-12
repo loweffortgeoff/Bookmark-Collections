@@ -4,6 +4,12 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (v1.3.0 release pass: build 20 and CloudKit Production schema deploy)
+
+- **Decision:** Cut v1.3.0 as build 20 (`CURRENT_PROJECT_VERSION = 20`) from merged `main` (`3b4ff07`) for iOS and macOS. Deploy the additive CloudKit Production schema (`BookmarkCollection.symbolName` and `Bookmark.recognizedText`) and verify sync on TestFlight before App Store submission.
+- **Why:** Both new persisted fields are optional and backward-compatible with live v1.2.0 installs, but CloudKit Production must include them before App Store builds sync those fields. Geoff confirmed the remaining real-device check (iOS paste prompt for Add from Clipboard under "Ask") passed on 2026-12-11.
+- **Alternative considered:** Hold archiving until after Production schema deploy. Not needed: archiving and uploading to TestFlight can proceed while the schema deploy is verified before App Store submission.
+
 ## 2026-12-11 (v1.3.0 branch review: paywall waits for open sheets; large-library work to Backlog)
 
 - **Decision:** Three calls from the whole-branch review. (1) When an image import reaches the free limit while another sheet is open, the paywall does not open; the saved images stay and the user sees no paywall that time (Geoff's call). (2) The Spotlight sync pauses during the OCR backfill and reindexes once at the end; an item saved during the backfill reaches Spotlight only when the backfill ends. (3) Picking files from Files reads one file at a time (Geoff's call); the other large-library paths (JSON import on the main thread, export in memory, drop loading, main-thread downsampling) go to Backlog (Geoff's call).

@@ -4,9 +4,14 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
-### 1.3.0 — In progress (`dev/v1.3.0`)
+### 1.3.0 — 2026-12-11 (iOS and macOS, build 20 — uploaded and VALID; not attached or submitted)
 
-Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 will need one additive CloudKit Production schema deploy before release.
+Visual tuck, image capture, list view, image backups, and visual polish. Merged into `main` at `3b4ff07`. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 requires one additive CloudKit Production schema deploy before release. Marketing version set to 1.3.0 at `9e3c35e`; build set to 20 in the release pass.
+
+#### Delivery
+
+- Delivery (2026-12-11, Mac mini, macOS 27.3, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.3.0 (20) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 20 (`minOsVersion: 18.0`, `b6a4d068-8ab6-4da7-9bf2-8cf9dd66703a`) and macOS build 20 (`minOsVersion: 15.0`, `cd3233b1-feec-4d12-b19d-6602615f1d67`) under 1.3.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Both 1.3.0 versions are `PREPARE_FOR_SUBMISSION`; neither build is attached and nothing is submitted.
+- ASC copy (2026-12-11): iOS 1.3.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.3.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS).
 
 #### Changed (2026-12-11, Chapter 6: iPad pass and merge prep)
 
@@ -17,6 +22,7 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 - Fixed: a slow Photos import that reaches the free limit no longer replaces an open sheet (and its draft) with the paywall.
 - Fixed: the Settings UI test scrolls to the sync rows on iPad (test only).
 - Verified: proctored iPad pass on iPad mini, iPadOS 27.2.1, outcome A2 (iPadOS behavior). See TODO and DECISIONS.
+- Verified (2026-12-11, Mac mini, Xcode 27.2; iPhone 18 Pro on iOS 27.2, at `c672950`): full suites pass — `BookmarkCollections` iOS 463 tests (0 failures, 17 expected skips), macOS 469 tests (0 failures, 17 expected skips), `Tucked Audit` iOS 463 tests (0 failures, 1 expected skip).
 
 #### Changed (2026-12-11, Chapter 5: image backup)
 
@@ -56,7 +62,7 @@ Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 vis
 - Added: `MacClipboardUITests` copies a Finder PNG and uses Add from Clipboard. It passes on the MacBook (macOS 27.2): the saved image is the file, not its Finder icon. Mac drags stay manual ([decision](DECISIONS.md#2026-12-11-mac-drag-checks-stay-manual)).
 - Fixed: a picture dragged from Finder on the Mac is titled with its file name. Finder sends the picture with no name, so the name now comes from the file URL on the drag pasteboard (`LibraryGridView.nameUntitledImages`).
 - Checked: Geoff's Mac drags (Finder PNG, Finder PDF, Safari site icon, `.webloc`, mixed drop at the limit) and Add Photos… on the Mac pass. A web-page image saves as a link ([decision](DECISIONS.md#2026-12-11-a-web-page-image-drag-saves-the-link)). The drop log's item types moved to debug level.
-- Not checked: the iOS paste prompt on a real device (the simulator showed no prompt under "Ask"; the shipped Quick Action behaves the same).
+- Checked (2026-12-11, Geoff, real device): iOS paste prompt for Add from Clipboard under "Ask" passed during casual testing.
 
 #### Changed (2026-12-11)
 

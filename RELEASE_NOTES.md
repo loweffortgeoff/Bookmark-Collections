@@ -1,3 +1,42 @@
+# Release Notes — v1.3.0
+
+Theme: Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
+
+## NEW
+
+- **Search text inside screenshots.** Tucked recognizes text in saved images on your device, so words inside screenshots show up in Search and Spotlight. Open Get Info on any image to copy recognized text or save detected web links.
+- **More ways to save images.** Import images from Photos, Files, or your clipboard right from the + menu, or drag and drop images onto your library on iPad and Mac.
+- **Compact List view.** Switch between Grid and List from the Sort menu on iPhone and iPad, or from the toolbar and View menu (⌘1 / ⌘2) on Mac.
+- **Image backups.** JSON backups (version 2) now include your saved images alongside links and snippets, including items in Recently Deleted. Older versions of Tucked cannot import version 2 backups, so update Tucked on your other devices before restoring.
+- **Custom collection icons.** Pick an SF Symbol for any collection in Edit Collection and see it in your sidebar and Get Info.
+
+## IMPROVED
+
+- **Refreshed look.** Updated cards with rounded corners, frosted collection and favorite badges, domain-tinted fallbacks, warm editorial snippet cards, an indigo brand accent, and subtle hover lift on Mac and iPad.
+- **Settings within reach.** Open Settings from the sidebar gear on every platform, and with ⌘, on Mac (even when the window is closed).
+- **Smarter image storage.** Captured photos are stored as JPEG to save space while images with transparency stay PNG. Untitled images get unique dated titles.
+- **Get Info polish.** Wrapping collection chips and an animated Favorite star make organizing faster.
+
+## FIXED
+
+- VoiceOver no longer reads the Favorite button twice in Get Info on iOS.
+- Picking multiple image files reads one file at a time and stops cleanly at the free limit without dismissing an open sheet.
+
+## macOS What's New & Description
+
+The App Store Connect connector edits only the iOS version, so the macOS 1.3.0 What's New and Description are in `ASC_LISTING.md` to paste by hand.
+
+## What to Test — 1.3.0 (20)
+
+- **Screenshot search & Get Info:** Save a screenshot with text and a URL. Confirm Search and Spotlight find words inside it, and Get Info shows selectable **Text in Image** (Copy Text) and **Links in Image** (Save as Link).
+- **Image capture:** Add images via + menu › Add Photos…, Add Image Files…, and Add from Clipboard (link and image), plus drag-and-drop on iPad and Mac.
+- **Grid / List view:** Toggle between Grid and List (Sort menu on iOS/iPadOS; toolbar or ⌘1 / ⌘2 on Mac) and confirm context menu, selection, and drag-and-drop parity.
+- **Image backup:** Export a JSON backup, permanently delete an image, and import the backup to confirm the image returns.
+- **Collection icons & Settings:** Pick a custom SF Symbol in Edit Collection, confirm it appears in the sidebar and Get Info, and open Settings from the sidebar gear (and ⌘, on Mac, including with the window closed).
+- **CloudKit sync (after Production schema deploy):** Confirm custom collection icons (`symbolName`) and recognized screenshot text (`recognizedText`) sync across devices on TestFlight.
+
+---
+
 # Release Notes — v1.2.0
 
 Theme: Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what you are doing.
