@@ -80,6 +80,107 @@ final class ImageImportTests: XCTestCase {
         XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<Bookmark>()), 10)
     }
 
+    func testItemImportFilesIntoCollection() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let collection = BookmarkCollection(name: "Reading", sortPosition: 0)
+        context.insert(collection)
+        try context.save()
+
+        let items = [
+            ImageImportItem(data: try Self.pngData(width: 20, height: 20), title: nil, label: "Photo 1"),
+            ImageImportItem(data: try Self.pngData(width: 30, height: 20), title: "Receipt", label: "Photo 2")
+        ]
+        let summary = ImageImportService(context: context).importItems(items, into: collection)
+
+        XCTAssertEqual(summary.newCount, 2)
+        let bookmarks = try context.fetch(FetchDescriptor<Bookmark>())
+        XCTAssertEqual(bookmarks.count, 2)
+        XCTAssertTrue(bookmarks.allSatisfy { $0.collection === collection })
+        XCTAssertTrue(bookmarks.allSatisfy { $0.kind == .image })
+        XCTAssertTrue(bookmarks.contains { $0.title == "Receipt" })
+        XCTAssertTrue(bookmarks.contains { $0.title.hasPrefix("Image — ") })
+    }
+
+    func testLoadingImportStopsLoadingAtFreeLimit() async throws {
+        let oldAccess = PurchaseAccess.isUnlocked
+        let oldAvailability = PurchaseAccess.isProductAvailable
+        PurchaseAccess.setUnlocked(false)
+        PurchaseAccess.setProductAvailable(true)
+        defer {
+            PurchaseAccess.setUnlocked(oldAccess)
+            PurchaseAccess.setProductAvailable(oldAvailability)
+        }
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let repository = BookmarkRepository(context: context, isUnlocked: true)
+        for index in 0..<9 { _ = try repository.save(url: "https://audit.example/lazy-batch/\(index)") }
+        let png = try Self.pngData(width: 20, height: 20)
+        var loaded: [Int] = []
+
+        let summary = await ImageImportService(context: context).importItems(count: 5, into: nil) { index in
+            loaded.append(index)
+            return ImageImportItem(data: png, title: nil, label: "Photo \(index + 1)")
+        }
+
+        XCTAssertEqual(summary.newCount, 1)
+        XCTAssertTrue(summary.stoppedAtLimit)
+        XCTAssertEqual(loaded, [0, 1], "Items past the limit are never loaded.")
+    }
+
+    func testUntitledItemsInOneBatchGetUniqueTitles() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let items = try (1...3).map {
+            ImageImportItem(data: try Self.pngData(width: 20, height: 20), title: nil, label: "Photo \($0)")
+        }
+
+        _ = ImageImportService(context: container.mainContext).importItems(items, into: nil)
+
+        let titles = try container.mainContext.fetch(FetchDescriptor<Bookmark>()).map(\.title)
+        XCTAssertEqual(Set(titles).count, 3, "\(titles)")
+        XCTAssertTrue(titles.allSatisfy { $0.hasPrefix("Image — ") })
+        XCTAssertTrue(titles.contains { $0.hasSuffix(" (2)") })
+        XCTAssertTrue(titles.contains { $0.hasSuffix(" (3)") })
+    }
+
+    func testItemImportRecordsInvalidDataAndContinues() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let items = [
+            ImageImportItem(data: nil, title: nil, label: "Photo 1"),
+            ImageImportItem(data: try Self.pngData(width: 20, height: 20), title: nil, label: "Photo 2")
+        ]
+
+        let summary = ImageImportService(context: container.mainContext).importItems(items, into: nil)
+
+        XCTAssertEqual(summary.failedLines, ["Photo 1"])
+        XCTAssertEqual(summary.newCount, 1)
+    }
+
+    func testItemImportStopsAtFreeLimitAndKeepsSaved() throws {
+        let oldAccess = PurchaseAccess.isUnlocked
+        let oldAvailability = PurchaseAccess.isProductAvailable
+        PurchaseAccess.setUnlocked(false)
+        PurchaseAccess.setProductAvailable(true)
+        defer {
+            PurchaseAccess.setUnlocked(oldAccess)
+            PurchaseAccess.setProductAvailable(oldAvailability)
+        }
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let repository = BookmarkRepository(context: context, isUnlocked: true)
+        for index in 0..<9 { _ = try repository.save(url: "https://audit.example/item-batch/\(index)") }
+        let items = try (1...3).map {
+            ImageImportItem(data: try Self.pngData(width: 20, height: 20), title: nil, label: "Photo \($0)")
+        }
+
+        let summary = ImageImportService(context: context).importItems(items, into: nil)
+
+        XCTAssertEqual(summary.newCount, 1)
+        XCTAssertTrue(summary.stoppedAtLimit)
+        let images = try context.fetch(FetchDescriptor<Bookmark>()).filter { $0.kind == .image }
+        XCTAssertEqual(images.count, 1)
+    }
+
     /// A minimal opaque PNG, built through the platform image encoder so the
     /// bytes are whatever ImageDownsampler actually accepts.
     private static func pngData(width: Int, height: Int) throws -> Data {

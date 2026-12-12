@@ -99,6 +99,93 @@ final class BookmarkCollectionsUITests: XCTestCase {
         add(infoScreenshot)
     }
 
+    func testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        let card = identified("bookmark.seeded-active")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Get Info"))
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+
+        // Star starts On for Seeded Active.
+        let star = identified("info.favoriteButton")
+        XCTAssertTrue(star.waitForExistence(timeout: 3))
+        XCTAssertEqual(star.label, "Favorite")
+        XCTAssertEqual(star.value as? String, "On")
+
+        // Toggle star Off.
+        activate(star)
+        XCTAssertEqual(star.value as? String, "Off")
+
+        // Move item out of Reading via None chip.
+        let noneChip = identified("info.collectionChip.none")
+        XCTAssertTrue(noneChip.waitForExistence(timeout: 3))
+        activate(noneChip)
+
+        // Close Info and confirm card reflects updated organization and Favorite state.
+        activate(app.buttons["Done"])
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        let updatedValue = card.value as? String ?? ""
+        XCTAssertFalse(updatedValue.contains("Favorite"), updatedValue)
+        XCTAssertFalse(updatedValue.contains("Reading"), updatedValue)
+
+        // Reopen Info, move back to Reading via chip, and star back On.
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Get Info"))
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+
+        let readingChip = app.buttons["Reading"]
+        XCTAssertTrue(readingChip.waitForExistence(timeout: 3))
+        activate(readingChip)
+
+        let starAgain = identified("info.favoriteButton")
+        XCTAssertTrue(starAgain.waitForExistence(timeout: 3))
+        activate(starAgain)
+        XCTAssertEqual(starAgain.value as? String, "On")
+
+        activate(app.buttons["Done"])
+        XCTAssertTrue(card.waitForExistence(timeout: 3))
+        let restoredValue = card.value as? String ?? ""
+        XCTAssertTrue(restoredValue.contains("Favorite"), restoredValue)
+        XCTAssertTrue(restoredValue.contains("Reading"), restoredValue)
+    }
+
+    func testCollectionEditorCreatesEditsAndClearsIcon() {
+        showSidebarIfNeeded()
+        let readingRow = destinationElement("destination.collections")
+        XCTAssertTrue(readingRow.waitForExistence(timeout: 5))
+
+        // Edit existing collection from sidebar context menu.
+        activateContextMenu(on: readingRow)
+        activate(contextMenuItem("Edit"))
+        XCTAssertTrue(identified("collectionEditor").waitForExistence(timeout: 3))
+
+        // Pick a custom symbol (book) from Suggested.
+        let bookSymbol = identified("collectionEditor.symbol.book")
+        XCTAssertTrue(bookSymbol.waitForExistence(timeout: 3))
+        activate(bookSymbol)
+
+        // Use Default button should now appear.
+        let clearButton = identified("collectionEditor.clearIcon")
+        XCTAssertTrue(clearButton.waitForExistence(timeout: 3))
+
+        // Save with custom icon.
+        activate(identified("collectionEditor.save"))
+        XCTAssertTrue(identified("collectionEditor").waitForNonExistence(timeout: 3))
+
+        // Reopen Edit and clear icon back to default folder.
+        activateContextMenu(on: readingRow)
+        activate(contextMenuItem("Edit"))
+        XCTAssertTrue(identified("collectionEditor").waitForExistence(timeout: 3))
+        XCTAssertTrue(identified("collectionEditor.clearIcon").waitForExistence(timeout: 3))
+        activate(identified("collectionEditor.clearIcon"))
+        XCTAssertTrue(identified("collectionEditor.clearIcon").waitForNonExistence(timeout: 2))
+        activate(identified("collectionEditor.save"))
+        XCTAssertTrue(identified("collectionEditor").waitForNonExistence(timeout: 3))
+    }
+
     func testPermanentDeletionRequiresConfirmation() {
         showSidebarIfNeeded()
         let recentlyDeleted = destinationElement("destination.recentlyDeleted")
@@ -167,23 +254,125 @@ final class BookmarkCollectionsUITests: XCTestCase {
         XCTAssertTrue(value.contains("Favorite"))
     }
 
-    func testSettingsExposesImportExportAndICloudStatus() {
+    func testListModeShowsRowsAndKeepsContextMenu() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+
+        switchViewMode(to: "List")
+
+        let row = identified("bookmarkRow.seeded-active")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(identified("bookmark.seeded-active").exists)
+
         #if os(macOS)
-        let addMenu = identified("library.addMenu")
+        let listScreenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         #else
-        let addMenu = app.buttons["Add"]
+        let listScreenshot = XCTAttachment(screenshot: app.screenshot())
         #endif
-        XCTAssertTrue(addMenu.waitForExistence(timeout: 5))
-        activate(addMenu)
-        activate(contextMenuItem("Settings"))
+        listScreenshot.name = "Library List Mode"
+        listScreenshot.lifetime = .keepAlways
+        add(listScreenshot)
+
+        activateContextMenu(on: row)
+        let getInfo = contextMenuItem("Get Info")
+        XCTAssertTrue(getInfo.waitForExistence(timeout: 2), app.debugDescription)
+        activate(getInfo)
+        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+        activate(app.buttons["Done"])
+        XCTAssertTrue(identified("bookmarkInfo").waitForNonExistence(timeout: 3))
+
+        switchViewMode(to: "Grid")
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+        XCTAssertFalse(identified("bookmarkRow.seeded-active").exists)
+    }
+
+    func testListModeSelectionBarWorks() {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        XCTAssertTrue(identified("bookmark.seeded-active").waitForExistence(timeout: 5))
+
+        switchViewMode(to: "List")
+
+        let firstRow = identified("bookmarkRow.seeded-portrait")
+        let secondRow = identified("bookmarkRow.seeded-wide")
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(secondRow.waitForExistence(timeout: 5), app.debugDescription)
+
+        let selectButton = identified("selection.toggle")
+        XCTAssertTrue(selectButton.waitForExistence(timeout: 5))
+        activate(selectButton)
+        activate(firstRow)
+        activate(secondRow)
+
+        let favoriteButton = identified("selection.favorite")
+        XCTAssertTrue(favoriteButton.waitForExistence(timeout: 2))
+        activate(favoriteButton)
+
+        XCTAssertTrue(identified("selection.delete").waitForNonExistence(timeout: 3))
+        XCTAssertTrue(((firstRow.value as? String) ?? "").contains("Favorite"))
+        XCTAssertTrue(((secondRow.value as? String) ?? "").contains("Favorite"))
+
+        switchViewMode(to: "Grid")
+    }
+
+    private func switchViewMode(to mode: String) {
+        #if os(macOS)
+        app.typeKey(mode == "List" ? "2" : "1", modifierFlags: .command)
+        #else
+        let sortMenu = identified("library.sortMenu")
+        let trigger = sortMenu.exists ? sortMenu : app.buttons["Sort"]
+        XCTAssertTrue(trigger.waitForExistence(timeout: 5), app.debugDescription)
+        activate(trigger)
+        let option = app.buttons[mode]
+        if !option.waitForExistence(timeout: 1) {
+            let viewSubmenu = app.buttons["View"]
+            if viewSubmenu.exists {
+                activate(viewSubmenu)
+            }
+        }
+        XCTAssertTrue(option.waitForExistence(timeout: 2), app.debugDescription)
+        activate(option)
+        #endif
+    }
+
+    func testAddMenuOffersPhotosFilesAndClipboard() {
+        let menu = identified("library.addMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), app.debugDescription)
+        activate(menu)
+
+        #if os(macOS)
+        // Scope to the open pop-up: the File menu carries the same titles.
+        let items = menu.descendants(matching: .menuItem)
+        XCTAssertTrue(items["Add Photos…"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertTrue(items["Add Image Files…"].exists)
+        XCTAssertTrue(items["Add from Clipboard"].exists)
+        XCTAssertFalse(items["Settings"].exists, "The Mac reaches Settings from the sidebar and ⌘, (spec §4.1).")
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        XCTAssertTrue(app.buttons["Add Photos…"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertTrue(app.buttons["Add Image Files…"].exists)
+        XCTAssertTrue(app.buttons["Add from Clipboard"].exists)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(app.buttons["Settings"].exists, "Compact keeps Settings in the + menu (spec §4.1).")
+        }
+        #endif
+    }
+
+    func testSettingsExposesImportExportAndICloudStatus() {
+        showSidebarIfNeeded()
+        let gear = identified("sidebar.settings")
+        XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
+        activate(gear)
 
         XCTAssertTrue(identified("settings.importLinks").waitForExistence(timeout: 2))
         XCTAssertTrue(identified("settings.exportHTML").exists)
         XCTAssertTrue(identified("settings.exportJSON").exists)
         XCTAssertTrue(identified("settings.checkBrokenLinks").exists)
         XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncStatus")))
-        XCTAssertTrue(identified("settings.syncLastPush").exists)
-        XCTAssertTrue(identified("settings.syncLastPull").exists)
+        // On iPad the form sheet is short, so these rows can sit below the fold.
+        XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncLastPush")))
+        XCTAssertTrue(scrollSettingsUntilExists(identified("settings.syncLastPull")))
         // The list creates rows lazily; We Also Make and About sit below the fold.
         XCTAssertTrue(scrollSettingsUntilExists(identified("settings.otherApp.6806063498")))
         XCTAssertFalse(identified("settings.otherApp.6792490401").exists, "Tucked must not list itself.")

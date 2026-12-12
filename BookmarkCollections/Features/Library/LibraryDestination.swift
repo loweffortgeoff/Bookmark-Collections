@@ -120,6 +120,7 @@ enum LibraryDestination: Hashable {
             || bookmark.domain.localizedCaseInsensitiveContains(query)
             || bookmark.urlString.localizedCaseInsensitiveContains(query)
             || bookmark.snippetBody.localizedCaseInsensitiveContains(query)
+            || (bookmark.recognizedText?.localizedCaseInsensitiveContains(query) ?? false)
             || (bookmark.collection?.name.localizedCaseInsensitiveContains(query) ?? false)
     }
 }

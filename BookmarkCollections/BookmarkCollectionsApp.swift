@@ -39,6 +39,7 @@ struct BookmarkCollectionsApp: App {
         _syncHealth = State(initialValue: monitor)
         container = LibraryStore.shared
         if let container, runtime.isUITesting {
+            UserDefaults.standard.removeObject(forKey: LibraryViewMode.storageKey)
             Self.seedUITestLibrary(in: container.mainContext)
         }
         if !runtime.usesInMemoryStore {
@@ -52,7 +53,7 @@ struct BookmarkCollectionsApp: App {
         Window("Tucked", id: LibraryWindow.id) {
             libraryContent
         }
-        .commands { BookmarkCommands() }
+        .commands { BookmarkCommands(router: menuBarRouter) }
 
         MenuBarExtra("Tucked", systemImage: "bookmark", isInserted: $showsMenuBarItem) {
             MenuBarContent(router: menuBarRouter)
@@ -67,15 +68,18 @@ struct BookmarkCollectionsApp: App {
 
     @ViewBuilder
     private var libraryContent: some View {
-        if let container {
-            LibraryContentView()
-                .environment(storefront)
-                .environment(menuBarRouter)
-                .environment(syncHealth)
-                .modelContainer(container)
-        } else {
-            LibraryStoreFailureView()
+        Group {
+            if let container {
+                LibraryContentView()
+                    .environment(storefront)
+                    .environment(menuBarRouter)
+                    .environment(syncHealth)
+                    .modelContainer(container)
+            } else {
+                LibraryStoreFailureView()
+            }
         }
+        .tint(TuckedTheme.accent)
     }
 
     static func openLibrary(
@@ -133,6 +137,7 @@ struct BookmarkCollectionsApp: App {
         image.title = "Seeded Image"
         image.metadataState = .ready
         image.previewImageData = solidPreviewData(width: 640, height: 480, red: 0.85, green: 0.60, blue: 0.20)
+        image.recognizedText = ""
         context.insert(image)
         let snippet = Bookmark(
             id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!,

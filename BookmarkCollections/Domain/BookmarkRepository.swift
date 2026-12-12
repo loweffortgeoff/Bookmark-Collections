@@ -231,14 +231,15 @@ struct BookmarkRepository {
         return bookmark
     }
 
-    /// Keep a real name for an image, but fall back to "Image — <date>" when the
+    /// Keep a real name for an image, but fall back to "Image — <date> at <time>" when the
     /// name is empty or is a system-generated file name. Some apps share images
     /// with names like "Text E7E68F18-C014-4DD4-84DC-5366C8A8F1B2", which mean
     /// nothing to the user.
     static func deriveImageTitle(_ title: String?, savedAt date: Date) -> String {
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !needsImageFallbackTitle(trimmed) { return trimmed }
-        return "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+        // The time tells apart images saved on the same day (Geoff, 2026-12-11).
+        return "Image — \(date.formatted(date: .abbreviated, time: .shortened))"
     }
 
     static func needsImageFallbackTitle(_ title: String) -> Bool {

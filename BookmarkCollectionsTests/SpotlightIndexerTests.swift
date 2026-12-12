@@ -12,6 +12,26 @@ final class SpotlightIndexerTests: XCTestCase {
         container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
     }
 
+    /// The OCR backfill saves once per image. A paused sync must hold every
+    /// request and run one reindex only after the last resume.
+    func testPausedSyncHoldsRequestsUntilLastResume() {
+        let sync = SpotlightSync()
+        sync.pause()
+        sync.start()
+        sync.schedule()
+        XCTAssertTrue(sync.requestedWhilePaused)
+
+        sync.pause()
+        sync.resume()
+        XCTAssertTrue(sync.requestedWhilePaused, "A nested resume must not release the hold")
+
+        sync.resume()
+        XCTAssertFalse(sync.requestedWhilePaused)
+
+        sync.resume()
+        XCTAssertFalse(sync.requestedWhilePaused, "An extra resume is ignored")
+    }
+
     func testItemsSkipDeletedAndCollapseClones() throws {
         let sharedID = UUID()
         let older = link("older", id: sharedID, createdAt: Date(timeIntervalSince1970: 100))
@@ -61,6 +81,27 @@ final class SpotlightIndexerTests: XCTestCase {
         let item = try XCTUnwrap(SpotlightIndexer.items(for: [snippet]).first)
 
         XCTAssertEqual(item.attributeSet.contentDescription?.count, 200)
+    }
+
+    func testSpotlightItemCarriesRecognizedText() throws {
+        let image = Bookmark(urlString: "", normalizedURLString: "")
+        image.kind = .image
+        image.title = "Flight"
+        image.recognizedText = "boarding pass"
+        context.insert(image)
+
+        let emptyImage = Bookmark(urlString: "", normalizedURLString: "")
+        emptyImage.kind = .image
+        emptyImage.title = "Blank"
+        emptyImage.recognizedText = ""
+        context.insert(emptyImage)
+        try context.save()
+
+        let items = SpotlightIndexer.items(for: [image, emptyImage])
+        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0) })
+
+        XCTAssertEqual(byID[image.id.uuidString]?.attributeSet.textContent, "boarding pass")
+        XCTAssertNil(byID[emptyImage.id.uuidString]?.attributeSet.textContent)
     }
 
     func testNoThumbnailWithoutStoredImageData() throws {

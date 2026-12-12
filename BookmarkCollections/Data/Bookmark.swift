@@ -33,6 +33,9 @@ final class Bookmark {
     var kindRawValue: String = Kind.link.rawValue
     /// Snippet contents for `.text` bookmarks. Empty for every other kind.
     var snippetBody: String = ""
+    /// On-device OCR text for `.image` bookmarks. `nil` means not yet scanned;
+    /// `""` means scanned with no text found.
+    var recognizedText: String? = nil
 
     var metadataState: MetadataState {
         get { MetadataState(rawValue: metadataStateRawValue) ?? .pending }

@@ -10,15 +10,20 @@ enum ImageDownsampler {
 
     /// How a downsampled image is re-encoded for storage.
     enum Encoding {
-        /// Lossless. Used for images the user saved, which share and export
-        /// hand back byte for byte, and which are often screenshots of text.
+        /// Lossless.
         case png
         /// JPEG for opaque images, PNG when the image has an alpha channel.
-        /// Used for fetched link previews, which are usually photos.
+        /// Used for captured images and fetched link previews.
         case jpegUnlessTransparent
     }
 
     static let jpegQuality = 0.8
+
+    /// The one encoding every capture path stores: Share extension, file
+    /// import, Photos, clipboard and drop. Existing images are not re-encoded.
+    static func downsampleForStorage(_ data: Data) -> Data {
+        downsample(data, maximumPixelSize: 1_200, encoding: .jpegUnlessTransparent)
+    }
 
     static func downsample(
         _ data: Data,

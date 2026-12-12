@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 @testable import BookmarkCollections
 
@@ -25,6 +26,54 @@ final class ClipboardURLAssistTests: XCTestCase {
         for value in rejected {
             XCTAssertNil(ClipboardURLAssist.validWebURL(from: value), String(describing: value))
         }
+    }
+
+    func testClassifyPrefersLink() throws {
+        let png = try Self.pngData()
+        XCTAssertEqual(
+            ClipboardURLAssist.classify(urlString: "https://a.com", imageData: png),
+            .link("https://a.com")
+        )
+    }
+
+    func testClassifyImageWhenNoLink() throws {
+        let png = try Self.pngData()
+        XCTAssertEqual(ClipboardURLAssist.classify(urlString: "hello", imageData: png), .image(png))
+    }
+
+    func testClassifyNoneForTextOnly() {
+        XCTAssertEqual(ClipboardURLAssist.classify(urlString: "hello", imageData: nil), .none)
+    }
+
+    func testClassifyNoneForInvalidImageData() {
+        XCTAssertEqual(
+            ClipboardURLAssist.classify(urlString: nil, imageData: Data("not an image".utf8)),
+            .none
+        )
+    }
+
+    private static func pngData() throws -> Data {
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil,
+                width: 8,
+                height: 8,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            )
+        )
+        context.setFillColor(red: 0.4, green: 0.6, blue: 0.8, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let image = try XCTUnwrap(context.makeImage())
+        let output = NSMutableData()
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(output, "public.png" as CFString, 1, nil)
+        )
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return output as Data
     }
 
     func testClipboardAssistSuppressedUnderUITesting() async {

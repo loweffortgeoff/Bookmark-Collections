@@ -144,12 +144,14 @@ struct LibraryImportService {
                     name: record.name,
                     sortPosition: record.sortPosition,
                     createdAt: record.createdAt,
-                    modifiedAt: record.modifiedAt
+                    modifiedAt: record.modifiedAt,
+                    symbolName: record.symbolName
                 )
                 context.insert(collection)
                 collectionsByID[record.id] = collection
             }
             collection.name = record.name
+            collection.symbolName = BookmarkCollection.normalizedSymbolName(record.symbolName)
             collection.sortPosition = record.sortPosition
             collection.createdAt = record.createdAt
             collection.modifiedAt = record.modifiedAt
@@ -276,6 +278,63 @@ struct LibraryImportService {
             if existing == nil {
                 context.insert(snippet)
                 bookmarksByID[record.id] = snippet
+            }
+        }
+
+        for record in document.images {
+            // An image with no bytes cannot be shown. JSONImportPreflight skips it too.
+            guard !record.imageData.isEmpty else { continue }
+
+            let existing = bookmarksByID[record.id]
+            if let existing, existing.kind != .image {
+                summary.failedLines.append("Image \(record.id) collides with an existing link or snippet.")
+                continue
+            }
+
+            if let existing {
+                guard existing.modifiedAt <= record.modifiedAt else {
+                    summary.duplicateCount += 1
+                    continue
+                }
+                if existing.deletedAt != nil && record.deletedAt == nil {
+                    summary.restoredCount += 1
+                } else {
+                    summary.duplicateCount += 1
+                }
+            } else {
+                summary.newCount += 1
+            }
+
+            let image = existing ?? Bookmark(
+                id: record.id,
+                urlString: "",
+                normalizedURLString: "",
+                createdAt: record.createdAt,
+                modifiedAt: record.modifiedAt
+            )
+            image.kind = .image
+            image.urlString = ""
+            image.normalizedURLString = ""
+            image.domain = ""
+            image.title = BookmarkRepository.deriveImageTitle(record.title, savedAt: record.createdAt)
+            // The backup holds the stored bytes, already downsampled.
+            image.previewImageData = record.imageData
+            image.faviconData = nil
+            // The scanner fills the text without changing modifiedAt, so a
+            // backup made before the scan has nil at an equal date. Keep the
+            // scanned text then; nil with no text leaves it for the scanner.
+            image.recognizedText = record.recognizedText ?? existing?.recognizedText
+            image.isFavorite = record.isFavorite
+            image.collection = record.collectionID.flatMap { collectionsByID[$0] }
+            image.createdAt = record.createdAt
+            image.modifiedAt = record.modifiedAt
+            image.deletedAt = record.deletedAt
+            image.lastOpenedAt = [image.lastOpenedAt, record.lastOpenedAt].compactMap { $0 }.max()
+            image.metadataState = .ready
+
+            if existing == nil {
+                context.insert(image)
+                bookmarksByID[record.id] = image
             }
         }
 

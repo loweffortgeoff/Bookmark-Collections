@@ -14,6 +14,7 @@ struct BookmarkInfoView: View {
     @Query(sort: \BookmarkCollection.sortPosition) private var collections: [BookmarkCollection]
 
     let bookmark: Bookmark
+    var onSaveLink: (String) -> Void = { _ in }
     @State private var errorMessage: String?
 
     var body: some View {
@@ -57,8 +58,18 @@ struct BookmarkInfoView: View {
                         .font(.headline)
                 }
                 Section("Organization") {
-                    CollectionPicker(collections: collections, selection: collectionSelection)
-                    Toggle("Favorite", isOn: favoriteSelection)
+                    CollectionChipPicker(collections: collections, selection: collectionSelection)
+                    // Not LabeledContent: on iOS it merges the row label into
+                    // the button, and VoiceOver reads "Favorite, Favorite".
+                    HStack {
+                        Text("Favorite")
+                            .accessibilityHidden(true)
+                        Spacer()
+                        FavoriteStarButton(isFavorite: favoriteSelection)
+                    }
+                }
+                if bookmark.kind == .image, let recognizedText = bookmark.recognizedText {
+                    ImageTextSection(text: recognizedText, onSaveLink: onSaveLink)
                 }
                 Section("Details") {
                     LabeledContent("Added", value: bookmark.createdAt.formatted(date: .abbreviated, time: .shortened))

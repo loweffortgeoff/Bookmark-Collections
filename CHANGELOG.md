@@ -4,6 +4,100 @@ All notable project changes are recorded here. For the current queue, see [TODO]
 
 ## Release history
 
+### 1.3.0 — In progress (`dev/v1.3.0`)
+
+Visual polish (Phase 1 + collection/item editing polish) plus planned v1.3.0 visual-tuck and image-import work. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 will need one additive CloudKit Production schema deploy before release.
+
+#### Changed (2026-12-11, Chapter 6: iPad pass and merge prep)
+
+- Changed: `MARKETING_VERSION` is 1.3.0 in all six build configurations. The build number stays for the release pass.
+- Fixed: on iOS, VoiceOver read the Get Info star button as "Favorite, Favorite". `LabeledContent` in an iOS `Form` merged the row label into the button. The row is now an `HStack` with the label hidden from accessibility. The full iOS suite caught it (`testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar`).
+- Fixed: the OCR backfill saved once per image, and each save started a full Spotlight reindex. `SpotlightSync` now pauses during the scan and reindexes once at the end (`7df0c4b`).
+- Fixed: picking image files reads one file at a time and stops reading at the free limit, instead of loading every file first.
+- Fixed: a slow Photos import that reaches the free limit no longer replaces an open sheet (and its draft) with the paywall.
+- Fixed: the Settings UI test scrolls to the sync rows on iPad (test only).
+- Verified: proctored iPad pass on iPad mini, iPadOS 27.2.1, outcome A2 (iPadOS behavior). See TODO and DECISIONS.
+
+#### Changed (2026-12-11, Chapter 5: image backup)
+
+- Added: JSON backup version 2 (`BackupDocument.currentVersion = 2`) with an `images` array: stored bytes as base64, title, `recognizedText`, favorite, collection and dates. Recently Deleted images are included. Version 1 files import unchanged. Older Tucked builds refuse a version 2 file with their "unsupported version" error.
+- Added: image import follows the link and snippet rules. An equal-ID kind conflict keeps the existing item and reports it. A newer library record wins. Empty image data is skipped. Bytes are not downsampled again. Re-importing a backup made before a scan keeps the scanned text.
+- Changed: the free-limit preflight counts images.
+- Changed: export reads image bytes off the main actor. Settings disables both export buttons while an export is being prepared.
+- Changed: the unsupported-version error reads "This backup was made by a newer version of Tucked. Update Tucked, then import it again."
+- Changed: Settings footer reads "HTML exports links for other browsers. JSON backs up links, snippets, and images."
+- Fixed: Chapter 5 review findings (`a5308cc`): guard against a double export, and keep scanned text on re-import.
+- Verified (Mac mini, Xcode 27.2): 89 focused unit tests pass on iPhone 18 Pro (iOS 27.2) (`ImportExportTests`, `JSONImportKindCollisionTests`, `PaywallImportAuditTests`, `JSONImportNewerRecordTests`, `PaywallGateAuditTests`, `CollectionRepositoryTests`); `PreparedJSONFixtureTests` and `ImportExportTests` pass on macOS (30); both schemes build. Simulator check with `-ui-testing`: the export is version 2 with the seeded image; after that image was permanently deleted, importing the file brought it back.
+- Known limits: the whole export is held in memory, so a very large image library could use a lot of memory. A hand-edited file with non-image base64 imports as a blank card. Not checked: whether an equal-date re-import re-uploads image assets to CloudKit.
+
+#### Changed (2026-12-11, Chapter 4: Grid/List view)
+
+- Added: compact List view (`LibraryViewMode`, `BookmarkRow`) as a global alternative to the card grid (`@AppStorage("libraryViewMode")`, default `grid`). On Mac, switched via a segmented toolbar picker or **View ▸ as Grid ⌘1 / as List ⌘2**; on iPhone and iPad, via a **View** picker inside the Sort menu.
+- Added: full list parity inside `LibraryGridView`'s existing `ScrollView` (`LazyVStack` with hairline dividers, shared context-menu modifier, selection bar, drag-and-drop target, focus highlight, visual-only hover, and Accessibility XXXL stacking). Image rows with derived date titles display the first line of `recognizedText` when available; wide widths show aligned trailing dates.
+- Added: `BookmarkRowTests` (4 unit cases) and `BookmarkCollectionsUITests` (`testListModeShowsRowsAndKeepsContextMenu`, `testListModeSelectionBarWorks`). Verified on the MacBook (Xcode 27.2): focused unit and UI tests pass on iPhone 18 Pro (iOS 27.2) and macOS; both `BookmarkCollections` and `BookmarkShareExtension` schemes build; Light/Dark, iPhone XXXL, Mac window, and iPad full + narrow-resize captures verified; Geoff approved look and feel across iPhone, iPad, and Mac (2026-12-11).
+
+#### Changed (2026-12-11, Chapter 3: visual tuck)
+
+- Added: on-device Vision text recognition (`ImageTextRecognizer`, app-only) using `RecognizeTextRequest` (`.accurate`, language correction on). Passed the 13-screenshot 1,200 px spike gate (**GO**, 93–99% word recall; 91–100% under forced JPEG 0.8).
+- Added: optional synced `Bookmark.recognizedText: String? = nil` (`nil` = unscanned, `""` = scanned with no text) and off-main-actor `ImageTextScanner` that scans active images oldest-first in batches of 3 on launch, foreground, image save, CloudKit import, and Mac refocus without changing `modifiedAt` ([decision](DECISIONS.md#2026-12-11-store-ocr-text-on-bookmarkrecognizedtext)).
+- Added: library search (and App Intents search) matches `recognizedText`; Spotlight sets `CSSearchableItemAttributeSet.textContent` for scanned images.
+- Added: Get Info for images shows **Text in Image** (selectable text + Copy Text) and **Links in Image** (`NSDataDetector` HTTP/HTTPS links, bare domains upgraded to `https://`, deduplicated via `NormalizedURL`, each with **Save as Link** opening pre-filled Add Link). Hidden when no text was found.
+- Fixed: Chapter 3 code review findings (`7e32c59`): HTTPS upgrade and normalized deduplication in `webLinks(in:)`, safe 1-row fetch in `ImageTextScanner.storedImageData`, non-cancelling scan trigger + macOS refocus observer, and additional edge-case tests.
+- Verified on the MacBook (Xcode 27.2): 80/80 focused unit tests (`ImageTextRecognizerTests`, `ImageTextScannerTests`, `LibraryFilteringTests`, `SpotlightIndexerTests`, `ModelContainerTests`, `BookmarkRepositoryTests`) pass on macOS and iPhone 18 Pro (iOS 27.2); both `BookmarkCollections` and `BookmarkShareExtension` schemes build; simulator end-to-end check (import fixture, background OCR, search, Get Info, Save as Link) passes in Dark mode and XXXL Dynamic Type; Geoff confirmed OCR search and Get Info working on 2026-12-11. Real-device CloudKit sync and Production schema deploy remain release-pass checks.
+
+#### Changed (2026-12-11, Chapter 2: image capture)
+
+- Changed: captured images are stored as JPEG unless they have transparency (`ImageDownsampler.downsampleForStorage`). Transparent images stay PNG.
+- Added: the + menu gains **Add Photos…**, **Add Image Files…** (now on iPhone and iPad too, not only Mac), **Add from Clipboard** and **Add from Clipboard to Collection ▸**. A copied link opens Add Link; a copied image saves as an image.
+- Changed: the Mac File menu item is renamed **Add Image Files…** and gains the two clipboard items.
+- Added: drop images onto the library (Mac and iPad). The result summary reads "Items Dropped" when a drop holds an image. A dropped file's kind is decided by its own type; a non-image file stays on the link path ([decision](DECISIONS.md#2026-12-11-dropped-non-image-files-stay-on-the-link-path)).
+- Changed: untitled images are titled "Image — <date> at <time>". The second and later untitled images in one batch get " (2)", " (3)" and so on ([decision](DECISIONS.md#2026-12-11-unique-fallback-titles-for-untitled-images)).
+- Fixed: review findings for Chapter 2 images (`ef1f651`).
+- Added: `MacClipboardUITests` copies a Finder PNG and uses Add from Clipboard. It passes on the MacBook (macOS 27.2): the saved image is the file, not its Finder icon. Mac drags stay manual ([decision](DECISIONS.md#2026-12-11-mac-drag-checks-stay-manual)).
+- Fixed: a picture dragged from Finder on the Mac is titled with its file name. Finder sends the picture with no name, so the name now comes from the file URL on the drag pasteboard (`LibraryGridView.nameUntitledImages`).
+- Checked: Geoff's Mac drags (Finder PNG, Finder PDF, Safari site icon, `.webloc`, mixed drop at the limit) and Add Photos… on the Mac pass. A web-page image saves as a link ([decision](DECISIONS.md#2026-12-11-a-web-page-image-drag-saves-the-link)). The drop log's item types moved to debug level.
+- Not checked: the iOS paste prompt on a real device (the simulator showed no prompt under "Ask"; the shipped Quick Action behaves the same).
+
+#### Changed (2026-12-11)
+
+- Added: Mac **Tucked ▸ Settings… ⌘,** (`CommandGroup(replacing: .appSettings)` in `BookmarkCommands`). It calls `MenuBarRouter.request(.settings)` and then `openWindow(id: LibraryWindow.id)`, so it works after the window is closed. `BookmarkCommands` now takes the router.
+- Added: a Settings gear in the sidebar (`CollectionListView.onSettings`, identifier `sidebar.settings`). On the Mac it is a footer button: `safeAreaBar` on macOS 26 and later (rows fade under it), and `safeAreaInset` with a `.bar` background on earlier versions. On iPhone and iPad it is a `topBarLeading` toolbar item.
+- Changed: the + menu shows Settings only when the horizontal size class is `.compact` (iPhone). It no longer shows it on iPad or Mac.
+- Removed: Offshoots from Settings › We Also Make (`LowEffortApps.otherApps`), and the unused `offshoots.imageset` asset.
+
+#### Tests and Verification (2026-12-11)
+
+- Added: `QuickActionRoutingTests.testSettingsRequestRoutesWhenWindowClosed` (router side), and `MacCommandSharingUITests.testSettingsCommandReopensClosedWindow` (⌘W, then ⌘,, then Settings shows). The Settings paths in `testSettingsExposesImportExportAndICloudStatus`, `AccessibilityLayoutTests.testLargestTextDarkLinkEditorAndSettingsRemainReachable` and `PaywallFlowAuditTests` now use the sidebar gear. `AboutLinksTests` expects four apps.
+- Verified on the MacBook (Xcode 27.2):
+  - iPhone 18 Pro (iOS 27.2): routing, Settings, largest-text and paywall audit tests passed (14 passed, 1 expected skip).
+  - macOS 27.2: routing, Settings, paywall audit, the new ⌘, test and `testPrimaryLibraryDestinationsAreReachable` (15 passed, 1 expected skip).
+  - `AboutLinksTests` passed 4/4 on iPhone and on macOS.
+  - Both schemes build.
+- Known issue: on iPad Pro 11-inch (M5), iOS 27.2, `testSettingsExposesImportExportAndICloudStatus` fails at `settings.syncLastPush`. It fails the same way before this change (see TODO).
+
+#### Changed (2026-12-08)
+
+- Added: hover lift on `BookmarkCard` (Mac and iPad pointer). Under the pointer the card scales to 1.02 and the shadow deepens from radius 8 / y 3 to radius 14 / y 6 (`TuckedTheme.cardHoverShadow`), with a 0.2 s spring and no bounce, scoped to the shadow and scale only. Reduce Motion drops the scale. `LibraryGridView` passes `liftsOnHover: !isSelecting`. Hover never sets the command target. Spec: `docs/superpowers/specs/2026-12-08-card-hover-lift-design.md`.
+- Added: SF Symbol picker (`CollectionSymbolCatalog` + `CollectionEditor`) with live icon preview, search, category filters (`All`, `Suggested`, `Work`, `Media`, `Life`, `Travel`), and a `Use Default` reset action to clear back to `folder`. Stored as optional `BookmarkCollection.symbolName` (default `nil`, backward-compatible JSON backup support).
+- Changed: `CollectionListView` renders each collection's chosen SF Symbol in place of `folder` while keeping existing collections on `folder` and preserving the native sidebar; renamed the sidebar context menu action from `"Rename"` to `"Edit"` and the editor sheet title to `"Edit Collection"`.
+- Changed: `BookmarkInfoView` replaces the plain Collection dropdown with wrapping icon-and-name chips (`CollectionChipPicker`, including a `None` chip and tap-to-deselect) and replaces the Favorite `Toggle` with an animated gold star button (`FavoriteStarButton`, `.symbolEffect(.bounce)`, with `"Favorite"` + `"On"`/`"Off"` VoiceOver semantics).
+
+#### Tests and Verification (2026-12-08)
+
+- Verified: macOS `BookmarkCollectionsTests` (391 passed, 16 expected skips, 0 failures — including new unit tests for create/edit/clear icon, on-disk store reopen persistence for collection icon and Favorite on/off, JSON backup round-trip and legacy backup decoding, and symbol catalog filtering), targeted macOS UI tests (`testBookmarkCardExposesOrganizationAndFavoriteState`, `testSeededCardOpensInfoPanelFromContextMenu`, `testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar`, `testCollectionEditorCreatesEditsAndClearsIcon`: 4 passed, 0 failures), signed generic iOS build (`generic/platform=iOS`), and macOS Light/Dark visual captures of `Edit Collection`, `Info` with collection chips + Favorite star on, and `Info` with Favorite star off.
+
+#### Changed (2026-12-07)
+
+- Added: Tucked brand `AccentColor` (indigo-violet, light/dark) and `TuckedMark` image asset, backed by `TuckedTheme` surface tokens applied from `BookmarkCollectionsApp`.
+- Changed: redesigned `BookmarkCard` with `16pt` clipped continuous corners (rounding top preview corners), hairline border, elevated shadow, off-main-thread cached `FaviconThumbnail` beside domains, frosted top-left collection badge (hidden inside collection views), frosted top-right gold Favorite badge (hidden in selection mode), and deterministic domain-tinted gradient fallbacks with a centered favicon/monogram badge.
+- Changed: `SnippetExcerpt` now renders on a warm paper-tinted surface with an indigo quote glyph and serif excerpt typography.
+- Changed: `LibraryGridView` uses a grouped canvas background so cards lift cleanly in Light and Dark modes, with matching `16pt` focus highlight corners.
+- Changed: `PaywallView` uses the Tucked app icon with an ambient brand glow and an elevated feature card with tinted rounded-square icon tiles.
+
+#### Tests and Verification (2026-12-07)
+
+- Verified: macOS `BookmarkCollectionsTests` (387 passed, 16 expected skips, 0 failures), targeted macOS UI tests (`testBookmarkCardExposesOrganizationAndFavoriteState`, `testSelectionModeOffersBulkActions`: 2 passed, 0 failures), signed generic iOS build (`generic/platform=iOS`), and iOS Simulator visual check on iPhone 18 Pro (iOS 27.2) covering Light mode, Dark mode, snippet cards, collection/favorite badges, and Paywall.
+
 ### 1.2.0 — 2026-12-03 (iOS and macOS, build 19 — Ready for Sale on iOS and macOS; per Geoff, 2026-12-05, from ASC)
 
 Siri, Shortcuts & Spotlight. Merged into `main` at `31cc174` (plus `fe541fa` to silence an unused-result warning). No persisted model, entitlement, or StoreKit configuration change, so no CloudKit Production deploy is needed. Marketing version set to 1.2.0 and build set to 19 in the release pass.

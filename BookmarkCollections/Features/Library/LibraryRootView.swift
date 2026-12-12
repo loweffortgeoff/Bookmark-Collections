@@ -1,6 +1,10 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct LibraryRootView: View {
     @Environment(\.modelContext) private var modelContext
@@ -23,15 +27,25 @@ struct LibraryRootView: View {
     @State private var commandBookmark: Bookmark?
     @State private var focusedBookmarkID: PersistentIdentifier?
     @Environment(MenuBarRouter.self) private var menuBarRouter
-    #if os(macOS)
-    @State private var isAddingImages = false
-    #else
+    @Environment(SyncHealthMonitor.self) private var syncHealth
     @Environment(\.scenePhase) private var scenePhase
+    @State private var isAddingImages = false
+    @State private var isAddingPhotos = false
+    @State private var photoSelection: [PhotosPickerItem] = []
+    /// The collection a picker files into, fixed when the picker opens,
+    /// since the destination can change before it returns (spec §5.2).
+    @State private var imageImportTarget: BookmarkCollection?
+    @State private var imageScanRunToken = 0
+    #if os(iOS)
     @State private var pendingClipboardSave = false
     #endif
 
     var body: some View {
         let pendingRequest = oldestPendingRequest
+        let imageScanTrigger = ImageScanTrigger(
+            isActive: scenePhase == .active,
+            runToken: imageScanRunToken
+        )
         navigationView
             .sheet(item: $sheet, content: sheetContent)
             .alert("Delete Permanently?", isPresented: permanentDeletePresented, presenting: permanentlyDeleting) { bookmark in
@@ -84,6 +98,30 @@ struct LibraryRootView: View {
                     provider: LinkPresentationMetadataProvider()
                 ).enrichPendingBookmark(id: pendingRequest.id)
             }
+            .task(id: imageScanTrigger) {
+                guard imageScanTrigger.isActive else { return }
+                // One Spotlight reindex after the backfill, not one per image.
+                SpotlightSync.shared.pause()
+                defer { SpotlightSync.shared.resume() }
+                try? await ImageTextScanner(context: modelContext).scanAllPending()
+            }
+            .onChange(of: hasPendingImageScan) { wasPending, isPending in
+                if !wasPending && isPending {
+                    imageScanRunToken += 1
+                }
+            }
+            .onChange(of: syncHealth.lastPullDate) { _, _ in
+                if !hasPendingImageScan {
+                    imageScanRunToken += 1
+                }
+            }
+            #if os(macOS)
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                if !hasPendingImageScan {
+                    imageScanRunToken += 1
+                }
+            }
+            #endif
             .onAppear(perform: consumeMenuBarRequest)
             .onChange(of: menuBarRouter.generation) { consumeMenuBarRequest() }
             .onChange(of: sheet?.blocksAppActions == true, initial: true) { _, blocked in
@@ -95,7 +133,6 @@ struct LibraryRootView: View {
             .onChange(of: visibleCommandBookmark?.id) { _, bookmarkID in
                 if bookmarkID == nil { commandBookmark = nil }
             }
-            #if os(macOS)
             .fileImporter(
                 isPresented: $isAddingImages,
                 allowedContentTypes: [.image],
@@ -104,18 +141,35 @@ struct LibraryRootView: View {
                 switch result {
                 case let .success(urls):
                     perform {
-                        let summary = try ImageImportService(context: modelContext).importImages(at: urls)
-                        if summary.stoppedAtLimit {
-                            sheet = .paywall
-                        } else if !summary.failedLines.isEmpty {
-                            errorMessage = "Could not add \(summary.failedLines.count) of \(urls.count) images."
-                        }
+                        let summary = try ImageImportService(context: modelContext)
+                            .importImages(at: urls, into: imageImportTarget)
+                        handleImageImport(summary, total: urls.count)
                     }
                 case let .failure(error):
                     errorMessage = error.localizedDescription
                 }
             }
-            #endif
+            .photosPicker(
+                isPresented: $isAddingPhotos,
+                selection: $photoSelection,
+                maxSelectionCount: nil,
+                matching: .images
+            )
+            .onChange(of: photoSelection) { _, selection in
+                guard !selection.isEmpty else { return }
+                // Cleared so picking the same photos again still fires.
+                photoSelection = []
+                let target = imageImportTarget
+                Task {
+                    let summary = await ImageImportService(context: modelContext).importItems(
+                        count: selection.count,
+                        into: target
+                    ) { index in
+                        await PhotoItemLoader.item(from: selection[index], index: index)
+                    }
+                    handleImageImport(summary, total: selection.count)
+                }
+            }
     }
 
     private func consumeMenuBarRequest() {
@@ -181,7 +235,8 @@ struct LibraryRootView: View {
                 selection: $destination,
                 onCreate: { sheet = .newCollection },
                 onEdit: { sheet = .editCollection($0) },
-                onDelete: { deletingCollection = $0 }
+                onDelete: { deletingCollection = $0 },
+                onSettings: { sheet = .settings }
             )
             .navigationTitle("Bookmarks")
         } detail: {
@@ -225,7 +280,10 @@ struct LibraryRootView: View {
                     ascending: $ascending,
                     onAdd: { sheet = .addBookmark() },
                     onNewSnippet: { sheet = .snippetEditor(nil) },
+                    onAddPhotos: addPhotos,
                     onAddImages: addImages,
+                    onAddFromClipboard: { addFromClipboard(into: $0 ?? menuTargetCollection) },
+                    collections: collections,
                     onNewCollection: { sheet = .newCollection },
                     onSettings: { sheet = .settings },
                     showEmptyRecentlyDeleted: destination == .recentlyDeleted && hasRecentlyDeletedBookmarks,
@@ -257,12 +315,19 @@ struct LibraryRootView: View {
     @ViewBuilder
     private func sheetContent(for destination: SheetDestination) -> some View {
         switch destination {
-        case let .addBookmark(initialURL):
-            AddBookmarkView(initialURL: initialURL, onViewExisting: { focusBookmark(persistentID: $0) })
+        case let .addBookmark(initialURL, collectionID):
+            AddBookmarkView(
+                initialURL: initialURL,
+                initialCollectionID: collectionID,
+                onViewExisting: { focusBookmark(persistentID: $0) }
+            )
         case let .editBookmark(bookmark):
             BookmarkEditorView(bookmark: bookmark)
         case let .bookmarkInfo(bookmark):
-            BookmarkInfoView(bookmark: bookmark)
+            BookmarkInfoView(
+                bookmark: bookmark,
+                onSaveLink: { sheet = .addBookmark(initialURL: $0) }
+            )
         case let .imageViewer(bookmark):
             ImageViewerView(bookmark: bookmark)
         case .newCollection:
@@ -280,8 +345,10 @@ struct LibraryRootView: View {
         case let .dropSummary(summary):
             ImportSummaryView(
                 summary: summary,
-                title: "Links Dropped",
-                stoppedFooter: "The remaining links were not saved."
+                title: summary.imageCount > 0 ? "Items Dropped" : "Links Dropped",
+                stoppedFooter: summary.imageCount > 0
+                    ? "The remaining items were not saved."
+                    : "The remaining links were not saved."
             )
         }
     }
@@ -301,6 +368,15 @@ struct LibraryRootView: View {
     private var oldestPendingRequest: PendingMetadataRequest? {
         guard let bookmark = bookmarks.first(where: MetadataEnricher.isActivePendingLink) else { return nil }
         return PendingMetadataRequest(id: bookmark.persistentModelID, urlString: bookmark.urlString)
+    }
+
+    private var hasPendingImageScan: Bool {
+        bookmarks.contains(where: ImageTextScanner.isActiveUnscannedImage)
+    }
+
+    private struct ImageScanTrigger: Equatable {
+        let isActive: Bool
+        let runToken: Int
     }
 
     private var permanentDeletePresented: Binding<Bool> {
@@ -324,10 +400,47 @@ struct LibraryRootView: View {
         )
     }
 
+    /// New images and clipboard items go into the open collection, and into
+    /// no collection from any other destination (the F22 rule).
+    private var menuTargetCollection: BookmarkCollection? {
+        guard case let .collection(id) = destination else { return nil }
+        return collections.first { $0.id == id }
+    }
+
     private func addImages() {
-        #if os(macOS)
+        imageImportTarget = menuTargetCollection
         isAddingImages = true
-        #endif
+    }
+
+    private func addPhotos() {
+        imageImportTarget = menuTargetCollection
+        isAddingPhotos = true
+    }
+
+    private func addFromClipboard(into collection: BookmarkCollection?) {
+        switch ClipboardURLAssist.readForAddFromClipboard() {
+        case let .link(url):
+            sheet = .addBookmark(initialURL: url, collectionID: collection?.id)
+        case let .image(data):
+            let summary = ImageImportService(context: modelContext).importItems(
+                [ImageImportItem(data: data, title: nil, label: "Clipboard image")],
+                into: collection
+            )
+            handleImageImport(summary, total: 1)
+        case .none:
+            errorMessage = "The clipboard has no link or image."
+        }
+    }
+
+    /// At the limit the saved images stay and the paywall opens (F18).
+    /// A slow Photos import can finish after the user opened another
+    /// sheet; the paywall never replaces it, so a draft is not lost.
+    private func handleImageImport(_ summary: ImportSummary, total: Int) {
+        if summary.stoppedAtLimit {
+            if sheet == nil { sheet = .paywall }
+        } else if !summary.failedLines.isEmpty {
+            errorMessage = "Could not add \(summary.failedLines.count) of \(total) images."
+        }
     }
 
     private func perform(_ action: () throws -> Void) {
@@ -390,6 +503,8 @@ struct LibraryRootView: View {
         return BookmarkCommandActions(
             addLink: { if sheet == nil { sheet = .addBookmark() } },
             addImages: { if sheet == nil { addImages() } },
+            addPhotos: { if sheet == nil { addPhotos() } },
+            addFromClipboard: { if sheet == nil { addFromClipboard(into: menuTargetCollection) } },
             focusSearch: { isSearchPresented = true },
             newCollection: { if sheet == nil { sheet = .newCollection } },
             newSnippet: { if sheet == nil { sheet = .snippetEditor(nil) } },
@@ -462,52 +577,5 @@ struct LibraryRootView: View {
             return nil
         }
         return bookmark
-    }
-}
-
-private enum SheetDestination: Identifiable {
-    case addBookmark(initialURL: String = "")
-    case editBookmark(Bookmark)
-    case bookmarkInfo(Bookmark)
-    case imageViewer(Bookmark)
-    case newCollection
-    case editCollection(BookmarkCollection)
-    case settings
-    case shareBookmark(Bookmark)
-    case snippetEditor(Bookmark?)
-    case paywall
-    case dropSummary(ImportSummary)
-
-    /// The sheet has text the user typed and would lose if it closed.
-    var holdsDraft: Bool {
-        switch self {
-        case .addBookmark, .editBookmark, .snippetEditor, .newCollection, .editCollection: true
-        default: false
-        }
-    }
-
-    /// Menu bar and Quick Action requests are dropped while this sheet is up.
-    /// Settings stays replaceable, as before.
-    var blocksAppActions: Bool {
-        switch self {
-        case .paywall, .dropSummary: true
-        default: holdsDraft
-        }
-    }
-
-    var id: String {
-        switch self {
-        case .addBookmark: "add-bookmark"
-        case let .editBookmark(bookmark): "bookmark-\(bookmark.id)"
-        case let .bookmarkInfo(bookmark): "info-\(bookmark.id)"
-        case let .imageViewer(bookmark): "viewer-\(bookmark.id)"
-        case .newCollection: "new-collection"
-        case let .editCollection(collection): "collection-\(collection.id)"
-        case .settings: "settings"
-        case let .shareBookmark(bookmark): "share-\(bookmark.id)"
-        case let .snippetEditor(bookmark): "snippet-\(bookmark?.id.uuidString ?? "new")"
-        case .paywall: "paywall"
-        case .dropSummary: "drop-summary"
-        }
     }
 }

@@ -17,10 +17,12 @@ final class AboutLinksTests: XCTestCase {
         )
     }
 
-    func testWeAlsoMakeListsFiveLiveAppsAndExcludesTucked() {
+    func testWeAlsoMakeListsFourLiveAppsAndExcludesTucked() {
         let apps = LowEffortApps.otherApps
-        XCTAssertEqual(apps.count, 5)
-        XCTAssertEqual(apps.map(\.name), ["Task(ed)", "EveryPaw", "AisleWise", "Weather in Words", "Offshoots"])
+        XCTAssertEqual(apps.count, 4)
+        XCTAssertEqual(apps.map(\.name), ["Task(ed)", "EveryPaw", "AisleWise", "Weather in Words"])
+        // Offshoots was sunset.
+        XCTAssertFalse(apps.contains { $0.appStoreID == "6757363128" })
         XCTAssertFalse(apps.contains { $0.name.contains("Tucked") })
         XCTAssertFalse(apps.contains { $0.appStoreID == "6792490401" })
     }
@@ -45,8 +47,7 @@ final class AboutLinksTests: XCTestCase {
                 "https://apps.apple.com/us/app/task-ed/id6755186421",
                 "https://apps.apple.com/us/app/everypaw/id6754781167",
                 "https://apps.apple.com/us/app/aislewise/id6755057084",
-                "https://apps.apple.com/us/app/weather-in-words/id6806063498",
-                "https://apps.apple.com/us/app/offshoots/id6757363128"
+                "https://apps.apple.com/us/app/weather-in-words/id6806063498"
             ]
         )
     }

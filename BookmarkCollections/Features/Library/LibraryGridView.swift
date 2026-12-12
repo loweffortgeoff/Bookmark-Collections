@@ -7,6 +7,7 @@ private let dropLog = Logger(subsystem: "com.loweffortapps.BookmarkCollections",
 
 struct LibraryGridView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let bookmarks: [Bookmark]
@@ -26,6 +27,7 @@ struct LibraryGridView: View {
     /// The card to scroll to and highlight, by row identity.
     var focusedBookmarkID: PersistentIdentifier?
 
+    @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
     @State private var isSelecting = false
     @State private var selection: Set<UUID> = []
 
@@ -51,44 +53,71 @@ struct LibraryGridView: View {
                         let layout = GridLayout(width: proxy.size.width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
                         ScrollViewReader { scrollProxy in
                         ScrollView {
-                            LazyVGrid(columns: layout.columns, spacing: 18) {
-                                ForEach(visible, id: \.persistentModelID) { bookmark in
-                                    ZStack(alignment: .topTrailing) {
-                                        BookmarkCard(
-                                            bookmark: bookmark,
-                                            onOpen: cardOpenAction(for: bookmark),
-                                            onCommandSelection: { onCommandSelection(bookmark) }
-                                        )
-                                        .frame(width: layout.cellWidth)
-                                        .overlay {
-                                            if focusedBookmarkID == bookmark.persistentModelID {
-                                                RoundedRectangle(cornerRadius: 14)
-                                                    .stroke(Color.accentColor, lineWidth: 3)
-                                                    .padding(-4)
+                            switch viewMode {
+                            case .grid:
+                                LazyVGrid(columns: layout.columns, spacing: GridLayout.rowSpacing) {
+                                    ForEach(visible, id: \.persistentModelID) { bookmark in
+                                        ZStack(alignment: .topTrailing) {
+                                            BookmarkCard(
+                                                bookmark: bookmark,
+                                                showsCollectionBadge: !isViewingCollection,
+                                                showsFavoriteBadge: !isSelecting,
+                                                liftsOnHover: !isSelecting,
+                                                onOpen: cardOpenAction(for: bookmark),
+                                                onCommandSelection: { onCommandSelection(bookmark) }
+                                            )
+                                            .frame(width: layout.cellWidth)
+                                            .overlay {
+                                                if focusedBookmarkID == bookmark.persistentModelID {
+                                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                        .stroke(Color.accentColor, lineWidth: 3)
+                                                        .padding(-4)
+                                                        .accessibilityHidden(true)
+                                                }
+                                            }
+                                            if isSelecting {
+                                                Image(systemName: selection.contains(bookmark.id) ? "checkmark.circle.fill" : "circle")
+                                                    .font(.title2)
+                                                    .foregroundStyle(selection.contains(bookmark.id) ? Color.accentColor : Color.secondary)
+                                                    .padding(10)
                                                     .accessibilityHidden(true)
                                             }
                                         }
-                                        if isSelecting {
-                                            Image(systemName: selection.contains(bookmark.id) ? "checkmark.circle.fill" : "circle")
-                                                .font(.title2)
-                                                .foregroundStyle(selection.contains(bookmark.id) ? Color.accentColor : Color.secondary)
-                                                .padding(10)
-                                                .accessibilityHidden(true)
-                                        }
-                                    }
-                                    .contextMenu {
-                                        BookmarkActions(
-                                            bookmark: bookmark,
-                                            isRecentlyDeleted: destination == .recentlyDeleted,
-                                            onEdit: { onEdit(bookmark) },
-                                            onInfo: { onInfo(bookmark) },
-                                            onPermanentDelete: { onPermanentDelete(bookmark) },
-                                            onError: onError
-                                        )
+                                        .modifier(itemContextMenu(for: bookmark))
                                     }
                                 }
+                                .padding(GridLayout.padding)
+                            case .list:
+                                LazyVStack(spacing: 0) {
+                                    ForEach(visible, id: \.persistentModelID) { bookmark in
+                                        BookmarkRow(
+                                            bookmark: bookmark,
+                                            showsCollection: !isViewingCollection,
+                                            isSelecting: isSelecting,
+                                            isSelected: selection.contains(bookmark.id),
+                                            isFocused: focusedBookmarkID == bookmark.persistentModelID,
+                                            onOpen: cardOpenAction(for: bookmark),
+                                            onCommandSelection: { onCommandSelection(bookmark) }
+                                        )
+                                        .modifier(itemContextMenu(for: bookmark))
+
+                                        if bookmark.persistentModelID != visible.last?.persistentModelID {
+                                            Divider()
+                                                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? 14 : 82)
+                                        }
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .background(
+                                    TuckedTheme.cardBackground(colorScheme),
+                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.75)
+                                }
+                                .padding(GridLayout.padding)
                             }
-                            .padding(GridLayout.padding)
                         }
                         // ForEach is keyed by persistentModelID, so it doubles as the scroll ID.
                         .onChange(of: focusedBookmarkID, initial: true) { _, id in
@@ -100,26 +129,41 @@ struct LibraryGridView: View {
                 }
             }
         }
+        .background(TuckedTheme.canvasBackground)
         // On the outer stack so an empty library or collection accepts drops too.
-        // Reads `public.url` from each item. On macOS, SwiftUI delivers
-        // Safari's address-bar drag (a URL plus a `.webloc` file promise) as
-        // an item with no types, so that drop falls back to the drag pasteboard.
-        .onDrop(of: [.url], isTargeted: nil) { providers in
+        // Links and images (spec §5.3). On macOS, SwiftUI delivers Safari's
+        // address-bar drag (a URL plus a `.webloc` file promise) as an item
+        // with no types, so that drop falls back to the drag pasteboard.
+        .onDrop(of: [.url, .image, .fileURL], isTargeted: nil) { providers in
             guard destination != .recentlyDeleted else { return false }
-            let urlProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }
-            let pasteboardURLs = urlProviders.isEmpty ? Self.dragPasteboardURLs() : []
-            guard !urlProviders.isEmpty || !pasteboardURLs.isEmpty else { return false }
+            for provider in providers {
+                dropLog.debug("Drop item types: \(provider.registeredTypeIdentifiers, privacy: .public)")
+            }
+            // `public.file-url` conforms to `public.url`, so files count here.
+            var usable = providers.filter {
+                $0.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+                    || $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+            }
+            var pasteboardURLs: [URL] = []
+            if !usable.contains(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }) {
+                // No item carries a URL. If the drag still holds a web link
+                // (Safari's address bar), it is a link drop: an image-only item
+                // there is the site's icon, not a picture to save (rule 2).
+                pasteboardURLs = Self.dragPasteboardURLs().filter { !$0.isFileURL || $0.pathExtension == "webloc" }
+                if !pasteboardURLs.isEmpty { usable = [] }
+            }
+            guard !usable.isEmpty || !pasteboardURLs.isEmpty else { return false }
             if !pasteboardURLs.isEmpty {
                 dropLog.notice("Drop read \(pasteboardURLs.count, privacy: .public) URL(s) from the drag pasteboard")
             }
             let collection = dropTargetCollection
+            // Read now: the drag pasteboard is only valid during the drop.
+            let dragFileURLs = Self.dragPasteboardURLs().filter(\.isFileURL)
             Task { @MainActor in
-                var urls = pasteboardURLs
-                for provider in urlProviders {
-                    if let url = await Self.loadDroppedURL(from: provider) { urls.append(url) }
-                }
-                let summary = LibraryImportService(context: modelContext)
-                    .importDroppedURLs(urls, collection: collection)
+                var drop = await Self.loadDrop(usable)
+                Self.nameUntitledImages(&drop, fileURLs: dragFileURLs)
+                drop.urls.insert(contentsOf: pasteboardURLs, at: 0)
+                let summary = Self.importDrop(drop, into: collection, context: modelContext)
                 if summary.stoppedAtLimit || !summary.failedLines.isEmpty {
                     onDropSummary(summary)
                 }
@@ -152,13 +196,126 @@ struct LibraryGridView: View {
         }
     }
 
-    /// The URL an item provider carries as `public.url` data, or nil.
-    private static func loadDroppedURL(from provider: NSItemProvider) async -> URL? {
-        await withCheckedContinuation { continuation in
-            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.url.identifier) { data, _ in
-                continuation.resume(returning: data.flatMap { URL(dataRepresentation: $0, relativeTo: nil) })
+    struct DropContents {
+        var urls: [URL] = []
+        var images: [ImageImportItem] = []
+    }
+
+    /// Sorts a drop's items, each in this order (spec §5.3):
+    /// 1. A file is an image when its type is an image. Any other file stays
+    ///    on the link path, which reads a Safari `.webloc` and skips the rest
+    ///    without a message. Checked first: a file URL is also a URL, and
+    ///    not every file drag registers `public.file-url`.
+    /// 2. An item with a web URL is a link, even when it also carries an image.
+    /// 3. An item with image data only is an image.
+    static func loadDrop(_ providers: [NSItemProvider]) async -> DropContents {
+        var drop = DropContents()
+        for provider in providers {
+            if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                guard let url = await loadURL(from: provider) else { continue }
+                guard url.isFileURL else {
+                    drop.urls.append(url)
+                    continue
+                }
+                // The file's own type decides. A registered image flavor can
+                // be a PDF's preview or icon, so it only supplies the bytes.
+                guard UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true else {
+                    drop.urls.append(url)
+                    continue
+                }
+                // The file first. The provider's flavor of the file's own type
+                // is the fallback, for a file the app cannot read directly.
+                var data = readFile(url)
+                if data == nil,
+                   let fileType = UTType(filenameExtension: url.pathExtension),
+                   provider.hasItemConformingToTypeIdentifier(fileType.identifier) {
+                    data = await loadData(from: provider, type: fileType.identifier)
+                }
+                drop.images.append(ImageImportItem(
+                    data: data,
+                    title: url.deletingPathExtension().lastPathComponent,
+                    label: url.lastPathComponent
+                ))
+            } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+                drop.images.append(ImageImportItem(
+                    data: await loadData(from: provider, type: UTType.image.identifier),
+                    title: provider.suggestedName,
+                    label: provider.suggestedName ?? "Dropped image"
+                ))
             }
         }
+        return drop
+    }
+
+    /// Names untitled images from the drag's image file URLs, in order. A
+    /// Finder file drag arrives as one image item with no name, while the
+    /// file URLs ride on the drag pasteboard (macOS 27.2, 2026-12-11). Files
+    /// already used as a title are skipped. When the counts differ, a name
+    /// cannot be matched to its picture, so the fallback title stays.
+    static func nameUntitledImages(_ drop: inout DropContents, fileURLs: [URL]) {
+        let titles = Set(drop.images.compactMap(\.title))
+        let files = fileURLs.filter {
+            $0.isFileURL
+                && UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) == true
+                && !titles.contains($0.deletingPathExtension().lastPathComponent)
+        }
+        let untitled = drop.images.indices.filter { drop.images[$0].title == nil }
+        guard !untitled.isEmpty, untitled.count == files.count else { return }
+        for (index, file) in zip(untitled, files) {
+            drop.images[index] = ImageImportItem(
+                data: drop.images[index].data,
+                title: file.deletingPathExtension().lastPathComponent,
+                label: file.lastPathComponent
+            )
+        }
+    }
+
+    /// Links first, then images. At the free limit the rest are not tried and
+    /// what was saved stays (F22).
+    static func importDrop(
+        _ drop: DropContents,
+        into collection: BookmarkCollection?,
+        context: ModelContext
+    ) -> ImportSummary {
+        var summary = LibraryImportService(context: context)
+            .importDroppedURLs(drop.urls, collection: collection)
+        summary.imageCount = drop.images.count
+        guard !summary.stoppedAtLimit, !drop.images.isEmpty else { return summary }
+        let images = ImageImportService(context: context).importItems(drop.images, into: collection)
+        summary.newCount += images.newCount
+        summary.failedLines += images.failedLines
+        summary.stoppedAtLimit = images.stoppedAtLimit
+        return summary
+    }
+
+    /// The item's URL. Read as an object first: on iOS an `NSURL` item's
+    /// data is an archived plist, not the URL's bytes. The bytes stay the
+    /// fallback, as the link drop has always read them.
+    private static func loadURL(from provider: NSItemProvider) async -> URL? {
+        if provider.canLoadObject(ofClass: URL.self) {
+            let url: URL? = await withCheckedContinuation { continuation in
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    continuation.resume(returning: url)
+                }
+            }
+            if let url { return url }
+        }
+        let type = provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) ? UTType.fileURL : .url
+        return await loadData(from: provider, type: type.identifier).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
+    }
+
+    private static func loadData(from provider: NSItemProvider, type: String) async -> Data? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+    }
+
+    private static func readFile(_ url: URL) -> Data? {
+        let needsScope = url.startAccessingSecurityScopedResource()
+        defer { if needsScope { url.stopAccessingSecurityScopedResource() } }
+        return try? Data(contentsOf: url)
     }
 
     /// The URLs on the system drag pasteboard (macOS only; empty on iOS).
@@ -175,6 +332,11 @@ struct LibraryGridView: View {
     private var dropTargetCollection: BookmarkCollection? {
         guard case let .collection(id) = destination else { return nil }
         return collections.first(where: { $0.id == id })
+    }
+
+    private var isViewingCollection: Bool {
+        if case .collection = destination { return true }
+        return false
     }
 
     private var selectedBookmarks: [Bookmark] {
@@ -195,6 +357,7 @@ struct LibraryGridView: View {
             Button("Favorite", systemImage: "star") {
                 updateSelection { $0.isFavorite = true }
             }
+            .accessibilityIdentifier("selection.favorite")
             Button("Unfavorite", systemImage: "star.slash") {
                 updateSelection { $0.isFavorite = false }
             }
@@ -235,6 +398,17 @@ struct LibraryGridView: View {
         if !selection.insert(bookmark.id).inserted {
             selection.remove(bookmark.id)
         }
+    }
+
+    private func itemContextMenu(for bookmark: Bookmark) -> BookmarkItemContextMenu {
+        BookmarkItemContextMenu(
+            bookmark: bookmark,
+            isRecentlyDeleted: destination == .recentlyDeleted,
+            onEdit: { onEdit(bookmark) },
+            onInfo: { onInfo(bookmark) },
+            onPermanentDelete: { onPermanentDelete(bookmark) },
+            onError: onError
+        )
     }
 
     private func cardOpenAction(for bookmark: Bookmark) -> (() -> Void)? {
@@ -321,6 +495,29 @@ struct LibraryGridView: View {
     }
 }
 
+/// Shared context menu attached to both `BookmarkCard` and `BookmarkRow`.
+private struct BookmarkItemContextMenu: ViewModifier {
+    let bookmark: Bookmark
+    let isRecentlyDeleted: Bool
+    let onEdit: () -> Void
+    let onInfo: () -> Void
+    let onPermanentDelete: () -> Void
+    let onError: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content.contextMenu {
+            BookmarkActions(
+                bookmark: bookmark,
+                isRecentlyDeleted: isRecentlyDeleted,
+                onEdit: onEdit,
+                onInfo: onInfo,
+                onPermanentDelete: onPermanentDelete,
+                onError: onError
+            )
+        }
+    }
+}
+
 /// Column count and cell width derived from the grid's available width.
 ///
 /// iPadOS windowed resize doesn't reliably re-propose width to
@@ -329,13 +526,18 @@ struct LibraryGridView: View {
 /// width an input every cell re-renders with, so cells resize in place
 /// instead of the grid being torn down and rebuilt as the width changes.
 private struct GridLayout {
+    #if os(macOS)
+    static let padding: CGFloat = 24
+    static let minimumCellWidth: CGFloat = 240
+    static let maximumCellWidth: CGFloat = 300
+    static let spacing: CGFloat = 20
+    static let rowSpacing: CGFloat = 20
+    #else
     static let padding: CGFloat = 16
     static let minimumCellWidth: CGFloat = 160
     static let maximumCellWidth: CGFloat = 210
-    #if os(macOS)
-    static let spacing: CGFloat = 18
-    #else
     static let spacing: CGFloat = 14
+    static let rowSpacing: CGFloat = 18
     #endif
 
     let columns: [GridItem]

@@ -12,10 +12,45 @@ struct CollectionListView: View {
     let onCreate: () -> Void
     let onEdit: (BookmarkCollection) -> Void
     let onDelete: (BookmarkCollection) -> Void
+    let onSettings: () -> Void
 
     var body: some View {
+        sidebarList
+            #if os(macOS)
+            // A footer button, not a List row, so the native sidebar holds
+            // (DECISIONS 2026-12-07).
+            .modifier(SidebarFooter { settingsFooter })
+            #else
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Settings", systemImage: "gear", action: onSettings)
+                        .accessibilityIdentifier("sidebar.settings")
+                }
+            }
+            #endif
+    }
+
+    #if os(macOS)
+    private var settingsFooter: some View {
+        HStack {
+            Button(action: onSettings) {
+                Image(systemName: "gear")
+                    .font(.title3)
+            }
+            .buttonStyle(.borderless)
+            .help("Settings")
+            .accessibilityLabel("Settings")
+            .accessibilityIdentifier("sidebar.settings")
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+    #endif
+
+    private var sidebarList: some View {
         let counts = LibraryDestination.counts(in: bookmarks)
-        List(selection: $selection) {
+        return List(selection: $selection) {
             Section {
                 destinationRow(.allItems, title: "All Items", identifier: "destination.allItems", count: counts[.allItems, default: 0])
                 destinationRow(.images, title: "Images", identifier: "destination.images", count: counts[.images, default: 0])
@@ -37,13 +72,14 @@ struct CollectionListView: View {
                         destinationRow(
                             destination,
                             title: collection.name,
+                            symbolName: collection.resolvedSymbolName,
                             identifier: index == 0
                                 ? "destination.collections"
                                 : "destination.collection.\(collection.id)",
                             count: counts[destination, default: 0]
                         )
                         .contextMenu {
-                            Button("Rename") { onEdit(collection) }
+                            Button("Edit") { onEdit(collection) }
                             Button("Delete", role: .destructive) { onDelete(collection) }
                         }
                     }
@@ -90,13 +126,15 @@ struct CollectionListView: View {
     private func destinationRow(
         _ destination: LibraryDestination,
         title: String,
+        symbolName: String? = nil,
         identifier: String,
         count: Int?
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let iconName = symbolName ?? destination.systemImage
+        return VStack(alignment: .leading, spacing: 4) {
             if dynamicTypeSize.isAccessibilitySize {
                 HStack {
-                    Image(systemName: destination.systemImage)
+                    Image(systemName: iconName)
                         .foregroundStyle(selection == destination ? Color.primary : Color.accentColor)
                     Spacer()
                     if let count {
@@ -111,9 +149,9 @@ struct CollectionListView: View {
                     Text(title)
                 } icon: {
                     if selection == destination {
-                        Image(systemName: destination.systemImage)
+                        Image(systemName: iconName)
                     } else {
-                        Image(systemName: destination.systemImage)
+                        Image(systemName: iconName)
                             .foregroundStyle(Color.accentColor)
                     }
                 }
@@ -128,6 +166,25 @@ struct CollectionListView: View {
         .accessibilityIdentifier(identifier)
     }
 }
+
+#if os(macOS)
+/// Pins the footer below the sidebar list. On macOS 26 and later a safe-area
+/// bar gets the system scroll-edge effect, so rows that scroll under it fade
+/// out. Earlier systems use a plain inset with a bar background.
+private struct SidebarFooter<Footer: View>: ViewModifier {
+    @ViewBuilder let footer: () -> Footer
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26, *) {
+            content.safeAreaBar(edge: .bottom, content: footer)
+        } else {
+            content.safeAreaInset(edge: .bottom) {
+                footer().background(.bar)
+            }
+        }
+    }
+}
+#endif
 
 private struct OptionalCountBadge: ViewModifier {
     let count: Int?

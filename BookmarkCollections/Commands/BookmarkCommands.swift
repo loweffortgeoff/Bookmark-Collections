@@ -4,6 +4,8 @@ import SwiftUI
 struct BookmarkCommandActions {
     let addLink: () -> Void
     let addImages: () -> Void
+    let addPhotos: () -> Void
+    let addFromClipboard: () -> Void
     let focusSearch: () -> Void
     let newCollection: () -> Void
     let newSnippet: () -> Void
@@ -30,9 +32,26 @@ extension FocusedValues {
 }
 
 struct BookmarkCommands: Commands {
+    /// Settings… goes through the router, not a focused action, so it still
+    /// works when the library window is closed (spec §4.1).
+    let router: MenuBarRouter
     @FocusedValue(\.bookmarkCommandActions) private var actions
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
+    #endif
 
     var body: some Commands {
+        #if os(macOS)
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") {
+                router.request(.settings)
+                openWindow(id: LibraryWindow.id)
+            }
+            .keyboardShortcut(",", modifiers: .command)
+        }
+        #endif
+
         CommandGroup(replacing: .newItem) {
             Button("Add Link") { actions?.addLink() }
                 .keyboardShortcut("n", modifiers: .command)
@@ -40,10 +59,12 @@ struct BookmarkCommands: Commands {
             Button("New Snippet") { actions?.newSnippet() }
                 .keyboardShortcut("t", modifiers: .command)
                 .disabled(actions == nil)
-            #if os(macOS)
-            Button("Add Images…") { actions?.addImages() }
+            Button("Add Photos…") { actions?.addPhotos() }
                 .disabled(actions == nil)
-            #endif
+            Button("Add Image Files…") { actions?.addImages() }
+                .disabled(actions == nil)
+            Button("Add from Clipboard") { actions?.addFromClipboard() }
+                .disabled(actions == nil)
             Button("New Collection") { actions?.newCollection() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(actions == nil)
@@ -54,6 +75,15 @@ struct BookmarkCommands: Commands {
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(actions == nil)
         }
+
+        #if os(macOS)
+        CommandGroup(after: .toolbar) {
+            Button("as Grid") { viewMode = .grid }
+                .keyboardShortcut("1", modifiers: .command)
+            Button("as List") { viewMode = .list }
+                .keyboardShortcut("2", modifiers: .command)
+        }
+        #endif
 
         CommandMenu("Bookmark") {
             Button("Open") { actions?.openSelected() }

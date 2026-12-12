@@ -4,6 +4,113 @@ For current work and approval dependencies see [TODO](TODO.md); the [verificatio
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-11 (v1.3.0 branch review: paywall waits for open sheets; large-library work to Backlog)
+
+- **Decision:** Three calls from the whole-branch review. (1) When an image import reaches the free limit while another sheet is open, the paywall does not open; the saved images stay and the user sees no paywall that time (Geoff's call). (2) The Spotlight sync pauses during the OCR backfill and reindexes once at the end; an item saved during the backfill reaches Spotlight only when the backfill ends. (3) Picking files from Files reads one file at a time (Geoff's call); the other large-library paths (JSON import on the main thread, export in memory, drop loading, main-thread downsampling) go to Backlog (Geoff's call).
+- **Why:** A slow Photos import could replace an Add Link sheet and lose the draft. One reindex per scanned image re-read every image many times on upgrade. The Files change is small and a v1.3 regression; the rest touches four paths and cannot be verified this session.
+- **Alternative considered:** Queue the paywall until the open sheet closes. Not adopted: more state for a rare case; the next save at the limit shows it.
+
+## 2026-12-11 (iPad resize movement is iPadOS behavior; scroll reset goes to Backlog)
+
+- **Decision:** The v1.3.0 proctored iPad pass ends in outcome A2 (supplemental spec §3.3). The resize stretch is iPadOS behavior. Tucked layout code stays unchanged, and the 2026-11-04 Watch item is closed. The grid's scroll reset when the sidebar collapses goes to Backlog, not into v1.3.0 (Geoff's call). The pass ran on an iPad mini, not the iPad Pro of the original Watch item; Geoff closed the item on that evidence (2026-12-11).
+- **Why:** In the same recording, Settings and Files stretch the same way as Tucked when a Stage Manager window grows, and Files is the worst (iPad mini, iPadOS 27.2.1). The scroll reset is real but small, probably older than v1.3.0, and a fix touches the shared library view late in the release.
+- **Alternative considered:** Fix the scroll reset now as an A3 task before the final suites. Not adopted.
+
+## 2026-12-11 (JSON backup v2 keeps Recently Deleted images and scanned text)
+
+- **Decision:** Backup version 2 includes images that are in Recently Deleted. On import, a backup record with no `recognizedText` never erases scanned text the library already has.
+- **Why:** Recently Deleted items are still part of the library until they are purged, and links already back up that way. A backup made before a scan would otherwise wipe the OCR text, and the scan would have to run again.
+- **Alternative considered:** Skip deleted images, or let the backup value always win. Rejected for the reasons above. Older builds refuse a version 2 file by design (spec §8).
+
+## 2026-12-11 (Store OCR text on `Bookmark.recognizedText`)
+
+- **Decision:** Persist on-device Vision OCR output as an optional `recognizedText: String? = nil` property on `Bookmark` (`nil` = not yet scanned; `""` = scanned with no text or unreadable bytes, keeping backfill finite). Scanning runs only in the main app (`ImageTextScanner`, off the main actor, never in the Share Extension) and never advances `modifiedAt`.
+- **Why:** Syncing `recognizedText` via SwiftData/CloudKit lets screenshots scanned on one device become immediately searchable in Tucked and Spotlight on iPhone, iPad, and Mac without re-running Vision everywhere, while staying additive and backward-compatible with older builds. The 13-screenshot 1,200 px spike confirmed 93–99% word recall (91–100% under forced JPEG 0.8), so the existing stored image size needs no change.
+- **Cost / Release gate:** Joins `BookmarkCollection.symbolName` in the single additive CloudKit Production schema deploy required before shipping v1.3.0 (safe for older builds, which ignore the new field).
+- **Alternative considered:** Raise stored image size above 1,200 px or run OCR on full-size originals only on in-app imports. Rejected after the spike gate passed at 1,200 px.
+
+## 2026-12-11 (A web-page image drag saves the link)
+
+- **Decision:** Dragging an image out of a Safari web page saves a link, not the picture. The drag carries a URL, and a URL wins over image data in one drop (spec §5.3). Geoff's call.
+- **Why:** Users mean different things by this drag. Some want the picture, some the page. Neither choice satisfies everyone, so the existing rule stays.
+- **Alternative considered:** Save the picture when a drag carries image data. Not adopted.
+
+## 2026-12-11 (Mac drag checks stay manual)
+
+- **Decision:** The Mac Finder and Safari drag checks stay manual. Only "copy a Finder PNG, then Add from Clipboard" is automated (`MacClipboardUITests`). Geoff's call (option 2).
+- **Why:** XCUITest's press-and-drag never moved the pointer out of Finder (11 runs on the MacBook, macOS 27.2). Raw `CGEvent` mouse events need the test runner to hold the Accessibility permission. Geoff has since granted it on the MacBook, but the drag tests were not rerun or kept.
+- **Alternative considered:** Keep raw-event drag tests. Possible later on a Mac that grants the runner Accessibility. Two traps: Finder's column view scrolls after a click, so use list view (⌘2), and the file name also matches the path bar and preview pane, so take the topmost match.
+
+## 2026-12-11 (Unique fallback titles for untitled images)
+
+- **Decision:** An image with no title gets "Image — <date> at <time>". When one batch holds several untitled images, the second and later ones get " (2)", " (3)" and so on. Geoff's call.
+- **Why:** A date alone gave three Photos cards the same title, so they looked like duplicates. Time makes most titles differ, and numbering covers images saved in the same minute.
+- **Alternative considered:** Naming images with AI. Not now. A later "Rename with AI" idea is filed in the Backlog on `main`.
+
+## 2026-12-11 (Dropped non-image files stay on the link path)
+
+- **Decision:** When a dropped file is not an image, the drop code does not discard it. It stays on the link path. A Safari `.webloc` file still saves as a link. Other files are skipped without a message.
+- **Why:** Throwing every non-image file away would break dragging a `.webloc` from Safari, which works today. A message for each skipped file would be noise.
+- **Alternative considered:** Skip every non-image file, as plan Task 2.4 said. This is a small deviation from the plan's wording.
+
+## 2026-12-11 (Mac sidebar Settings gear uses a safe-area bar)
+
+- **Decision:** The Mac sidebar's Settings gear sits in `safeAreaBar(edge: .bottom)` on macOS 26 and later. Earlier versions use `safeAreaInset(edge: .bottom)` with a `.bar` background. The gear is still a footer button, not a `List` row, so the native sidebar decision (2026-12-07) holds.
+- **Why:** With the plan's plain `safeAreaInset`, the list scrolls under a see-through footer. In a short window the gear was drawn over the "Recently Deleted" row (seen on the MacBook, macOS 27.2). A safe-area bar adds the system's scroll-edge effect, so rows fade out under the gear.
+- **Alternative considered:** `safeAreaInset` with a material background on every version. Rejected because on macOS 26 and later it would not match the sidebar's glass look. The macOS 15–25 path has been built but not run.
+
+## 2026-12-11 (v1.3.0 scope)
+
+- **Decision:** v1.3.0 is Geoff's push to make Tucked a viable App Store product, built around one theme: save what you saw. It holds:
+  - the finished Phase 1 polish, collection icons and hover lift;
+  - Settings discoverability (sidebar gear, Mac ⌘,);
+  - Offshoots retired from We Also Make;
+  - Photos, Files, clipboard and drop image capture, with photos stored as JPEG;
+  - on-device text recognition in images, with a new synced `Bookmark.recognizedText`;
+  - a Grid/List view (pulled forward from v1.4);
+  - JSON backup v2 with images;
+  - the supplemental spec's proctored iPad pass.
+
+  The work runs as six chapters, one session each ([spec](docs/superpowers/specs/2026-12-11-v1.3.0-spec.md)).
+- **Why:** Geoff accepts high ambition for this cycle and prefers several sessions to one large one. Each piece answers a gap the Stash reference shows (Photos import, clipboard, list view, a visible Settings gear). Each also strengthens the screenshot bet.
+- **Smaller calls (Geoff, 2026-12-11):**
+  - F1 stays deferred: no field reports, and it changes sync reconciliation.
+  - Clipboard capture covers links and images only. Clipboard snippets stay canceled.
+  - Animated GIFs save as still images.
+- **Recommended, pending Geoff's review of the spec:**
+  - The supplemental iPad pass (Track A) is in.
+  - F15 and the remote-launch item stay out.
+  - Documents and videos are not added: an older app shows an unknown `Kind` as a blank link.
+  - Settings leaves the + menu on iPad and Mac but stays there on iPhone, which opens on All Items.
+  - An image dragged out of a web page saves as a link when the drag carries a web URL.
+- **Engineering calls:**
+  - `recognizedText` is `String?`. `nil` means not scanned, and `""` means scanned with no text, so the backfill ends.
+  - Text recognition runs in the app, never in the Share extension, and it does not change Date Modified.
+  - `recognizedText` joins `symbolName` in the single Production schema deploy.
+  - A Tucked older than v1.3 refuses a version 2 backup with its existing "unsupported version" error. A clear refusal is better than silently dropping the images.
+- **Alternative considered:** Keep v1.3.0 to visual tuck plus Phase 1 (the 2026-12-07 split), and leave Grid/List in v1.4. Rejected: the list view is cheap, needs no schema change, and helps the release stand out.
+
+## 2026-12-08 (Hover lift is visual only)
+
+- **Decision:** Bookmark cards lift on hover (scale, deeper shadow, short spring) on Mac and iPad. The lift changes appearance only. It never calls `onCommandSelection` or moves focus, so menu commands and ⌘⌫ still act on the last card clicked.
+- **Why:** Geoff found the app "lifeless, like a digital cork board" and named Fantastical as the feel to aim for: everything answers the pointer, quickly and softly. A visual-only lift adds that without bringing back the 2026-10-24 hover-targeting bug.
+- **Alternative considered:** (B) quick actions that fade in on hover, and (C) a floating sidebar panel that previews a collection's items (non-activating `NSPanel`; see the "macOS Hover Preview Support and Limits" research thread). Deferred: Geoff tries the lift first. B needs a decision about which actions appear. C is the most work and adds information more than feel.
+- **Known risk:** The lift is now the only per-card highlight in the grid, so a user may read it as the selection. Geoff approved the feel on Mac (2026-12-08). No one has yet confirmed that ⌘⌫ with the pointer resting on another card feels safe. If it does not, a visible Finder-style selection (deferred on 2026-10-24) is the fix.
+
+## 2026-12-08 (Store collection SF Symbol on `BookmarkCollection`)
+
+- **Decision:** Persist custom collection icons as an optional `symbolName: String? = nil` property on `BookmarkCollection` (normalizing empty strings and `"folder"` to `nil`, with `resolvedSymbolName` falling back to `"folder"`) and include optional `symbolName` in `BackupDocument.CollectionRecord`. Icons use Tucked's compiled brand accent with no per-collection color picker.
+- **Why:** Storing `symbolName` on the SwiftData model lets collection icons sync across iPhone, iPad, and Mac via CloudKit and round-trip cleanly in JSON backups while keeping existing collections on the default `"folder"` icon and keeping legacy v1 JSON backups backward-compatible.
+- **Cost / Release gate:** This is an additive CloudKit schema change, so v1.3.0 requires deploying the updated schema to CloudKit Production before shipping (safe for older builds, which ignore the new field).
+- **Alternative considered:** Store a `collectionID -> symbolName` map in App Group `UserDefaults` (no schema change, but icons would not sync across devices or survive a backup restore) or `NSUbiquitousKeyValueStore` (requires adding a KVS entitlement). Rejected by Geoff in favor of the single optional SwiftData field.
+
+## 2026-12-07 (Compiled brand accent with native sidebar selection)
+
+- **Decision:** Restore a single compiled `AccentColor` (indigo-violet, light/dark, pulled from the app icon) via `.tint(TuckedTheme.accent)` at the app root while keeping native `List(selection:)` in `CollectionListView` with no runtime theme picker or custom sidebar row backgrounds.
+- **Why:** Phase 1 visual polish introduces a cohesive brand identity across toolbar controls, sidebar icons, cards, snippets, and the paywall without giving up native macOS/iOS sidebar keyboard navigation, hover states, vibrancy, or Liquid Glass.
+- **Alternative considered:** Keep the sidebar and chrome on the platform system accent and apply the Tucked palette only inside cards, snippets, and the paywall. Geoff chose to stand pat with the compiled brand accent and native sidebar.
+- **Supersedes:** [2026-08-12 (Native system accent)](#2026-08-12-native-system-accent) for the single compiled accent; the rejection of a runtime color picker and custom sidebar pill selection still stands.
+
 ## 2026-12-03 (Mac result cards use the static card)
 
 - **Decision:** On macOS 26 and later, the six list and rediscovery intents (Find, Recent, Favorites, Forgotten, On This Day, Surprise Me) return the static card with tappable rows (`result(view:)` with `Button(intent:)` rows) instead of the live `SnippetIntent` card. iOS 26 keeps the live card. The split is an `#if os(macOS)` branch in each `perform()`.

@@ -40,6 +40,13 @@ enum JSONImportPreflight {
             items[record.id] = Item(kind: .text, normalizedURL: "", deletedAt: record.deletedAt,
                                     modifiedAt: record.modifiedAt)
         }
+        for record in document.images {
+            guard !record.imageData.isEmpty else { continue }
+            if let existing = items[record.id], existing.kind != .image { continue }
+            if let existing = items[record.id], existing.modifiedAt > record.modifiedAt { continue }
+            items[record.id] = Item(kind: .image, normalizedURL: "", deletedAt: record.deletedAt,
+                                    modifiedAt: record.modifiedAt)
+        }
 
         let finalActiveCount = reconciledActiveCount(items)
 

@@ -115,6 +115,42 @@ final class JSONImportKindCollisionTests: XCTestCase {
         }
     }
 
+    func testImageIDConflictKeepsExistingAndReports() throws {
+        for kind in [Bookmark.Kind.link, .text] {
+            for backupDate in [1_000.0, 3_000.0] {
+                let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+                let context = container.mainContext
+                let item = makeItem(kind: kind)
+                if kind == .link { item.normalizedURLString = "https://source.example/original" }
+                context.insert(item)
+                try context.save()
+                let incoming = BackupDocument.ImageRecord(
+                    id: item.id, title: "Incoming image", imageData: Data([9, 9]),
+                    recognizedText: "incoming", isFavorite: false, collectionID: nil,
+                    createdAt: Date(timeIntervalSince1970: backupDate),
+                    modifiedAt: Date(timeIntervalSince1970: backupDate),
+                    deletedAt: nil, lastOpenedAt: nil
+                )
+
+                let summary = try LibraryImportService(context: context).importJSON(
+                    backup([], images: [incoming])
+                )
+
+                XCTAssertEqual(summary.newCount, 0)
+                XCTAssertEqual(summary.duplicateCount, 0)
+                XCTAssertEqual(summary.failedLines.count, 1)
+                XCTAssertTrue(summary.failedLines.first?.contains(item.id.uuidString) == true)
+                let saved = try XCTUnwrap(ModelContext(container).fetch(FetchDescriptor<Bookmark>()).first)
+                XCTAssertEqual(saved.kind, kind)
+                XCTAssertEqual(saved.title, "Kept title")
+                XCTAssertEqual(saved.urlString, "https://source.example/original")
+                XCTAssertEqual(saved.previewImageData, Data([1, 2, 3]))
+                XCTAssertNil(saved.recognizedText)
+                XCTAssertEqual(saved.modifiedAt, edited)
+            }
+        }
+    }
+
     private func makeItem(kind: Bookmark.Kind, deleted: Bool = false) -> Bookmark {
         let item = Bookmark(urlString: "https://source.example/original", normalizedURLString: "",
                             createdAt: Date(timeIntervalSince1970: 500), modifiedAt: edited)
@@ -140,10 +176,12 @@ final class JSONImportKindCollisionTests: XCTestCase {
     }
 
     private func backup(_ links: [BackupDocument.BookmarkRecord],
-                        snippets: [BackupDocument.SnippetRecord] = []) throws -> Data {
+                        snippets: [BackupDocument.SnippetRecord] = [],
+                        images: [BackupDocument.ImageRecord] = []) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        return try encoder.encode(BackupDocument(exportedAt: edited, collections: [], bookmarks: links, snippets: snippets))
+        return try encoder.encode(BackupDocument(exportedAt: edited, collections: [], bookmarks: links,
+                                                 snippets: snippets, images: images))
     }
 
     private func withLockedStore(_ action: (ModelContainer) throws -> Void) throws {

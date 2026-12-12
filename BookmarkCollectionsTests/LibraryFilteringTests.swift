@@ -223,6 +223,23 @@ final class LibraryFilteringTests: XCTestCase {
         )
     }
 
+    func testSearchMatchesRecognizedText() {
+        let image = Bookmark(urlString: "", normalizedURLString: "")
+        image.kind = .image
+        image.title = "Image — Dec 11, 2026 at 10:00 AM"
+        image.recognizedText = "boarding pass gate 12"
+
+        XCTAssertTrue(
+            LibraryDestination.allItems.matches(image, searchText: "gate 12")
+        )
+        XCTAssertTrue(
+            LibraryDestination.images.matches(image, searchText: "BOARDING")
+        )
+        XCTAssertFalse(
+            LibraryDestination.allItems.matches(image, searchText: "baggage claim")
+        )
+    }
+
     func testSnippetsDestinationIdentifierAndTitle() {
         XCTAssertEqual(LibraryDestination.snippets.title, "Snippets")
         XCTAssertEqual(LibraryDestination.snippets.accessibilityIdentifier, "library.snippets")

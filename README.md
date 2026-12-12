@@ -1,6 +1,6 @@
 # Tucked
 
-Tucked is a native, local-first bookmark manager for iPhone, iPad, and Mac. It captures links, text links, images, and screenshots from the iOS Share Sheet and macOS Share menus, captures selected text as snippets through Share or directly in Tucked, enriches links with webpage metadata, organizes every item into zero or one collection plus an independent Favorite state, and mirrors the private library through SwiftData and CloudKit. Links, images, and text can be captured on both platforms; Images/Links/Snippets sidebar filters, a full-screen zoomable image viewer, and a Get Info panel on the bookmark context menu keep the mixed library browsable. A Forgotten sidebar destination surfaces never-opened items older than 30 days, and Surprise me opens a random item from the current visible set.
+Tucked is a native, local-first bookmark manager for iPhone, iPad, and Mac. It captures links, text links, images, and screenshots from the iOS Share Sheet and macOS Share menus, captures selected text as snippets through Share or directly in Tucked, enriches links with webpage metadata, runs on-device text recognition on saved images so screenshot text is searchable in Tucked and Spotlight (with recognized text and detected web links shown in Get Info), organizes every item into zero or one collection plus an independent Favorite state, and mirrors the private library through SwiftData and CloudKit. Links, images, and text can be captured on both platforms, and images can also be added inside Tucked from Photos, Files, the clipboard, or by dropping them onto the library (Mac and iPad); Images/Links/Snippets sidebar filters, a Grid/List view toggle, a full-screen zoomable image viewer, and a Get Info panel on the bookmark context menu keep the mixed library browsable. A Forgotten sidebar destination surfaces never-opened items older than 30 days, and Surprise me opens a random item from the current visible set.
 
 On Mac, **Save to Tucked** is a capture-first action: it saves immediately
 with no collection and Favorite off, then dismisses. Collection and Favorite
@@ -13,7 +13,7 @@ The project has no third-party dependencies. Reads and writes use the local Swif
 
 ## Project status
 
-1.1.3 (18) is live on iOS (2026-11-27) and macOS (2026-11-28), following 1.1.2 (17) live on 2026-11-20 (tagged `v1.1.2-build17` at `f707290`), 1.1.1 (16) on 2026-11-11, and 1.1.0 (15) on 2026-11-07. v1.2.0 (19) (Siri, Shortcuts & Spotlight) is Ready for Sale on iOS and macOS (per Geoff, 2026-12-05, from ASC). See the active queue in [TODO](TODO.md#next) and [verification records](docs/superpowers/archive/cloudkit-device-matrix.md). The October 24 acceptance package is retired, not passed.
+1.1.3 (18) is live on iOS (2026-11-27) and macOS (2026-11-28), following 1.1.2 (17) live on 2026-11-20 (tagged `v1.1.2-build17` at `f707290`), 1.1.1 (16) on 2026-11-11, and 1.1.0 (15) on 2026-11-07. v1.2.0 (19) (Siri, Shortcuts & Spotlight) is Ready for Sale on iOS and macOS (per Geoff, 2026-12-05, from ASC). v1.3.0 is complete on `dev/v1.3.0` (2026-12-11, full suites pass) and waits for the merge to `main` and the release pass. See the active queue in [TODO](TODO.md#next) and [verification records](docs/superpowers/archive/cloudkit-device-matrix.md). The October 24 acceptance package is retired, not passed.
 
 ## Requirements
 
@@ -81,10 +81,10 @@ On activation, the app reconciles independently created records for the same nor
 Settings supports:
 
 - UTF-8 text import with one URL per line.
-- Versioned JSON backup and restore, preserving UUIDs, titles, collections/order, favorites, dates, and text snippets.
-- Netscape-compatible HTML export for browser portability.
+- Versioned JSON backup and restore, preserving UUIDs, titles, collections/order, favorites, dates, text snippets, and image bookmarks with their image bytes (backup version 2; version 1 files still import).
+- Netscape-compatible HTML export for browser portability (links only).
 
-Preview and favicon binaries are deliberately omitted from JSON backups and are fetched again after restore.
+Link preview and favicon binaries are deliberately omitted from JSON backups and are fetched again after restore. Image bookmarks are the exception: their stored image bytes are backed up.
 
 Update every device to a build that knows the `text` kind before any snippet
 reaches the library. Snippets arrive by two routes: you create them in Tucked,

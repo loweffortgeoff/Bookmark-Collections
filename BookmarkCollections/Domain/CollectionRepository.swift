@@ -5,12 +5,23 @@ import SwiftData
 struct CollectionRepository {
     let context: ModelContext
 
-    func create(name: String) throws -> BookmarkCollection {
+    func create(name: String, symbolName: String? = nil) throws -> BookmarkCollection {
         let collections = try orderedCollections()
-        let collection = BookmarkCollection(name: name, sortPosition: collections.count)
+        let collection = BookmarkCollection(
+            name: name,
+            sortPosition: collections.count,
+            symbolName: symbolName
+        )
         context.insert(collection)
         try context.save()
         return collection
+    }
+
+    func update(_ collection: BookmarkCollection, name: String, symbolName: String?) throws {
+        collection.name = name
+        collection.symbolName = BookmarkCollection.normalizedSymbolName(symbolName)
+        collection.modifiedAt = Date()
+        try context.save()
     }
 
     func rename(_ collection: BookmarkCollection, to name: String) throws {

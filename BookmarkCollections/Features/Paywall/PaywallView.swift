@@ -2,12 +2,13 @@ import SwiftUI
 
 struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(Storefront.self) private var storefront
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 28) {
+                VStack(spacing: 24) {
                     PaywallHeader()
 
                     VStack(alignment: .leading, spacing: 16) {
@@ -37,14 +38,25 @@ struct PaywallView: View {
                             detail: "Tucked is made by one person. Thank you."
                         )
                     }
+                    .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        TuckedTheme.cardBackground(colorScheme),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.75)
+                    }
+                    .shadow(color: TuckedTheme.cardShadow(colorScheme), radius: 10, y: 4)
 
                     PaywallPurchaseSection()
                 }
-                .padding(28)
-                .frame(maxWidth: 420)
+                .padding(24)
+                .frame(maxWidth: 440)
                 .frame(maxWidth: .infinity)
             }
+            .background(TuckedTheme.canvasBackground)
             .navigationTitle("Tucked for Life")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -52,8 +64,9 @@ struct PaywallView: View {
                 }
             }
         }
+        .tint(TuckedTheme.accent)
         #if os(macOS)
-        .frame(minWidth: 520, idealWidth: 520, minHeight: 620, idealHeight: 720)
+        .frame(minWidth: 520, idealWidth: 520, minHeight: 640, idealHeight: 740)
         #endif
         .accessibilityIdentifier("paywall")
         .task {
@@ -68,20 +81,44 @@ struct PaywallView: View {
 }
 
 private struct PaywallHeader: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(.largeTitle, weight: .semibold))
-                .foregroundStyle(.tint)
-                .padding(24)
-                .background(.tint.opacity(0.12), in: .circle)
-                .accessibilityHidden(true)
+            ZStack {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [
+                                TuckedTheme.accent.opacity(colorScheme == .dark ? 0.34 : 0.22),
+                                TuckedTheme.accent.opacity(0)
+                            ],
+                            center: .center,
+                            startRadius: 8,
+                            endRadius: 62
+                        )
+                    )
+                    .frame(width: 124, height: 124)
 
-            VStack(spacing: 8) {
+                Image("TuckedMark")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 76, height: 76)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.18 : 0.45), lineWidth: 0.75)
+                    }
+                    .shadow(color: TuckedTheme.accent.opacity(0.28), radius: 14, y: 6)
+            }
+            .accessibilityHidden(true)
+
+            VStack(spacing: 6) {
                 Text("Ten Bookmarks Is Not Enough")
                     .font(.title2.weight(.bold))
                     .multilineTextAlignment(.center)
                 Text("You have things to tuck away. Keep tucking.")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -90,23 +127,28 @@ private struct PaywallHeader: View {
 }
 
 private struct PaywallFeatureRow: View {
+    @Environment(\.colorScheme) private var colorScheme
     let symbol: String
     let title: String
     let detail: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
+        HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.tint)
-                .frame(width: 28)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(TuckedTheme.accent)
+                .frame(width: 32, height: 32)
+                .background(
+                    TuckedTheme.accent.opacity(colorScheme == .dark ? 0.20 : 0.11),
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.body.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
@@ -118,11 +160,11 @@ private struct PaywallPurchaseSection: View {
     @Environment(Storefront.self) private var storefront
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             if let product = storefront.product {
                 VStack(spacing: 4) {
                     Text(product.displayPrice)
-                        .font(.title3.weight(.semibold))
+                        .font(.title2.weight(.bold))
                     Text("One time. Yours forever.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -146,6 +188,7 @@ private struct PaywallPurchaseSection: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     Text("Unlock Tucked for Life")
+                        .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -156,6 +199,7 @@ private struct PaywallPurchaseSection: View {
             Button("Restore Purchases") {
                 Task { await storefront.restorePurchases() }
             }
+            .font(.subheadline.weight(.medium))
             .disabled(storefront.isLoading)
 
             Text("Your existing bookmarks stay put. You can still view, edit, and delete them. Deleting frees up room.")

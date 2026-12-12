@@ -136,8 +136,6 @@ final class BookmarkRepositoryTests: XCTestCase {
     func testSaveImageReplacesUUIDFileNameWithDatedFallback() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)
-        let expected = "Image — \(Date().formatted(date: .abbreviated, time: .omitted))"
-
         let uuidNamed = try repository.saveImage(
             data: Data([0x01]), title: "Text E7E68F18-C014-4DD4-84DC-5366C8A8F1B2"
         )
@@ -146,9 +144,13 @@ final class BookmarkRepositoryTests: XCTestCase {
         )
         let empty = try repository.saveImage(data: Data([0x03]), title: "  ")
 
-        XCTAssertEqual(uuidNamed.title, expected)
-        XCTAssertEqual(bareUUID.title, expected)
-        XCTAssertEqual(empty.title, expected)
+        // Compared with each save's own date, so a minute boundary cannot flake.
+        for image in [uuidNamed, bareUUID, empty] {
+            XCTAssertEqual(
+                image.title,
+                "Image — \(image.createdAt.formatted(date: .abbreviated, time: .shortened))"
+            )
+        }
     }
 
     func testDeriveImageTitleKeepsMeaningfulNames() {
@@ -157,7 +159,7 @@ final class BookmarkRepositoryTests: XCTestCase {
         XCTAssertEqual(BookmarkRepository.deriveImageTitle("IMG_0042", savedAt: date), "IMG_0042")
         XCTAssertEqual(
             BookmarkRepository.deriveImageTitle(nil, savedAt: date),
-            "Image — \(date.formatted(date: .abbreviated, time: .omitted))"
+            "Image — \(date.formatted(date: .abbreviated, time: .shortened))"
         )
     }
 
@@ -181,7 +183,7 @@ final class BookmarkRepositoryTests: XCTestCase {
         try context.save()
 
         XCTAssertEqual(try repository.repairSystemImageTitles(), 1)
-        XCTAssertEqual(bad.title, "Image — \(savedAt.formatted(date: .abbreviated, time: .omitted))")
+        XCTAssertEqual(bad.title, "Image — \(savedAt.formatted(date: .abbreviated, time: .shortened))")
         XCTAssertEqual(bad.modifiedAt, modifiedAt)
         XCTAssertEqual(good.title, "Receipt")
         XCTAssertEqual(link.title, "Text 0F292CA5-31E4-4C53-989D-1A2B3C4D5E6F")
