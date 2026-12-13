@@ -32,9 +32,9 @@ Before changing code, read the project context in:
 - `CHANGELOG.md` - shipped and in-flight user-visible changes.
 - `DECISIONS.md` - product and architecture decisions that should not be
   casually reversed.
-- `TODO.md` - active backlog and explicitly deferred scope.
+- `CYCLE.md` when present for this cycle.
 
-Read `docs/verification/cloudkit-device-matrix.md` when the task involves
+Read `docs/superpowers/archive/cloudkit-device-matrix.md` when the task involves
 CloudKit, signing, release readiness, TestFlight, or real-device behavior.
 Read the design or implementation-plan documents under `docs/superpowers/`
 only when historical product context is useful; implemented code and the
@@ -194,27 +194,43 @@ Codex may update these when a code change warrants it:
 - `CHANGELOG.md` - concise user-visible or developer-relevant changes.
 - `DECISIONS.md` - meaningful product or architecture decisions, using the
   existing Decision / Why / Alternative style.
-- `TODO.md` - concise active work, backlog, or completed items.
+- `CYCLE.md` when present for this cycle.
 
 Do not rewrite release or verification history just to make a session look
 complete. Keep release-gate evidence in
-`docs/verification/cloudkit-device-matrix.md`, and mention missing real-device
+`docs/superpowers/archive/cloudkit-device-matrix.md`, and mention missing real-device
 evidence rather than implying that simulator tests prove CloudKit sync.
 
 ## Release & Authorial Docs
 
-Ownership splits by phase: the dev-session docs above (CHANGELOG.md,
-DECISIONS.md, TODO.md) are covered in Project Documentation. ASC_LISTING.md
-and RELEASE_NOTES.md don't exist yet — the project hasn't reached a release
-pass. Once they exist, the release-pass skill owns them and reconciles them
-at release time; do not edit them during a dev session.
+The release pass owns ASC_LISTING.md and RELEASE_NOTES.md. Leave both alone during development.
 
 ## Session End
 
 - Review the diff for accidental changes and run the narrowest useful
   validation.
-- Update `CHANGELOG.md`, `DECISIONS.md`, or `TODO.md` only when the work
+- Update `CHANGELOG.md`, `DECISIONS.md`, or `CYCLE.md` only when the work
   materially changes what those files document.
 - Do not claim CloudKit production readiness from a local build. The current
   release gates are the real-device CloudKit matrix, Production schema
   deployment, and the final TestFlight/new-account check.
+
+## Cycle and release records
+
+At kickoff, draft root `CYCLE.md` from the agreed scope. Use a single
+`# <app> — <version or goal>` heading and `## Next` with one top-level
+`- [ ]` per check. Link the spec where useful. Mark `- [x]` in place as
+each check clears, with a short result. Keep unverified checks open.
+
+Between cycles the file is absent. Never require it at startup or release,
+recreate a rolling TODO, or infer next steps from history. At close, account
+for each open item with Geoff. Keep future ideas in the existing planning
+note and outstanding tests in the Testing note. Retire the checklist once
+resolved or explicitly handed off. Start the next one fresh.
+
+Record implemented changes in `CHANGELOG.md` and durable choices in
+`DECISIONS.md`. During the release pass write `RELEASE_NOTES.md` from
+that version's changelog and actual code diff. Include only user-visible
+changes. Keep test scripts, build details and submission or approval state
+out. Check App Store Connect for current status when needed. Dated records
+are history. An older snapshot or missing checklist is never drift or a gate.

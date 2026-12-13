@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-For current work and approval dependencies see [TODO](TODO.md); the [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) records acceptance evidence. Decisions below retain their historical context.
+The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) records acceptance evidence. Decisions below retain their historical context.
 
 Significant decisions made during development, logged for future reference.
 

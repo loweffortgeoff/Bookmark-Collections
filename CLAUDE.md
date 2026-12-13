@@ -103,3 +103,7 @@ that makes the first error findable.
   Shortcuts, but each app may have at most 10". The metadata extractor also
   ignores a `do { }` block: shortcuts inside one are not exported. So a
   phrase cannot point at different intent types per OS (2026-11-30).
+
+## Cycle documentation
+
+Follow “Cycle and release records” in `Agents.md`. Root `CYCLE.md` is optional. Draft it at kickoff, tick verified work immediately and retire it at close. Release notes describe customer changes from the changelog and code. Never use them to track store status.

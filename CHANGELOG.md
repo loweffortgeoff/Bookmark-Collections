@@ -1,17 +1,17 @@
 # Changelog
 
-All notable project changes are recorded here. For the current queue, see [TODO](TODO.md). Dated entries retain their historical context.
+All notable project changes are recorded here. Dated entries retain their historical context.
 
 ## Release history
 
-### 1.3.0 — 2026-12-11 (iOS and macOS, build 20 — uploaded and VALID; not attached or submitted)
+### 1.3.0 — 2026-12-11 (iOS and macOS, build 20)
 
 Visual tuck, image capture, list view, image backups, and visual polish. Merged into `main` at `3b4ff07`. Adds two optional persisted fields (`BookmarkCollection.symbolName: String? = nil` and `Bookmark.recognizedText: String? = nil`), so v1.3.0 requires one additive CloudKit Production schema deploy before release. Marketing version set to 1.3.0 at `9e3c35e`; build set to 20 in the release pass.
 
 #### Delivery
 
-- Delivery (2026-12-11, Mac mini, macOS 27.3, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.3.0 (20) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 20 (`minOsVersion: 18.0`, `b6a4d068-8ab6-4da7-9bf2-8cf9dd66703a`) and macOS build 20 (`minOsVersion: 15.0`, `cd3233b1-feec-4d12-b19d-6602615f1d67`) under 1.3.0, both `VALID` and not expired, with export compliance (`usesNonExemptEncryption`) unset. Both 1.3.0 versions are `PREPARE_FOR_SUBMISSION`; neither build is attached and nothing is submitted.
-- ASC copy (2026-12-11): iOS 1.3.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.3.0 What's New and Description are in `ASC_LISTING.md` for Geoff to paste (the connector edits only iOS).
+- Delivery (2026-12-11, Mac mini, macOS 27.3, Xcode 27.2): archived `Tucked Release` for iOS and macOS. App and Share Extension read 1.3.0 (20) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 20 (`minOsVersion: 18.0`, `b6a4d068-8ab6-4da7-9bf2-8cf9dd66703a`) and macOS build 20 (`minOsVersion: 15.0`, `cd3233b1-feec-4d12-b19d-6602615f1d67`) under 1.3.0, both processed as `VALID`. Geoff confirmed the production schema deployment and TestFlight sync check on 2026-12-12.
+- ASC copy (2026-12-11): iOS 1.3.0 `en-US` Promotional Text, What's New, and Description saved and read back; Keywords already matched. macOS 1.3.0 copy is recorded in `ASC_LISTING.md`.
 
 #### Changed (2026-12-11, Chapter 6: iPad pass and merge prep)
 

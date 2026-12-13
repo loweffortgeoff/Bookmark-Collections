@@ -22,19 +22,6 @@ Theme: Save what you saw — searchable screenshots, easier image import, a comp
 - VoiceOver no longer reads the Favorite button twice in Get Info on iOS.
 - Picking multiple image files reads one file at a time and stops cleanly at the free limit without dismissing an open sheet.
 
-## macOS What's New & Description
-
-The App Store Connect connector edits only the iOS version, so the macOS 1.3.0 What's New and Description are in `ASC_LISTING.md` to paste by hand.
-
-## What to Test — 1.3.0 (20)
-
-- **Screenshot search & Get Info:** Save a screenshot with text and a URL. Confirm Search and Spotlight find words inside it, and Get Info shows selectable **Text in Image** (Copy Text) and **Links in Image** (Save as Link).
-- **Image capture:** Add images via + menu › Add Photos…, Add Image Files…, and Add from Clipboard (link and image), plus drag-and-drop on iPad and Mac.
-- **Grid / List view:** Toggle between Grid and List (Sort menu on iOS/iPadOS; toolbar or ⌘1 / ⌘2 on Mac) and confirm context menu, selection, and drag-and-drop parity.
-- **Image backup:** Export a JSON backup, permanently delete an image, and import the backup to confirm the image returns.
-- **Collection icons & Settings:** Pick a custom SF Symbol in Edit Collection, confirm it appears in the sidebar and Get Info, and open Settings from the sidebar gear (and ⌘, on Mac, including with the window closed).
-- **CloudKit sync (after Production schema deploy):** Confirm custom collection icons (`symbolName`) and recognized screenshot text (`recognizedText`) sync across devices on TestFlight.
-
 ---
 
 # Release Notes — v1.2.0
@@ -51,18 +38,6 @@ Theme: Use Tucked from Siri, Shortcuts, and Spotlight — without leaving what y
 ## FIXED
 
 - **Readable titles for shared images.** Images shared or imported with random system filenames now get a dated title (like "Image — Dec 3") instead of a UUID string, and existing UUID-named images are repaired automatically.
-
-## macOS What's New & Description
-
-The App Store Connect connector edits only the iOS version, so the macOS 1.2.0 What's New and Description are in `ASC_LISTING.md` to paste by hand. Per the 2026-12-03 decision, this release also updates the macOS Description to match the current full listing. (Update 2026-12-05: pasted into ASC with 1.2.0, per Geoff.)
-
-## What to Test — 1.2.0 (19)
-
-- **Siri phrases:** Run the built-in phrases (e.g., "Show my recent bookmarks in Tucked", "Surprise me in Tucked", "Save a link in Tucked"). Confirm result cards appear without bringing Tucked forward and rows open on tap.
-- **Shortcuts:** Run Find Bookmarks, Show Forgotten, On This Day, and Save Snippet in Shortcuts. Confirm deleted bookmarks in saved shortcuts report a friendly message instead of an empty picker.
-- **Spotlight:** Search Spotlight for a saved link, image, or snippet title and tap the result. Confirm Tucked opens to that card.
-- **Mac menu bar toggle:** In Settings ▸ Menu Bar, toggle "Show Tucked in Menu Bar" off and back on.
-- **Shared image titles:** Share an image with a UUID filename and confirm it saves with a dated "Image — <date>" title.
 
 ---
 
@@ -87,20 +62,6 @@ Theme: Catch duplicates, clean up dead links, and save from the clipboard.
 
 - **Dropped links save.** Drag links onto an empty library and they save. Links dropped on a collection join it, and one bad address no longer stops the rest. On Mac, dragging from the Safari address bar works.
 
-## macOS What's New
-
-The App Store Connect connector edits only the iOS version, so the macOS 1.1.3 text was pasted by hand. It leaves out the iOS-only items: Home Screen Quick Actions, the Share Sheet notice, the Paste button, and the sheet-dismiss fix.
-
-See `ASC_LISTING.md` ▸ What's New — macOS for the text. Update 2026-12-03: the macOS What's New is pasted and live (public Mac listing, 1.1.3, read 2026-12-03). The macOS Description is still stale: live Mac text is 2,360 characters and ends at "macOS keyboard shortcuts," and it lacks the 1.1.3 Quick Actions, clipboard-command, already-tucked, and "No accounts" lines. Live iOS Description is 2,748 characters and matches `ASC_LISTING.md`. Decision 2026-12-03 (Geoff): update the macOS Description with 1.2.0, not on the live 1.1.3 version. (Update 2026-12-05: the 1.2.0 macOS Description was pasted into ASC and replaced this 1.1.3 live text, per Geoff.)
-
-## What to Test — 1.1.3 (18)
-
-- **Broken links:** In Settings ▸ Library Data, run Check for Broken Links. Confirm dead links are listed and Delete moves one to Recently Deleted.
-- **Already tucked:** In Add Link, enter a link you already saved. Confirm the notice shows and View opens its card. On iPhone, re-share a saved link from Safari.
-- **Clipboard:** Copy a web address. On Mac, open Add Link and use the menu bar Save Link from Clipboard. On iPhone, use the Save from Clipboard Quick Action.
-- **iCloud:** Change a link on one device. Confirm Settings ▸ iCloud updates the push time there and the pull time on the other device.
-- **Drop:** Drag a link from Safari onto an empty collection. Confirm it saves into that collection.
-
 ---
 
 # Release Notes — v1.1.2
@@ -115,12 +76,6 @@ Theme: Find what you came back for, and take your library with you.
 
 - **Exports carry the Tucked name.** HTML exports save as "Tucked Bookmarks" and JSON backups as "Tucked Backup", so they are easy to find in Files.
 - **Settings says what each export holds.** HTML exports links for other browsers. JSON backs up links and snippets. Image bookmarks are not exported.
-
-## What to Test — 1.1.2 (17)
-
-- **Last Opened:** Open two links, then pick Sort ▸ Last Opened. Confirm the last one you opened is first and never-opened items are at the end. Turn on Ascending and confirm the order flips.
-- **Export:** In Settings, export HTML and JSON. Confirm the suggested names are "Tucked Bookmarks" and "Tucked Backup", and the footer under Library Data describes the exports.
-- **Import the export:** Import the HTML file into Safari. Confirm the bookmark folder title reads "Tucked Bookmarks".
 
 ---
 
@@ -153,15 +108,7 @@ Theme: Keep what you saved. A fixes-only update for backup restore, imports, and
 
 ## Known limit
 
-- If you restore the same backup on two devices before they sync, a link can appear twice. The extra copy stays until you delete it. A permanent fix needs a schema change, so it is planned as a later release.
-
-## What to Test — 1.1.1 (16)
-
-- **Restore:** Export a backup, open a few links, then restore the backup. Confirm Date Modified is unchanged and Last Opened keeps the later value.
-- **Re-save:** Import a text file containing a URL you already saved in a collection. Confirm the collection and Favorite are unchanged.
-- **Title:** Edit a link's title, then Refresh Preview. Confirm the title stays.
-- **Paywall:** With the library locked, open Unlock. Confirm a real price appears.
-- **Mac share:** Share a link from Safari with Tucked installed. Confirm it saves as a link.
+- If you restore the same backup on two devices before they sync, a link can appear twice. The extra copy stays until you delete it.
 
 ---
 
@@ -189,13 +136,6 @@ Theme: Save highlighted text, a calmer library, and Tucked in the Mac menu bar. 
 - Save to Tucked explains the free limit clearly instead of showing an error.
 - The free limit applies only once Tucked for Life can be purchased.
 
-## What to Test — 1.1.0 (15)
-
-Build 15 has the same app code as build 14. Spot-check only:
-
-- **Highlighted text:** Share selected text from Safari. Confirm it saves as a snippet.
-- **Mac menu bar:** Open Links and Images from the menu bar. Close the window, then reopen Tucked from the menu bar and from the Dock.
-
 ---
 
 # Release Notes — v1.0.2
@@ -214,12 +154,6 @@ Theme: Easier to unlock, clearer about the free limit.
 ## FIXED
 
 - The 10-bookmark limit applies only once Tucked for Life can be purchased, so nobody hits a paywall they cannot pay through.
-
-## What to Test — 1.0.2
-
-- **Settings unlock:** With a locked library, open Settings and tap Unlock Tucked for Life. Confirm the paywall opens, then try Restore Purchases.
-- **Share at the limit:** With 10 bookmarks saved and Tucked locked, share a link from Safari. Confirm the message explains the limit and only Cancel is offered.
-- **After unlocking:** Share a link again and confirm it saves.
 
 ---
 
@@ -252,13 +186,3 @@ Theme: Save links, images, and text snippets in one native library across iPhone
 - Enabled outbound network access in the sandboxed Mac app so links saved on Mac fetch titles and preview images directly.
 - Share Extension storage errors now present a clear recovery message and log diagnostic details locally.
 - Packaged the Mac app as `Tucked.app` and updated the macOS application menu title so Finder, Spotlight, Launchpad, and TestFlight all display **Tucked**.
-
-## What to Test — 1.0
-
-- **iOS/iPadOS Share Sheet:** Share a webpage from Safari and an image from Photos. Pick a Collection, toggle Favorite, and tap Save. Confirm both appear immediately in Tucked.
-- **macOS Quick Save:** Share a link from Safari and an image from Finder using **Save to Tucked**. Confirm the save completes immediately with no Collection and Favorite off, even when Tucked is closed.
-- **Mac Image Import:** Use `File ▸ Add Images…` (`⌘⇧I`) on Mac to import one or more images, then open an image card to test the full-screen zoomable viewer.
-- **Snippets:** Create a text snippet with and without a source link. Test searching for a word inside the snippet body, copying the snippet text, and opening the source link.
-- **Untuck flows:** Confirm **Forgotten** lists only never-opened items older than 30 days. Open an item (link, image, or snippet) and verify `Last Opened` updates in **Get Info** and removes the item from Forgotten. Tap **Surprise me** in the toolbar to open a random visible item.
-- **Backup & Export:** Export a JSON backup from Settings, restore it, and verify collections, Favorites, snippets, and dates remain intact. Test plain-text URL import and HTML export.
-- **iCloud Sync:** Verify cross-device sync across iPhone, iPad, and Mac. Remaining manual checks from `docs/verification/cloudkit-device-matrix.md` include Mac-originated create-bookmark sync, offline conflict resolution, airplane-mode Share Sheet capture, and the fresh-account Production sync check.
