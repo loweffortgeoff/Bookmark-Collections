@@ -10,9 +10,6 @@ enum MenuBarRequest: Equatable {
     case addLink(prefilledURL: String?)
     case saveFromClipboard
     case newSnippet
-    /// Open the Photos picker, or the same picker filtered to screenshots.
-    case addPhotos
-    case addScreenshots
     /// Select and highlight the bookmark with this id (Spotlight).
     case focusBookmark(UUID)
     /// Focus the bookmark, then open its image viewer or snippet, as a card

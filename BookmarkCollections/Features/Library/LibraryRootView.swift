@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
@@ -30,7 +31,8 @@ struct LibraryRootView: View {
     @Environment(SyncHealthMonitor.self) private var syncHealth
     @Environment(\.scenePhase) private var scenePhase
     @State private var isAddingImages = false
-    @State private var photoPicker: ImageLibraryPicker?
+    @State private var isAddingPhotos = false
+    @State private var photoSelection: [PhotosPickerItem] = []
     /// The collection a picker files into, fixed when the picker opens,
     /// since the destination can change before it returns (spec §5.2).
     @State private var imageImportTarget: BookmarkCollection?
@@ -135,14 +137,43 @@ struct LibraryRootView: View {
             .onChange(of: visibleCommandBookmark?.id) { _, bookmarkID in
                 if bookmarkID == nil { commandBookmark = nil }
             }
-            .modifier(ImageImportPickers(
-                isAddingImages: $isAddingImages,
-                photoPicker: $photoPicker,
-                target: imageImportTarget,
-                perform: perform,
-                onSummary: handleImageImport,
-                onError: { errorMessage = $0 }
-            ))
+            .fileImporter(
+                isPresented: $isAddingImages,
+                allowedContentTypes: [.image],
+                allowsMultipleSelection: true
+            ) { result in
+                switch result {
+                case let .success(urls):
+                    perform {
+                        let summary = try ImageImportService(context: modelContext)
+                            .importImages(at: urls, into: imageImportTarget)
+                        handleImageImport(summary, total: urls.count)
+                    }
+                case let .failure(error):
+                    errorMessage = error.localizedDescription
+                }
+            }
+            .photosPicker(
+                isPresented: $isAddingPhotos,
+                selection: $photoSelection,
+                maxSelectionCount: nil,
+                matching: .images
+            )
+            .onChange(of: photoSelection) { _, selection in
+                guard !selection.isEmpty else { return }
+                // Cleared so picking the same photos again still fires.
+                photoSelection = []
+                let target = imageImportTarget
+                Task {
+                    let summary = await ImageImportService(context: modelContext).importItems(
+                        count: selection.count,
+                        into: target
+                    ) { index in
+                        await PhotoItemLoader.item(from: selection[index], index: index)
+                    }
+                    handleImageImport(summary, total: selection.count)
+                }
+            }
     }
 
     private func consumeMenuBarRequest() {
@@ -179,10 +210,6 @@ struct LibraryRootView: View {
             sheet = .addBookmark(initialURL: url ?? "")
         case .newSnippet:
             sheet = .snippetEditor(nil)
-        case .addPhotos:
-            addPhotos(.photos)
-        case .addScreenshots:
-            addPhotos(.screenshots)
         case .saveFromClipboard:
             #if os(macOS)
             Task {
@@ -215,7 +242,7 @@ struct LibraryRootView: View {
     /// a delete confirmation.
     private var blocksIncomingRequests: Bool {
         sheet?.blocksAppActions == true
-            || photoPicker != nil || isAddingImages
+            || isAddingPhotos || isAddingImages
             || permanentlyDeleting != nil || deletingCollection != nil || emptyingRecentlyDeleted
     }
 
@@ -319,8 +346,7 @@ struct LibraryRootView: View {
                     ascending: $ascending,
                     onAdd: { sheet = .addBookmark() },
                     onNewSnippet: { sheet = .snippetEditor(nil) },
-                    onAddPhotos: { addPhotos(.photos) },
-                    onAddScreenshots: { addPhotos(.screenshots) },
+                    onAddPhotos: addPhotos,
                     onAddImages: addImages,
                     onAddFromClipboard: { addFromClipboard(into: $0 ?? menuTargetCollection) },
                     collections: collections,
@@ -452,9 +478,9 @@ struct LibraryRootView: View {
         isAddingImages = true
     }
 
-    private func addPhotos(_ picker: ImageLibraryPicker) {
+    private func addPhotos() {
         imageImportTarget = menuTargetCollection
-        photoPicker = picker
+        isAddingPhotos = true
     }
 
     private func addFromClipboard(into collection: BookmarkCollection?) {
@@ -543,8 +569,7 @@ struct LibraryRootView: View {
         return BookmarkCommandActions(
             addLink: { if sheet == nil { sheet = .addBookmark() } },
             addImages: { if sheet == nil { addImages() } },
-            addPhotos: { if sheet == nil { addPhotos(.photos) } },
-            addScreenshots: { if sheet == nil { addPhotos(.screenshots) } },
+            addPhotos: { if sheet == nil { addPhotos() } },
             addFromClipboard: { if sheet == nil { addFromClipboard(into: menuTargetCollection) } },
             focusSearch: { isSearchPresented = true },
             newCollection: { if sheet == nil { sheet = .newCollection } },

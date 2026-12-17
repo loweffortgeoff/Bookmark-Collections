@@ -12,7 +12,6 @@ struct LibraryToolbar: ToolbarContent {
     let onAdd: () -> Void
     let onNewSnippet: () -> Void
     let onAddPhotos: () -> Void
-    let onAddScreenshots: () -> Void
     let onAddImages: () -> Void
     /// Nil means the menu's default target: the open collection, if any.
     let onAddFromClipboard: (BookmarkCollection?) -> Void
@@ -82,7 +81,6 @@ struct LibraryToolbar: ToolbarContent {
                 Button("New Snippet", systemImage: "text.quote", action: onNewSnippet)
                 Button("Add Link", systemImage: "link", action: onAdd)
                 Button("Add Photos…", systemImage: "photo.on.rectangle", action: onAddPhotos)
-                Button("Add Screenshots…", systemImage: "camera.viewfinder", action: onAddScreenshots)
                 Button("Add Image Files…", systemImage: "photo.badge.plus", action: onAddImages)
                 Divider()
                 Button("Add from Clipboard", systemImage: "doc.on.clipboard") { onAddFromClipboard(nil) }
