@@ -2,6 +2,7 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+import WidgetKit
 #if os(macOS)
 import AppKit
 #endif
@@ -124,9 +125,12 @@ struct LibraryRootView: View {
             #endif
             .onAppear(perform: consumeMenuBarRequest)
             .onChange(of: menuBarRouter.generation) { consumeMenuBarRequest() }
-            .onChange(of: sheet?.blocksAppActions == true, initial: true) { _, blocked in
+            .onChange(of: blocksIncomingRequests, initial: true) { _, blocked in
                 menuBarRouter.isBlocked = blocked
             }
+            // A widget route waits for an active scene (see consume).
+            .onChange(of: scenePhase) { consumeMenuBarRequest() }
+            .onDisappear { menuBarRouter.isBlocked = false }
             #if os(iOS)
             .onChange(of: scenePhase) { openPendingClipboardSave() }
             #endif
@@ -177,9 +181,23 @@ struct LibraryRootView: View {
         // unsaved text, the paywall, or a drop summary. It is dropped, not
         // kept: a kept request would fire later, when the user no longer
         // expects it. The window still comes forward.
-        guard let request = menuBarRouter.consume(blocked: sheet?.blocksAppActions == true) else { return }
+        guard let pending = menuBarRouter.pending else { return }
+        if case let .route(_, delivery) = pending, scenePhase != .active {
+            // Cold launch or resume: present once the scene is active.
+            RouteTrace.log("waiting-for-scene", delivery: delivery)
+            return
+        }
+        guard let request = menuBarRouter.consume(blocked: blocksIncomingRequests) else {
+            if case let .route(route, delivery) = pending {
+                RouteTrace.log("blocked", delivery: delivery, action: route.actionName)
+            }
+            return
+        }
         sheet = nil
         switch request {
+        case let .route(route, delivery):
+            RouteTrace.log("admitted", delivery: delivery, action: route.actionName)
+            performRoute(route, delivery: delivery)
         case let .destination(target):
             destination = target
             searchText = ""
@@ -215,6 +233,54 @@ struct LibraryRootView: View {
             case .image: sheet = .imageViewer(bookmark)
             case .text: sheet = .snippetEditor(bookmark)
             case .link: break
+            }
+        }
+    }
+
+    /// Requests are dropped while any of these is up: a draft, the paywall
+    /// or a drop summary (`blocksAppActions`), a Photos or Files picker, or
+    /// a delete confirmation.
+    private var blocksIncomingRequests: Bool {
+        sheet?.blocksAppActions == true
+            || isAddingPhotos || isAddingImages
+            || permanentlyDeleting != nil || deletingCollection != nil || emptyingRecentlyDeleted
+    }
+
+    /// A widget or control route, after admission. A bookmark is checked
+    /// against the live library now, and marked opened only once it is
+    /// shown or handed to the browser.
+    private func performRoute(_ route: TuckedRoute, delivery: UUID) {
+        switch route {
+        case .search:
+            destination = .allItems
+            isSearchPresented = true
+            RouteTrace.log("presented", delivery: delivery, action: route.actionName)
+        case let .bookmark(id):
+            let repository = BookmarkRepository(context: modelContext)
+            switch WidgetRouteResolution.resolve(id, in: bookmarks) {
+            case let .image(bookmark):
+                focusBookmark(persistentID: bookmark.persistentModelID)
+                sheet = .imageViewer(bookmark)
+                perform { try repository.markOpened(bookmark) }
+                RouteTrace.log("presented", delivery: delivery, action: "bookmark-image")
+            case let .snippet(bookmark):
+                focusBookmark(persistentID: bookmark.persistentModelID)
+                sheet = .snippetEditor(bookmark)
+                perform { try repository.markOpened(bookmark) }
+                RouteTrace.log("presented", delivery: delivery, action: "bookmark-snippet")
+            case let .link(bookmark, url):
+                openURL(url) { accepted in
+                    guard accepted else {
+                        RouteTrace.log("handoff-refused", delivery: delivery, action: "bookmark-link")
+                        return
+                    }
+                    perform { try repository.markOpened(bookmark) }
+                    RouteTrace.log("handed-off", delivery: delivery, action: "bookmark-link")
+                }
+            case .unavailable, .invalidLink:
+                RouteTrace.log("unavailable", delivery: delivery, action: route.actionName)
+                errorMessage = String(localized: "This item is no longer available in Tucked.")
+                WidgetCenter.shared.reloadAllTimelines()
             }
         }
     }

@@ -15,6 +15,9 @@ enum MenuBarRequest: Equatable {
     /// Focus the bookmark, then open its image viewer or snippet, as a card
     /// tap does (Open Bookmark for images and snippets).
     case showBookmark(UUID)
+    /// A widget or control route. `delivery` identifies this one tap in the
+    /// debug trace. The library admits it only once its scene is active.
+    case route(TuckedRoute, delivery: UUID)
 }
 
 /// Mac Settings › Menu Bar. On by default so existing users keep the item.

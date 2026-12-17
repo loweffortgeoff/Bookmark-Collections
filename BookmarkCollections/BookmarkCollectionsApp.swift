@@ -53,6 +53,8 @@ struct BookmarkCollectionsApp: App {
         Window("Tucked", id: LibraryWindow.id) {
             libraryContent
         }
+        // Widget and control routes open (or reopen) this window.
+        .handlesExternalEvents(matching: [TuckedRoute.scheme])
         .commands { BookmarkCommands(router: menuBarRouter) }
 
         MenuBarExtra("Tucked", systemImage: "bookmark", isInserted: $showsMenuBarItem) {
@@ -80,6 +82,9 @@ struct BookmarkCollectionsApp: App {
             }
         }
         .tint(TuckedTheme.accent)
+        .onOpenURL { url in
+            TuckedRouteHandler.handle(url: url, libraryAvailable: container != nil)
+        }
     }
 
     static func openLibrary(
