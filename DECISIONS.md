@@ -4,6 +4,12 @@ The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) re
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-17 (v1.4.0: hold Add Screenshots out of the release)
+
+- **Decision:** Remove Add Screenshots from v1.4.0. Do not ship the menu item, the control or the Quick Tuck target. Geoff files Apple Feedback; retest the filter on each new iOS build.
+- **Why:** `PHPickerFilter.screenshots` shows the picker titled "Screenshots" with "No Photos" on Geoff's iPhone 17 Pro (iOS 27.4) and on the iOS 27.2 simulator, while the Photos app lists 22 screenshots and the unfiltered picker labels an item "Screenshot". `.all(of: [.images, .screenshots])` and `photoLibrary: .shared()` fail the same way. No public report found. Most likely Apple's side, not confirmed.
+- **Alternative considered:** Ship it as is (an always-empty picker), or read the Screenshots album with PhotoKit (needs a Photos access prompt and limited-access handling; spec §3 rules it out). Both rejected by Geoff.
+
 ## 2026-12-11 (v1.3.0 release pass: build 20 and CloudKit Production schema deploy)
 
 - **Decision:** Cut v1.3.0 as build 20 (`CURRENT_PROJECT_VERSION = 20`) from merged `main` (`3b4ff07`) for iOS and macOS. Deploy the additive CloudKit Production schema (`BookmarkCollection.symbolName` and `Bookmark.recognizedText`) and verify sync on TestFlight before App Store submission.

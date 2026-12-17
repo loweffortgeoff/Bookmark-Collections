@@ -6,9 +6,9 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### 1.4.0 — in progress
 
-#### Added (2026-12-17, Chapter 2: Add Screenshots)
+#### Held out (2026-12-17, Chapter 2: Add Screenshots)
 
-- Added: Add Screenshots… beside Add Photos… in the Add menu and the Mac File menu. It opens the system Photos picker filtered to screenshots, with multi-selection, and imports through the existing image path (limits, partial failures, OCR). Branch `feature/v1.4-add-screenshots`.
+- Not shipping: Add Screenshots… was built (`427d5fc`) and reverted (`fe95118`). The PhotosUI screenshots filter returned no assets on iOS 27.4 and the iOS 27.2 simulator. See DECISIONS 2026-12-17.
 
 ### 1.3.0 — 2026-12-11 (iOS and macOS, build 20)
 
