@@ -5,6 +5,7 @@ struct BookmarkCommandActions {
     let addLink: () -> Void
     let addImages: () -> Void
     let addPhotos: () -> Void
+    let addScreenshots: () -> Void
     let addFromClipboard: () -> Void
     let focusSearch: () -> Void
     let newCollection: () -> Void
@@ -60,6 +61,8 @@ struct BookmarkCommands: Commands {
                 .keyboardShortcut("t", modifiers: .command)
                 .disabled(actions == nil)
             Button("Add Photos…") { actions?.addPhotos() }
+                .disabled(actions == nil)
+            Button("Add Screenshots…") { actions?.addScreenshots() }
                 .disabled(actions == nil)
             Button("Add Image Files…") { actions?.addImages() }
                 .disabled(actions == nil)
