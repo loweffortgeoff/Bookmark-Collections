@@ -10,8 +10,9 @@ final class ScreenshotPickerTests: XCTestCase {
         XCTAssertNotEqual(ImageLibraryPicker.photos.filter, ImageLibraryPicker.screenshots.filter)
     }
 
-    /// A picker counts as blocking, so a request that arrives while either
-    /// picker is up is dropped and does not fire after it closes.
+    /// The router drops a blocked picker request and does not replay it.
+    /// That an open picker sets the block is view-private
+    /// (`LibraryRootView.blocksIncomingRequests`), not covered here.
     func testPickerRequestsAreDroppedWhenBlocked() {
         for request in [MenuBarRequest.addPhotos, .addScreenshots] {
             let router = MenuBarRouter()
