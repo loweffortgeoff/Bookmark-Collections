@@ -8,6 +8,8 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 #### Added (2026-12-18, Chapter 5: My Tucks)
 
+- Fixed a Mac crash after opening a web link from My Tucks.
+
 - My Tucks shows one, three or six saved items from Recently Added, Favorites, a collection or Forgotten. Each widget has its own Show Previews setting, off by default. Tap an item to open it against the current library.
 - The app refreshes a local widget snapshot after saves, sync imports and activation. Shares made while Tucked is closed and newly eligible Forgotten items may appear after the next activation and WidgetKit refresh.
 

@@ -115,6 +115,7 @@ struct BookmarkCollectionsApp: App {
     private static func seedUITestLibrary(in context: ModelContext) {
         let collection = BookmarkCollection(name: "Reading", sortPosition: 0)
         let active = Bookmark(
+            id: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!,
             urlString: "https://example.com/seeded-active",
             normalizedURLString: "https://example.com/seeded-active"
         )

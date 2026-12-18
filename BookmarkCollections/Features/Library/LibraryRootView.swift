@@ -261,7 +261,7 @@ struct LibraryRootView: View {
                 perform { try repository.markOpened(bookmark) }
                 RouteTrace.log("presented", delivery: delivery, action: "bookmark-snippet")
             case let .link(bookmark, url):
-                openURL(url) { accepted in
+                let completion = WidgetRouteResolution.linkCompletion { accepted in
                     guard accepted else {
                         RouteTrace.log("handoff-refused", delivery: delivery, action: "bookmark-link")
                         return
@@ -269,6 +269,7 @@ struct LibraryRootView: View {
                     perform { try repository.markOpened(bookmark) }
                     RouteTrace.log("handed-off", delivery: delivery, action: "bookmark-link")
                 }
+                openURL(url, completion: completion)
             case .unavailable, .invalidLink:
                 RouteTrace.log("unavailable", delivery: delivery, action: route.actionName)
                 errorMessage = String(localized: "This item is no longer available in Tucked.")

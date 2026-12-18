@@ -9,6 +9,19 @@ import XCTest
 final class WidgetRouteTests: XCTestCase {
     private let id = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
 
+    func testLinkCompletionReturnsToMainActorFromBackgroundQueue() async {
+        for accepted in [true, false] {
+            let result: Bool = await withCheckedContinuation { continuation in
+                let callback = WidgetRouteResolution.linkCompletion { value in
+                    MainActor.assertIsolated()
+                    continuation.resume(returning: value)
+                }
+                DispatchQueue.global().async { callback(accepted) }
+            }
+            XCTAssertEqual(result, accepted)
+        }
+    }
+
     // MARK: - Parser (critique C12)
 
     func testControlTargetsOpenOnlyTheirIntendedLibraryAction() {

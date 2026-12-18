@@ -11,6 +11,16 @@ enum WidgetRouteResolution {
     /// The saved link is not a web URL Tucked can hand to the browser.
     case invalidLink
 
+    // Launch Services can invoke SwiftUI's completion on its own queue.
+    // Only the acceptance flag crosses back to the library's main actor.
+    static func linkCompletion(
+        _ handle: @escaping @MainActor @Sendable (Bool) -> Void
+    ) -> @Sendable (Bool) -> Void {
+        { accepted in
+            Task { @MainActor in handle(accepted) }
+        }
+    }
+
     /// `bookmarks` must be sorted oldest first, as the library query is, so
     /// a duplicate id resolves to the oldest active row, like
     /// `IntentLibrary.activeBookmark(id:)`.
