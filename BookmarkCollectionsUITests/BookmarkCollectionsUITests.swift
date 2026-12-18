@@ -345,12 +345,20 @@ final class BookmarkCollectionsUITests: XCTestCase {
         // Scope to the open pop-up: the File menu carries the same titles.
         let items = menu.descendants(matching: .menuItem)
         XCTAssertTrue(items["Add Photos…"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertTrue(items["Add Screenshots…"].exists)
         XCTAssertTrue(items["Add Image Files…"].exists)
         XCTAssertTrue(items["Add from Clipboard"].exists)
         XCTAssertFalse(items["Settings"].exists, "The Mac reaches Settings from the sidebar and ⌘, (spec §4.1).")
         app.typeKey(.escape, modifierFlags: [])
+
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertTrue(app.menuItems["Add Photos…"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertTrue(app.menuItems["Add Screenshots…"].exists)
+        XCTAssertTrue(app.menuItems["Add Image Files…"].exists)
+        app.typeKey(.escape, modifierFlags: [])
         #else
         XCTAssertTrue(app.buttons["Add Photos…"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertTrue(app.buttons["Add Screenshots…"].exists)
         XCTAssertTrue(app.buttons["Add Image Files…"].exists)
         XCTAssertTrue(app.buttons["Add from Clipboard"].exists)
         if UIDevice.current.userInterfaceIdiom == .phone {

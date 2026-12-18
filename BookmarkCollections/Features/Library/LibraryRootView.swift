@@ -30,10 +30,9 @@ struct LibraryRootView: View {
     @Environment(SyncHealthMonitor.self) private var syncHealth
     @Environment(\.scenePhase) private var scenePhase
     @State private var isAddingImages = false
-    @State private var photoPicker: ImageLibraryPicker?
-    /// The collection a picker files into, fixed when the picker opens,
-    /// since the destination can change before it returns (spec §5.2).
-    @State private var imageImportTarget: BookmarkCollection?
+    /// The collection the Files picker files into, fixed when it opens.
+    @State private var fileImportTarget: BookmarkCollection?
+    @State private var photoPresentation = ImagePickerPresentation()
     @State private var imageScanRunToken = 0
     #if os(iOS)
     @State private var pendingClipboardSave = false
@@ -137,8 +136,8 @@ struct LibraryRootView: View {
             }
             .modifier(ImageImportPickers(
                 isAddingImages: $isAddingImages,
-                photoPicker: $photoPicker,
-                target: imageImportTarget,
+                fileImportTarget: fileImportTarget,
+                photoPresentation: $photoPresentation,
                 perform: perform,
                 onSummary: handleImageImport,
                 onError: { errorMessage = $0 }
@@ -215,7 +214,7 @@ struct LibraryRootView: View {
     /// a delete confirmation.
     private var blocksIncomingRequests: Bool {
         sheet?.blocksAppActions == true
-            || photoPicker != nil || isAddingImages
+            || photoPresentation.isPresented || isAddingImages
             || permanentlyDeleting != nil || deletingCollection != nil || emptyingRecentlyDeleted
     }
 
@@ -443,18 +442,16 @@ struct LibraryRootView: View {
     /// New images and clipboard items go into the open collection, and into
     /// no collection from any other destination (the F22 rule).
     private var menuTargetCollection: BookmarkCollection? {
-        guard case let .collection(id) = destination else { return nil }
-        return collections.first { $0.id == id }
+        ImagePickerPresentation.targetCollection(for: destination, in: collections)
     }
 
     private func addImages() {
-        imageImportTarget = menuTargetCollection
+        fileImportTarget = menuTargetCollection
         isAddingImages = true
     }
 
     private func addPhotos(_ picker: ImageLibraryPicker) {
-        imageImportTarget = menuTargetCollection
-        photoPicker = picker
+        photoPresentation.present(picker, destination: destination, collections: collections)
     }
 
     private func addFromClipboard(into collection: BookmarkCollection?) {
@@ -541,14 +538,14 @@ struct LibraryRootView: View {
         let sheetIsOpen = sheet != nil
         let selected = sheetIsOpen ? nil : visibleCommandBookmark
         return BookmarkCommandActions(
-            addLink: { if sheet == nil { sheet = .addBookmark() } },
-            addImages: { if !blocksIncomingRequests { addImages() } },
-            addPhotos: { if !blocksIncomingRequests { addPhotos(.photos) } },
-            addScreenshots: { if !blocksIncomingRequests { addPhotos(.screenshots) } },
-            addFromClipboard: { if sheet == nil { addFromClipboard(into: menuTargetCollection) } },
+            addLink: { if sheet == nil && !blocksIncomingRequests { sheet = .addBookmark() } },
+            addImages: { if sheet == nil && !blocksIncomingRequests { addImages() } },
+            addPhotos: { if sheet == nil && !blocksIncomingRequests { addPhotos(.photos) } },
+            addScreenshots: { if sheet == nil && !blocksIncomingRequests { addPhotos(.screenshots) } },
+            addFromClipboard: { if sheet == nil && !blocksIncomingRequests { addFromClipboard(into: menuTargetCollection) } },
             focusSearch: { isSearchPresented = true },
-            newCollection: { if sheet == nil { sheet = .newCollection } },
-            newSnippet: { if sheet == nil { sheet = .snippetEditor(nil) } },
+            newCollection: { if sheet == nil && !blocksIncomingRequests { sheet = .newCollection } },
+            newSnippet: { if sheet == nil && !blocksIncomingRequests { sheet = .snippetEditor(nil) } },
             selectedBookmark: selected,
             canDeleteSelected: selected != nil && selected?.deletedAt == nil,
             openSelected: {

@@ -13,8 +13,8 @@ import SwiftUI
 struct ImageImportPickers: ViewModifier {
     @Environment(\.modelContext) private var modelContext
     @Binding var isAddingImages: Bool
-    @Binding var photoPicker: ImageLibraryPicker?
-    let target: BookmarkCollection?
+    let fileImportTarget: BookmarkCollection?
+    @Binding var photoPresentation: ImagePickerPresentation
     /// Runs a throwing import and shows its error, or the paywall at the limit.
     let perform: (() throws -> Void) -> Void
     let onSummary: (ImportSummary, Int) -> Void
@@ -24,15 +24,15 @@ struct ImageImportPickers: ViewModifier {
 
     private var isAddingPhotos: Binding<Bool> {
         Binding(
-            get: { photoPicker == .photos },
-            set: { if !$0, photoPicker == .photos { photoPicker = nil } }
+            get: { photoPresentation.activePicker == .photos },
+            set: { if !$0 { photoPresentation.dismiss(.photos) } }
         )
     }
 
     private var isAddingScreenshots: Binding<Bool> {
         Binding(
-            get: { photoPicker == .screenshots },
-            set: { if !$0, photoPicker == .screenshots { photoPicker = nil } }
+            get: { photoPresentation.activePicker == .screenshots },
+            set: { if !$0 { photoPresentation.dismiss(.screenshots) } }
         )
     }
 
@@ -47,7 +47,7 @@ struct ImageImportPickers: ViewModifier {
                 case let .success(urls):
                     perform {
                         let summary = try ImageImportService(context: modelContext)
-                            .importImages(at: urls, into: target)
+                            .importImages(at: urls, into: fileImportTarget)
                         onSummary(summary, urls.count)
                     }
                 case let .failure(error):
@@ -80,7 +80,7 @@ struct ImageImportPickers: ViewModifier {
     }
 
     private func importPhotos(_ selection: [PhotosPickerItem]) {
-        let target = target
+        let target = photoPresentation.targetCollection
         Task {
             let summary = await ImageImportService(context: modelContext).importItems(
                 count: selection.count,

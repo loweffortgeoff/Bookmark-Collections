@@ -8,7 +8,8 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 #### Added (2026-12-17, Chapter 2: Add Screenshots)
 
-- Added: Add Screenshots… beside Add Photos… in the Add menu and the Mac File menu. Uses separate static PhotosUI pickers (`.images` and `.screenshots`) with multi-selection, importing through the existing image path (limits, partial failures, OCR). Branch `feature/v1.4-add-screenshots`.
+- Added: Add Screenshots… beside Add Photos… in the Add menu and the Mac File menu. Uses separate static PhotosUI pickers (`.images` and `.screenshots`) with multi-selection and captured target collections (`ImagePickerPresentation`), importing through the existing image path (limits, partial failures, OCR). Branch `feature/v1.4-add-screenshots`.
+- Verified (2026-12-17): macOS unit suite 455 passed (16 expected skips, 0 failures), iOS Simulator focused unit tests 29/29 (`ScreenshotPickerTests`, `ImageImportTests`, `WidgetRouteTests`, `QuickActionRoutingTests`), `testAddMenuOffersPhotosFilesAndClipboard` passed on macOS and iOS Simulator, signed iOS and native macOS Debug builds pass. Geoff verified the full plan 2.4 pass on iPhone 17 Pro (iOS 27.4) and Mac (alternating pickers, cancel, collection target, reselection, multi-import, OCR search + Get Info, Mac File/Add menus and Files import outside Photos).
 
 ### 1.3.0 — 2026-12-11 (iOS and macOS, build 20)
 
