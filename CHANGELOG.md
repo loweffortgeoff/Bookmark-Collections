@@ -6,6 +6,10 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### 1.4.0 — in progress
 
+#### Added (2026-12-18, Chapter 4: Quick Tuck)
+
+- Added: Quick Tuck Home Screen and Mac desktop/Notification Center widget (`QuickTuckWidget`, replacing the Chapter 1 `RouteProbeWidget`). Small shows a 2×2 grid of Add Link, Add Photos, Add Screenshots, and New Snippet; Medium adds Search and displays all five localized labels. Shares action definitions (`TuckedControlTarget`) and custom-scheme URL routes with controls, plus an explicit `openLibrary` (`com.loweffortapps.tucked://route/v1/open`) background-tap route that brings or reopens Tucked without disturbing open sheets. Branch `feature/v1.4-quick-tuck`.
+
 #### Added (2026-12-17, Chapter 3 controls)
 
 - Control Center now offers Add Link, Add Photos, Add Screenshots and New Snippet alongside Search Tucked. Each control opens its editor, picker or search field and requires device authentication when locked.

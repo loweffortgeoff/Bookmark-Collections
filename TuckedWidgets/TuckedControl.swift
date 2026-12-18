@@ -53,6 +53,20 @@ extension TuckedControlTarget {
         }
     }
 
+    var quickTuckLabel: LocalizedStringResource {
+        switch self {
+        case .addLink: "Add Link"
+        case .addPhotos: "Add Photos"
+        case .addScreenshots: "Add Screenshots"
+        case .newSnippet: "New Snippet"
+        case .search: "Search"
+        }
+    }
+
+    var accessibilityLabel: LocalizedStringResource {
+        galleryTitle
+    }
+
     var symbol: String {
         switch self {
         case .addLink: "link.badge.plus"

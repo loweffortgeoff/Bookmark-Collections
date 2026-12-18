@@ -4,7 +4,7 @@ import WidgetKit
 @main
 struct TuckedWidgetsBundle: WidgetBundle {
     var body: some Widget {
-        RouteProbeWidget()
+        QuickTuckWidget()
         if #available(iOS 18.0, macOS 26.0, *) {
             SearchControl()
             AddLinkControl()

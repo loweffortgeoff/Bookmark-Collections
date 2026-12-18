@@ -34,6 +34,9 @@ final class WidgetRouteTests: XCTestCase {
     func testBuiltURLsRoundTrip() {
         XCTAssertEqual(TuckedRoute.action(.search).url.absoluteString, "com.loweffortapps.tucked://route/v1/search")
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.action(.search).url), .action(.search))
+        XCTAssertEqual(TuckedRoute.openLibrary.url.absoluteString, "com.loweffortapps.tucked://route/v1/open")
+        XCTAssertEqual(TuckedRoute(url: TuckedRoute.openLibrary.url), .openLibrary)
+        XCTAssertEqual(TuckedRoute.openLibrary.actionName, "open")
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.bookmark(id).url), .bookmark(id))
     }
 
@@ -41,6 +44,10 @@ final class WidgetRouteTests: XCTestCase {
         let rejected = [
             "com.loweffortapps.tucked://route/v1/%61ddLink",
             "com.loweffortapps.tucked://route/v1/addLink?url=https://example.com",
+            "com.loweffortapps.tucked://route/v1/open/",
+            "com.loweffortapps.tucked://route/v1/open/extra",
+            "com.loweffortapps.tucked://route/v1/open?q=1",
+            "com.loweffortapps.tucked://route/v1/OPEN",
             "https://route/v1/search",
             "COM.LOWEFFORTAPPS.TUCKED://route/v1/search",
             "com.loweffortapps.tucked://other/v1/search",
@@ -127,8 +134,9 @@ final class WidgetRouteTests: XCTestCase {
 
     func testBlockedRouteIsDiscardedNotReplayed() {
         let router = MenuBarRouter()
-        for target in TuckedControlTarget.allCases {
-            router.request(.route(target.route, delivery: UUID()))
+        let routes = TuckedControlTarget.allCases.map(\.route) + [.openLibrary]
+        for route in routes {
+            router.request(.route(route, delivery: UUID()))
             XCTAssertNil(router.consume(blocked: true))
             XCTAssertNil(router.consume(blocked: false))
         }
@@ -136,9 +144,10 @@ final class WidgetRouteTests: XCTestCase {
 
     func testSequentialIdenticalRoutesAreEachDelivered() {
         let router = MenuBarRouter()
-        for target in TuckedControlTarget.allCases {
+        let routes = TuckedControlTarget.allCases.map(\.route) + [.openLibrary]
+        for route in routes {
             for _ in 0..<2 {
-                let request = MenuBarRequest.route(target.route, delivery: UUID())
+                let request = MenuBarRequest.route(route, delivery: UUID())
                 router.request(request)
                 XCTAssertEqual(router.consume(blocked: false), request)
                 XCTAssertNil(router.consume(blocked: false))

@@ -161,6 +161,10 @@ struct LibraryRootView: View {
             }
             return
         }
+        if case .route(.openLibrary, _) = request {
+            present(request)
+            return
+        }
         sheet = nil
         present(request)
     }
@@ -229,6 +233,9 @@ struct LibraryRootView: View {
         switch route {
         case let .action(target):
             present(target.libraryRequest)
+            RouteTrace.log("presented", delivery: delivery, action: route.actionName)
+        case .openLibrary:
+            // Bringing or reopening the library window is the complete action.
             RouteTrace.log("presented", delivery: delivery, action: route.actionName)
         case let .bookmark(id):
             let repository = BookmarkRepository(context: modelContext)

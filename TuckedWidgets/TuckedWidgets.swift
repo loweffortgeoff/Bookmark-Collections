@@ -1,88 +1,103 @@
 import SwiftUI
 import WidgetKit
 
-// Chapter 1 routing spike: a temporary probe widget, not the shipping
-// Quick Tuck layout. It proves URL delivery, per-target hit areas and the
-// bookmark ID route. The ids are the `-ui-testing` seed's fixed image and
-// snippet, plus one id that never exists.
-
-struct RouteProbeEntry: TimelineEntry {
+struct QuickTuckEntry: TimelineEntry {
     let date: Date
 }
 
-struct RouteProbeProvider: TimelineProvider {
-    func placeholder(in context: Context) -> RouteProbeEntry { RouteProbeEntry(date: .now) }
-
-    func getSnapshot(in context: Context, completion: @escaping (RouteProbeEntry) -> Void) {
-        completion(RouteProbeEntry(date: .now))
+struct QuickTuckProvider: TimelineProvider {
+    func placeholder(in context: Context) -> QuickTuckEntry {
+        QuickTuckEntry(date: .now)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<RouteProbeEntry>) -> Void) {
-        completion(Timeline(entries: [RouteProbeEntry(date: .now)], policy: .never))
-    }
-}
-
-enum RouteProbeTarget: CaseIterable {
-    case search, image, snippet, missing
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .search: "Search"
-        case .image: "Image"
-        case .snippet: "Snippet"
-        case .missing: "Missing"
-        }
+    func getSnapshot(in context: Context, completion: @escaping (QuickTuckEntry) -> Void) {
+        completion(QuickTuckEntry(date: .now))
     }
 
-    var symbol: String {
-        switch self {
-        case .search: "magnifyingglass"
-        case .image: "photo"
-        case .snippet: "text.quote"
-        case .missing: "questionmark.square.dashed"
-        }
-    }
-
-    var route: TuckedRoute {
-        switch self {
-        case .search: .action(.search)
-        case .image: .bookmark(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)
-        case .snippet: .bookmark(UUID(uuidString: "22222222-2222-2222-2222-222222222222")!)
-        case .missing: .bookmark(UUID(uuidString: "99999999-9999-9999-9999-999999999999")!)
-        }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<QuickTuckEntry>) -> Void) {
+        completion(Timeline(entries: [QuickTuckEntry(date: .now)], policy: .never))
     }
 }
 
-struct RouteProbeView: View {
+struct QuickTuckView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
-    private var targets: [RouteProbeTarget] {
-        family == .systemSmall ? [.search, .image] : RouteProbeTarget.allCases
-    }
+    private let topRow: [TuckedControlTarget] = [.addLink, .addPhotos]
+    private let bottomRow: [TuckedControlTarget] = [.addScreenshots, .newSnippet]
 
     var body: some View {
-        VStack(spacing: 6) {
-            ForEach(targets, id: \.self) { target in
-                Link(destination: target.route.url) {
-                    Label(target.title, systemImage: target.symbol)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 10))
-                }
+        VStack(spacing: 8) {
+            actionRow(topRow)
+            actionRow(bottomRow)
+            if family == .systemMedium {
+                actionTile(.search, showLabel: true)
             }
         }
-        // A tap outside the links opens Search.
-        .widgetURL(TuckedRoute.action(.search).url)
+        // Tapping outside any action tile opens (or reopens on Mac) Tucked's
+        // library without starting a capture action or dismissing open sheets.
+        .widgetURL(TuckedRoute.openLibrary.url)
+    }
+
+    private func actionRow(_ targets: [TuckedControlTarget]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(targets, id: \.self) { target in
+                actionTile(target, showLabel: family == .systemMedium)
+            }
+        }
+    }
+
+    private func actionTile(_ target: TuckedControlTarget, showLabel: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return Link(destination: target.route.url) {
+            Group {
+                if showLabel {
+                    HStack(spacing: 6) {
+                        Image(systemName: target.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(symbolColor)
+                            .widgetAccentable()
+                        Text(target.quickTuckLabel)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                } else {
+                    Image(systemName: target.symbol)
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(symbolColor)
+                        .widgetAccentable()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .background(tileBackground, in: shape)
+            .contentShape(shape)
+        }
+        .accessibilityLabel(Text(target.accessibilityLabel))
+    }
+
+    private var symbolColor: Color {
+        renderingMode == .fullColor ? Color("AccentColor") : .primary
+    }
+
+    private var tileBackground: Color {
+        renderingMode == .fullColor ? Color.primary.opacity(0.06) : Color.primary.opacity(0.12)
     }
 }
 
-struct RouteProbeWidget: Widget {
+struct QuickTuckWidget: Widget {
+    static let kind = "com.loweffortapps.BookmarkCollections.QuickTuck"
+
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "com.loweffortapps.BookmarkCollections.RouteProbe", provider: RouteProbeProvider()) { _ in
-            RouteProbeView()
-                .containerBackground(.fill.tertiary, for: .widget)
+        StaticConfiguration(kind: Self.kind, provider: QuickTuckProvider()) { _ in
+            QuickTuckView()
+                .containerBackground(.background, for: .widget)
         }
-        .configurationDisplayName("Route Probe")
-        .description("Development probe for widget routing.")
+        .configurationDisplayName("Quick Tuck")
+        .description("Add a link, photo, screenshot, or snippet, or search Tucked.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

@@ -4,13 +4,15 @@ import Foundation
 /// the widget extension. It carries only an action name and, for a
 /// bookmark, its UUID: never a URL, title, or other content.
 ///
-/// URL form: `com.loweffortapps.tucked://route/v1/search` and
+/// URL form: `com.loweffortapps.tucked://route/v1/search`,
+/// `com.loweffortapps.tucked://route/v1/open`, and
 /// `com.loweffortapps.tucked://route/v1/bookmark/<UUID>`. Any URL can be
 /// sent by any app, so the parser accepts only these exact shapes, and a
 /// route grants nothing: the app checks the live library before it acts.
 enum TuckedRoute: Equatable, Sendable {
     case action(TuckedControlTarget)
     case bookmark(UUID)
+    case openLibrary
 
     static let scheme = "com.loweffortapps.tucked"
     private static let host = "route"
@@ -25,6 +27,8 @@ enum TuckedRoute: Equatable, Sendable {
             components.path = "/\(Self.version)/\(target.rawValue)"
         case let .bookmark(id):
             components.path = "/\(Self.version)/bookmark/\(id.uuidString)"
+        case .openLibrary:
+            components.path = "/\(Self.version)/open"
         }
         return components.url!
     }
@@ -41,6 +45,8 @@ enum TuckedRoute: Equatable, Sendable {
         // ("//", a trailing "/") are rejected by the exact shapes below.
         guard parts.first == "", parts.count >= 3, parts[1] == Self.version else { return nil }
         switch (parts[2], parts.count) {
+        case ("open", 3):
+            self = .openLibrary
         case let (name, 3):
             guard let target = TuckedControlTarget(rawValue: String(name)) else { return nil }
             self = .action(target)
@@ -60,6 +66,7 @@ enum TuckedRoute: Equatable, Sendable {
         switch self {
         case let .action(target): target.rawValue
         case .bookmark: "bookmark"
+        case .openLibrary: "open"
         }
     }
 }
