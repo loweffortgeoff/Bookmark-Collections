@@ -120,6 +120,7 @@
 		AA10000000000000000000B5 /* Exceptions for "BookmarkCollections" folder in "TuckedWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Widgets/MyTucksCache.swift,
 				Widgets/OpenTuckedIntent.swift,
 				Widgets/RouteTrace.swift,
 				Widgets/TuckedRoute.swift,

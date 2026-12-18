@@ -13,6 +13,7 @@ enum TuckedRoute: Equatable, Sendable {
     case action(TuckedControlTarget)
     case bookmark(UUID)
     case openLibrary
+    case recent, favorites, forgotten, collection(UUID)
 
     static let scheme = "com.loweffortapps.tucked"
     private static let host = "route"
@@ -27,6 +28,10 @@ enum TuckedRoute: Equatable, Sendable {
             components.path = "/\(Self.version)/\(target.rawValue)"
         case let .bookmark(id):
             components.path = "/\(Self.version)/bookmark/\(id.uuidString)"
+        case .recent, .favorites, .forgotten:
+            components.path = "/\(Self.version)/source/\(actionName)"
+        case let .collection(id):
+            components.path = "/\(Self.version)/collection/\(id.uuidString)"
         case .openLibrary:
             components.path = "/\(Self.version)/open"
         }
@@ -50,6 +55,16 @@ enum TuckedRoute: Equatable, Sendable {
         case let (name, 3):
             guard let target = TuckedControlTarget(rawValue: String(name)) else { return nil }
             self = .action(target)
+        case ("source", 4):
+            switch parts[3] {
+            case "recent": self = .recent
+            case "favorites": self = .favorites
+            case "forgotten": self = .forgotten
+            default: return nil
+            }
+        case ("collection", 4):
+            guard let id = UUID(uuidString: String(parts[3])) else { return nil }
+            self = .collection(id)
         case ("bookmark", 4):
             let raw = String(parts[3])
             // Canonical form only: the uppercase string `UUID` produces.
@@ -65,6 +80,10 @@ enum TuckedRoute: Equatable, Sendable {
     var actionName: String {
         switch self {
         case let .action(target): target.rawValue
+        case .recent: "recent"
+        case .favorites: "favorites"
+        case .forgotten: "forgotten"
+        case .collection: "collection"
         case .bookmark: "bookmark"
         case .openLibrary: "open"
         }

@@ -192,6 +192,10 @@ final class ShareCaptureModel: ObservableObject {
         do {
             _ = try saveAction(capture, collectionID, favorite)
             state = .saved
+            CFNotificationCenterPostNotification(
+                CFNotificationCenterGetDarwinNotifyCenter(),
+                CFNotificationName(ModelContainerFactory.shareSaved as CFString), nil, nil, true
+            )
             onComplete()
         } catch let error as BookmarkRepository.LimitError where error == .limitReached {
             shareSaveLogger.notice("Save blocked by the free bookmark limit")

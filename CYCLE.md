@@ -15,5 +15,6 @@
   - Show Desktop — When the destination app was already active, both Tucked and Apple Notes received the click while their windows stayed offscreen. Both returned onscreen from Finder. Geoff accepted this as a macOS limitation at Chapter 4 close.
   - Mac accessibility and appearance — Both sizes exposed labeled buttons in reading order. Dark appearance checked live. Light, accented and enlarged labels checked in an isolated SwiftUI render only. Tab stayed on the Notification Center window. See Chapter 6 for remaining checks.
 - [ ] 5. Deliver My Tucks in three sizes with four sources, private defaults, refresh and stale-item handling. Open items through the Chapter 1 ID route, not `OpenBookmarkIntent`.
+  - 2026-12-18 — Implemented the widget and app-owned snapshot. Mac unit suite passed 445 with 16 skips. iPhone 18 Pro simulator (27.3) passed 13 selection, cache, privacy and routing tests. Signed iOS build passed. Live widget checks and resource measurements remain open in Tucked Testing.
 - [ ] 6. Run cross-platform regression, accessibility and device checks from Tucked Testing. Reconcile any outstanding evidence with Geoff.
   - Quick Tuck on Mac — Verify keyboard focus, spoken VoiceOver order, larger text and live light, accented and clear appearances where available.

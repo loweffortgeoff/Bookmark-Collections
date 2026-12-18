@@ -6,6 +6,11 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### 1.4.0 — in progress
 
+#### Added (2026-12-18, Chapter 5: My Tucks)
+
+- My Tucks shows one, three or six saved items from Recently Added, Favorites, a collection or Forgotten. Each widget has its own Show Previews setting, off by default. Tap an item to open it against the current library.
+- The app refreshes a local widget snapshot after saves, sync imports and activation. Shares made while Tucked is closed and newly eligible Forgotten items may appear after the next activation and WidgetKit refresh.
+
 #### Added (2026-12-18, Chapter 4: Quick Tuck)
 
 - Added: Quick Tuck Home Screen and Mac desktop/Notification Center widget (`QuickTuckWidget`, replacing the Chapter 1 `RouteProbeWidget`). Small shows a 2×2 grid of Add Link, Add Photos, Add Screenshots, and New Snippet; Medium adds Search and displays all five localized labels. Shares action definitions (`TuckedControlTarget`) and custom-scheme URL routes with controls, plus an explicit `openLibrary` (`com.loweffortapps.tucked://route/v1/open`) background-tap route that brings or reopens Tucked without disturbing open sheets. Branch `feature/v1.4-quick-tuck`.

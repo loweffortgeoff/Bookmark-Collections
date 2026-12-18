@@ -19,6 +19,7 @@ struct LibraryContentView: View {
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 SpotlightSync.shared.schedule()
+                MyTucksRefresh.shared.schedule()
                 let repository = BookmarkRepository(context: context)
                 try? repository.reconcileDuplicates()
                 _ = try? repository.repairSystemImageTitles()

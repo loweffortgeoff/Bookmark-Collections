@@ -515,7 +515,9 @@ final class BookmarkCollectionsUITests: XCTestCase {
 
     private func showSidebarIfNeeded() {
         #if !os(macOS)
-        let backButton = app.navigationBars.buttons["Bookmarks"]
+        let backButton = app.navigationBars.buttons.matching(
+            NSPredicate(format: "identifier == %@ OR label == %@", "BackButton", "Bookmarks")
+        ).firstMatch
         if backButton.exists {
             activate(backButton)
         }

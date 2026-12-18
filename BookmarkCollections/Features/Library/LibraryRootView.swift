@@ -234,6 +234,16 @@ struct LibraryRootView: View {
         case let .action(target):
             present(target.libraryRequest)
             RouteTrace.log("presented", delivery: delivery, action: route.actionName)
+        case .recent: present(.destination(.allItems))
+        case .favorites: present(.destination(.favorites))
+        case .forgotten: present(.destination(.forgotten))
+        case let .collection(id):
+            guard collections.contains(where: { $0.id == id }) else {
+                errorMessage = String(localized: "Collection unavailable. Edit the widget to choose another collection.")
+                MyTucksRefresh.shared.schedule()
+                return
+            }
+            present(.destination(.collection(id)))
         case .openLibrary:
             // Bringing or reopening the library window is the complete action.
             RouteTrace.log("presented", delivery: delivery, action: route.actionName)
@@ -262,6 +272,7 @@ struct LibraryRootView: View {
             case .unavailable, .invalidLink:
                 RouteTrace.log("unavailable", delivery: delivery, action: route.actionName)
                 errorMessage = String(localized: "This item is no longer available in Tucked.")
+                MyTucksRefresh.shared.schedule()
                 WidgetCenter.shared.reloadAllTimelines()
             }
         }
