@@ -4,7 +4,13 @@ The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) re
 
 Significant decisions made during development, logged for future reference.
 
-## 2026-12-17 (v1.4.0: hold Add Screenshots out of the release)
+## 2026-12-17 (v1.4.0: restore Add Screenshots with separate static `.photosPicker` modifiers)
+
+- **Decision:** Keep Add Screenshots in v1.4.0 (Add menu, Mac File menu, all five controls, and Quick Tuck's original 4-small / 5-medium layout). Present Photos and Screenshots through two separate static `.photosPicker` modifiers (`matching: .images` and `matching: .screenshots`) in `ImageImportPickers` rather than switching `matching:` dynamically on one modifier. Supersedes the earlier 2026-12-17 hold-out decision below.
+- **Why:** Re-investigation showed the earlier simulator failure was a false negative: the simulator test image lacked `PHAssetMediaSubtype.photoScreenshot` (`mediaSubtypes = 0`, `smartAlbumScreenshots = 0`) even though Photos labeled it "Screenshot" in accessibility. With a genuine `photoScreenshot` asset, `PHPickerFilter.screenshots` works on both iOS 27.2 and iOS 27.3 simulators (including with zero Photos permissions). Replacing the single dynamic `.photosPicker` modifier from `427d5fc` with two separate static modifiers fixed physical-device behavior: Geoff verified on both his iPhone 17 Pro (iOS 27.4) and iPhone 17 that Add Screenshots… shows his screenshots specifically.
+- **Alternative considered:** Leave Add Screenshots held out or wrap UIKit `PHPickerViewController`. Not needed now that separate static SwiftUI `.photosPicker` modifiers work on both iPhones.
+
+## 2026-12-17 (v1.4.0: hold Add Screenshots out of the release — superseded)
 
 - **Decision:** Remove Add Screenshots from v1.4.0. Do not ship the menu item, the control or the Quick Tuck target. Geoff files Apple Feedback; retest the filter on each new iOS build.
 - **Why:** `PHPickerFilter.screenshots` shows the picker titled "Screenshots" with "No Photos" on Geoff's iPhone 17 Pro (iOS 27.4) and on the iOS 27.2 simulator, while the Photos app lists 22 screenshots and the unfiltered picker labels an item "Screenshot". `.all(of: [.images, .screenshots])` and `photoLibrary: .shared()` fail the same way. No public report found. Most likely Apple's side, not confirmed.

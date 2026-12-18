@@ -31,9 +31,6 @@ struct LibraryRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var isAddingImages = false
     @State private var photoPicker: ImageLibraryPicker?
-    #if os(iOS)
-    @State private var uikitDiagnostic: UIKitPhotoPickerDiagnostic?
-    #endif
     /// The collection a picker files into, fixed when the picker opens,
     /// since the destination can change before it returns (spec §5.2).
     @State private var imageImportTarget: BookmarkCollection?
@@ -138,30 +135,14 @@ struct LibraryRootView: View {
             .onChange(of: visibleCommandBookmark?.id) { _, bookmarkID in
                 if bookmarkID == nil { commandBookmark = nil }
             }
-            .modifier(imageImportPickers)
-    }
-
-    private var imageImportPickers: ImageImportPickers {
-        #if os(iOS)
-        ImageImportPickers(
-            isAddingImages: $isAddingImages,
-            photoPicker: $photoPicker,
-            uikitDiagnostic: $uikitDiagnostic,
-            target: imageImportTarget,
-            perform: perform,
-            onSummary: handleImageImport,
-            onError: { errorMessage = $0 }
-        )
-        #else
-        ImageImportPickers(
-            isAddingImages: $isAddingImages,
-            photoPicker: $photoPicker,
-            target: imageImportTarget,
-            perform: perform,
-            onSummary: handleImageImport,
-            onError: { errorMessage = $0 }
-        )
-        #endif
+            .modifier(ImageImportPickers(
+                isAddingImages: $isAddingImages,
+                photoPicker: $photoPicker,
+                target: imageImportTarget,
+                perform: perform,
+                onSummary: handleImageImport,
+                onError: { errorMessage = $0 }
+            ))
     }
 
     private func consumeMenuBarRequest() {
@@ -233,13 +214,8 @@ struct LibraryRootView: View {
     /// or a drop summary (`blocksAppActions`), a Photos or Files picker, or
     /// a delete confirmation.
     private var blocksIncomingRequests: Bool {
-        #if os(iOS)
-        let diagnosticPresented = uikitDiagnostic != nil
-        #else
-        let diagnosticPresented = false
-        #endif
-        return sheet?.blocksAppActions == true
-            || photoPicker != nil || diagnosticPresented || isAddingImages
+        sheet?.blocksAppActions == true
+            || photoPicker != nil || isAddingImages
             || permanentlyDeleting != nil || deletingCollection != nil || emptyingRecentlyDeleted
     }
 
@@ -345,7 +321,6 @@ struct LibraryRootView: View {
                     onNewSnippet: { sheet = .snippetEditor(nil) },
                     onAddPhotos: { addPhotos(.photos) },
                     onAddScreenshots: { addPhotos(.screenshots) },
-                    onUIKitDiagnostic: openUIKitDiagnostic,
                     onAddImages: addImages,
                     onAddFromClipboard: { addFromClipboard(into: $0 ?? menuTargetCollection) },
                     collections: collections,
@@ -480,13 +455,6 @@ struct LibraryRootView: View {
     private func addPhotos(_ picker: ImageLibraryPicker) {
         imageImportTarget = menuTargetCollection
         photoPicker = picker
-    }
-
-    private func openUIKitDiagnostic(_ diagnostic: UIKitPhotoPickerDiagnostic) {
-        #if os(iOS)
-        imageImportTarget = menuTargetCollection
-        uikitDiagnostic = diagnostic
-        #endif
     }
 
     private func addFromClipboard(into collection: BookmarkCollection?) {

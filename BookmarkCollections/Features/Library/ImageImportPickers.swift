@@ -1,10 +1,6 @@
 import PhotosUI
 import SwiftData
 import SwiftUI
-#if os(iOS)
-import UIKit
-import UniformTypeIdentifiers
-#endif
 
 /// The Files and Photos pickers of the library, moved out of
 /// `LibraryRootView`. `target` is the collection captured when a picker
@@ -12,14 +8,12 @@ import UniformTypeIdentifiers
 ///
 /// Uses two separate static `.photosPicker` modifiers (`.images` and
 /// `.screenshots`) rather than mutating `matching:` dynamically on one
-/// modifier, avoiding any SwiftUI filter-caching quirk between presentations.
+/// modifier; a single dynamic modifier showed "No Photos" for screenshots on
+/// physical iOS 27.4 while two static modifiers filter screenshots reliably.
 struct ImageImportPickers: ViewModifier {
     @Environment(\.modelContext) private var modelContext
     @Binding var isAddingImages: Bool
     @Binding var photoPicker: ImageLibraryPicker?
-    #if os(iOS)
-    @Binding var uikitDiagnostic: UIKitPhotoPickerDiagnostic?
-    #endif
     let target: BookmarkCollection?
     /// Runs a throwing import and shows its error, or the paywall at the limit.
     let perform: (() throws -> Void) -> Void
@@ -43,7 +37,7 @@ struct ImageImportPickers: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let base = content
+        content
             .fileImporter(
                 isPresented: $isAddingImages,
                 allowedContentTypes: [.image],
@@ -83,18 +77,6 @@ struct ImageImportPickers: ViewModifier {
                 screenshotSelection = []
                 importPhotos(selection)
             }
-
-        #if os(iOS)
-        base.sheet(item: $uikitDiagnostic) { diagnostic in
-            UIKitPhotoPickerSheet(diagnostic: diagnostic) { results in
-                uikitDiagnostic = nil
-                guard diagnostic == .screenshots, !results.isEmpty else { return }
-                importUIKitResults(results)
-            }
-        }
-        #else
-        base
-        #endif
     }
 
     private func importPhotos(_ selection: [PhotosPickerItem]) {
@@ -109,64 +91,4 @@ struct ImageImportPickers: ViewModifier {
             onSummary(summary, selection.count)
         }
     }
-
-    #if os(iOS)
-    private func importUIKitResults(_ results: [PHPickerResult]) {
-        let target = target
-        let providers = results.map(\.itemProvider)
-        Task {
-            let summary = await ImageImportService(context: modelContext).importItems(
-                count: providers.count,
-                into: target
-            ) { index in
-                let data = await Self.loadImageData(from: providers[index])
-                return ImageImportItem(data: data, title: nil, label: "Screenshot \(index + 1)")
-            }
-            onSummary(summary, providers.count)
-        }
-    }
-
-    private static func loadImageData(from provider: NSItemProvider) async -> Data? {
-        guard provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return nil }
-        return await withCheckedContinuation { continuation in
-            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                continuation.resume(returning: data)
-            }
-        }
-    }
-    #endif
 }
-
-#if os(iOS)
-private struct UIKitPhotoPickerSheet: UIViewControllerRepresentable {
-    let diagnostic: UIKitPhotoPickerDiagnostic
-    let onFinish: ([PHPickerResult]) -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(onFinish: onFinish)
-    }
-
-    func makeUIViewController(context: Context) -> PHPickerViewController {
-        var configuration = PHPickerConfiguration()
-        configuration.selectionLimit = 0
-        configuration.filter = diagnostic.filter
-        let picker = PHPickerViewController(configuration: configuration)
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
-
-    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
-        let onFinish: ([PHPickerResult]) -> Void
-
-        init(onFinish: @escaping ([PHPickerResult]) -> Void) {
-            self.onFinish = onFinish
-        }
-
-        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            onFinish(results)
-        }
-    }
-}
-#endif

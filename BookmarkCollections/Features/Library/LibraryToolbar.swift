@@ -13,7 +13,6 @@ struct LibraryToolbar: ToolbarContent {
     let onNewSnippet: () -> Void
     let onAddPhotos: () -> Void
     let onAddScreenshots: () -> Void
-    var onUIKitDiagnostic: (UIKitPhotoPickerDiagnostic) -> Void = { _ in }
     let onAddImages: () -> Void
     /// Nil means the menu's default target: the open collection, if any.
     let onAddFromClipboard: (BookmarkCollection?) -> Void
@@ -109,15 +108,6 @@ struct LibraryToolbar: ToolbarContent {
                 if horizontalSizeClass == .compact {
                     Divider()
                     Button("Settings", systemImage: "gear", action: onSettings)
-                }
-                Divider()
-                Menu("Screenshot Picker Test", systemImage: "ladybug") {
-                    Button("UIKit PHPicker (.screenshots)") {
-                        onUIKitDiagnostic(.screenshots)
-                    }
-                    Button("UIKit PHPicker (.not(.screenshots))") {
-                        onUIKitDiagnostic(.notScreenshots)
-                    }
                 }
                 #endif
             } label: {
