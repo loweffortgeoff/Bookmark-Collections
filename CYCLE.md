@@ -6,8 +6,8 @@
 - [x] 1. Embed the widget extension on both platforms. Prove authenticated Search control and Search widget delivery into the app, including cold, warm and closed-Mac-window cases, plus the ID-only bookmark route and stale IDs at the 18.0/15.0 targets. Write an evidence note. Stop for Geoff if direct delivery fails.
   - Evidence: [spike note](docs/superpowers/specs/2026-12-17-v1.4.0-routing-spike-evidence.md). Simulator and Mac cases pass; physical iPhone 17 Pro (iOS 27.4) passes widget taps, stale ids and the locked Lock Screen control with Face ID (C6). Open, not blocking: Control Center gallery discovery (recheck in Chapter 3), Mac control (C5), iOS 18 runtime (build-only by decision).
 - [x] 2. Add Screenshots alongside Add Photos and verify filtered multi-selection, cancellation, import limits and OCR.
-  - Held out of v1.4 by decision (Geoff, 2026-12-17; DECISIONS). The PhotosUI screenshots filter shows "No Photos" on iPhone 17 Pro (iOS 27.4) and the iOS 27.2 simulator, while Photos lists 22 screenshots. Code built and tested, then reverted (`fe95118`). Open for Chapter 3/4 kickoff: what, if anything, fills the Add Screenshots slot in the small Quick Tuck layout.
-- [ ] 3. Deliver five controls and verify locked, unlocked and blocked launches. Record Mac control feasibility.
+  - Held out of v1.4 by decision (Geoff, 2026-12-17; DECISIONS). The PhotosUI screenshots filter shows "No Photos" on iPhone 17 Pro (iOS 27.4) and the iOS 27.2 simulator, while Photos lists 22 screenshots. Code built and tested, then reverted (`fe95118`). Search takes its slot in small Quick Tuck (Geoff, 2026-12-17).
+- [ ] 3. Deliver four controls and verify locked, unlocked and blocked launches. Record Mac control feasibility.
 - [ ] 4. Deliver small and medium Quick Tuck on iPhone, iPad and Mac and verify every action.
 - [ ] 5. Deliver My Tucks in three sizes with four sources, private defaults, refresh and stale-item handling. Open items through the Chapter 1 ID route, not `OpenBookmarkIntent`.
 - [ ] 6. Run cross-platform regression, accessibility and device checks from Tucked Testing. Reconcile any outstanding evidence with Geoff.

@@ -8,6 +8,7 @@ Significant decisions made during development, logged for future reference.
 
 - **Decision:** Remove Add Screenshots from v1.4.0. Do not ship the menu item, the control or the Quick Tuck target. Geoff files Apple Feedback; retest the filter on each new iOS build.
 - **Why:** `PHPickerFilter.screenshots` shows the picker titled "Screenshots" with "No Photos" on Geoff's iPhone 17 Pro (iOS 27.4) and on the iOS 27.2 simulator, while the Photos app lists 22 screenshots and the unfiltered picker labels an item "Screenshot". `.all(of: [.images, .screenshots])` and `photoLibrary: .shared()` fail the same way. No public report found. Most likely Apple's side, not confirmed.
+- **Follow-up (Geoff, 2026-12-17):** Search takes the Add Screenshots slot in small Quick Tuck (Add Link and Add Photos above Search and New Snippet). Medium shows the same four with labels. Four controls ship: Add Link, Add Photos, New Snippet and Search.
 - **Alternative considered:** Ship it as is (an always-empty picker), or read the Screenshots album with PhotoKit (needs a Photos access prompt and limited-access handling; spec §3 rules it out). Both rejected by Geoff.
 
 ## 2026-12-11 (v1.3.0 release pass: build 20 and CloudKit Production schema deploy)
