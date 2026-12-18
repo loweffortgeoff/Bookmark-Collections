@@ -23,6 +23,18 @@ enum MenuBarRequest: Equatable {
     case route(TuckedRoute, delivery: UUID)
 }
 
+extension TuckedControlTarget {
+    var libraryRequest: MenuBarRequest {
+        switch self {
+        case .addLink: .addLink(prefilledURL: nil)
+        case .addPhotos: .addPhotos
+        case .addScreenshots: .addScreenshots
+        case .newSnippet: .newSnippet
+        case .search: .search
+        }
+    }
+}
+
 /// Mac Settings › Menu Bar. On by default so existing users keep the item.
 enum MenuBarPreference {
     static let showsItemKey = "showsMenuBarItem"

@@ -9,7 +9,7 @@ import Foundation
 /// sent by any app, so the parser accepts only these exact shapes, and a
 /// route grants nothing: the app checks the live library before it acts.
 enum TuckedRoute: Equatable, Sendable {
-    case search
+    case action(TuckedControlTarget)
     case bookmark(UUID)
 
     static let scheme = "com.loweffortapps.tucked"
@@ -21,8 +21,8 @@ enum TuckedRoute: Equatable, Sendable {
         components.scheme = Self.scheme
         components.host = Self.host
         switch self {
-        case .search:
-            components.path = "/\(Self.version)/search"
+        case let .action(target):
+            components.path = "/\(Self.version)/\(target.rawValue)"
         case let .bookmark(id):
             components.path = "/\(Self.version)/bookmark/\(id.uuidString)"
         }
@@ -41,8 +41,9 @@ enum TuckedRoute: Equatable, Sendable {
         // ("//", a trailing "/") are rejected by the exact shapes below.
         guard parts.first == "", parts.count >= 3, parts[1] == Self.version else { return nil }
         switch (parts[2], parts.count) {
-        case ("search", 3):
-            self = .search
+        case let (name, 3):
+            guard let target = TuckedControlTarget(rawValue: String(name)) else { return nil }
+            self = .action(target)
         case ("bookmark", 4):
             let raw = String(parts[3])
             // Canonical form only: the uppercase string `UUID` produces.
@@ -51,12 +52,13 @@ enum TuckedRoute: Equatable, Sendable {
         default:
             return nil
         }
+        guard url.absoluteString == self.url.absoluteString else { return nil }
     }
 
     /// For logs: the action without the bookmark id.
     var actionName: String {
         switch self {
-        case .search: "search"
+        case let .action(target): target.rawValue
         case .bookmark: "bookmark"
         }
     }

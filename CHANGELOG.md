@@ -6,6 +6,10 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### 1.4.0 — in progress
 
+#### Added (2026-12-17, Chapter 3 controls)
+
+- Control Center now offers Add Link, Add Photos, Add Screenshots and New Snippet alongside Search Tucked. Each control opens its editor, picker or search field and requires device authentication when locked.
+
 #### Added (2026-12-17, Chapter 2: Add Screenshots)
 
 - Added: Add Screenshots… beside Add Photos… in the Add menu and the Mac File menu. Uses separate static PhotosUI pickers (`.images` and `.screenshots`) with multi-selection and captured target collections (`ImagePickerPresentation`), importing through the existing image path (limits, partial failures, OCR). Branch `feature/v1.4-add-screenshots`.

@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftData
 import XCTest
 @testable import BookmarkCollections
@@ -10,14 +11,36 @@ final class WidgetRouteTests: XCTestCase {
 
     // MARK: - Parser (critique C12)
 
+    func testControlTargetsOpenOnlyTheirIntendedLibraryAction() {
+        let expected: [TuckedControlTarget: MenuBarRequest] = [
+            .addLink: .addLink(prefilledURL: nil),
+            .addPhotos: .addPhotos,
+            .addScreenshots: .addScreenshots,
+            .newSnippet: .newSnippet,
+            .search: .search
+        ]
+        XCTAssertEqual(Set(TuckedControlTarget.allCases), Set(expected.keys))
+        XCTAssertFalse(OpenTuckedIntent.isDiscoverable)
+        XCTAssertEqual(OpenTuckedIntent.authenticationPolicy, .requiresLocalDeviceAuthentication)
+        for (target, request) in expected {
+            let route = OpenTuckedIntent(target: target).target.route
+            XCTAssertEqual(route, .action(target))
+            XCTAssertEqual(TuckedRoute(url: route.url), route)
+            XCTAssertEqual(target.libraryRequest, request)
+            XCTAssertNil(TuckedRoute(url: route.url.appendingPathComponent("extra")))
+        }
+    }
+
     func testBuiltURLsRoundTrip() {
-        XCTAssertEqual(TuckedRoute.search.url.absoluteString, "com.loweffortapps.tucked://route/v1/search")
-        XCTAssertEqual(TuckedRoute(url: TuckedRoute.search.url), .search)
+        XCTAssertEqual(TuckedRoute.action(.search).url.absoluteString, "com.loweffortapps.tucked://route/v1/search")
+        XCTAssertEqual(TuckedRoute(url: TuckedRoute.action(.search).url), .action(.search))
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.bookmark(id).url), .bookmark(id))
     }
 
     func testParserRejectsEverythingElse() {
         let rejected = [
+            "com.loweffortapps.tucked://route/v1/%61ddLink",
+            "com.loweffortapps.tucked://route/v1/addLink?url=https://example.com",
             "https://route/v1/search",
             "COM.LOWEFFORTAPPS.TUCKED://route/v1/search",
             "com.loweffortapps.tucked://other/v1/search",
@@ -94,7 +117,7 @@ final class WidgetRouteTests: XCTestCase {
 
     func testLatestPendingRouteWinsAndConsumesOnce() {
         let router = MenuBarRouter()
-        router.request(.route(.search, delivery: UUID()))
+        router.request(.route(.action(.search), delivery: UUID()))
         let latest = MenuBarRequest.route(.bookmark(id), delivery: UUID())
         router.request(latest)
 
@@ -104,19 +127,22 @@ final class WidgetRouteTests: XCTestCase {
 
     func testBlockedRouteIsDiscardedNotReplayed() {
         let router = MenuBarRouter()
-        router.request(.route(.search, delivery: UUID()))
-
-        XCTAssertNil(router.consume(blocked: true))
-        // The blocker is dismissed: nothing fires later.
-        XCTAssertNil(router.consume(blocked: false))
+        for target in TuckedControlTarget.allCases {
+            router.request(.route(target.route, delivery: UUID()))
+            XCTAssertNil(router.consume(blocked: true))
+            XCTAssertNil(router.consume(blocked: false))
+        }
     }
 
     func testSequentialIdenticalRoutesAreEachDelivered() {
         let router = MenuBarRouter()
-        for _ in 0..<2 {
-            let request = MenuBarRequest.route(.search, delivery: UUID())
-            router.request(request)
-            XCTAssertEqual(router.consume(blocked: false), request)
+        for target in TuckedControlTarget.allCases {
+            for _ in 0..<2 {
+                let request = MenuBarRequest.route(target.route, delivery: UUID())
+                router.request(request)
+                XCTAssertEqual(router.consume(blocked: false), request)
+                XCTAssertNil(router.consume(blocked: false))
+            }
         }
     }
 

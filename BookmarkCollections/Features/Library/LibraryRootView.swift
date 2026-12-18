@@ -162,6 +162,10 @@ struct LibraryRootView: View {
             return
         }
         sheet = nil
+        present(request)
+    }
+
+    private func present(_ request: MenuBarRequest) {
         switch request {
         case let .route(route, delivery):
             RouteTrace.log("admitted", delivery: delivery, action: route.actionName)
@@ -223,9 +227,8 @@ struct LibraryRootView: View {
     /// shown or handed to the browser.
     private func performRoute(_ route: TuckedRoute, delivery: UUID) {
         switch route {
-        case .search:
-            destination = .allItems
-            isSearchPresented = true
+        case let .action(target):
+            present(target.libraryRequest)
             RouteTrace.log("presented", delivery: delivery, action: route.actionName)
         case let .bookmark(id):
             let repository = BookmarkRepository(context: modelContext)

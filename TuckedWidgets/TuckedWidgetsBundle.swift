@@ -7,6 +7,10 @@ struct TuckedWidgetsBundle: WidgetBundle {
         RouteProbeWidget()
         if #available(iOS 18.0, macOS 26.0, *) {
             SearchControl()
+            AddLinkControl()
+            AddPhotosControl()
+            AddScreenshotsControl()
+            NewSnippetControl()
         }
     }
 }

@@ -4,18 +4,18 @@ import Foundation
 /// The places a control can open. Compiled into the app and the widget
 /// extension, as Apple requires for a control's `OpenIntent`.
 enum TuckedControlTarget: String, AppEnum {
-    case search
+    case addLink, addPhotos, addScreenshots, newSnippet, search
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Tucked Action")
     static let caseDisplayRepresentations: [TuckedControlTarget: DisplayRepresentation] = [
+        .addLink: DisplayRepresentation(title: "Add Link"),
+        .addPhotos: DisplayRepresentation(title: "Add Photos"),
+        .addScreenshots: DisplayRepresentation(title: "Add Screenshots"),
+        .newSnippet: DisplayRepresentation(title: "New Snippet"),
         .search: DisplayRepresentation(title: "Search")
     ]
 
-    var route: TuckedRoute {
-        switch self {
-        case .search: .search
-        }
-    }
+    var route: TuckedRoute { .action(self) }
 }
 
 /// The action behind the Tucked controls. The system brings Tucked forward

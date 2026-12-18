@@ -45,7 +45,7 @@ enum RouteProbeTarget: CaseIterable {
 
     var route: TuckedRoute {
         switch self {
-        case .search: .search
+        case .search: .action(.search)
         case .image: .bookmark(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)
         case .snippet: .bookmark(UUID(uuidString: "22222222-2222-2222-2222-222222222222")!)
         case .missing: .bookmark(UUID(uuidString: "99999999-9999-9999-9999-999999999999")!)
@@ -71,7 +71,7 @@ struct RouteProbeView: View {
             }
         }
         // A tap outside the links opens Search.
-        .widgetURL(TuckedRoute.search.url)
+        .widgetURL(TuckedRoute.action(.search).url)
     }
 }
 
