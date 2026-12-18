@@ -9,15 +9,12 @@ struct SettingsView: View {
     @Environment(Storefront.self) private var storefront
     @Environment(SyncHealthMonitor.self) private var syncHealth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Bindable var files: SettingsFilePresentation
     let onPaywall: () -> Void
 
-    @State private var isImporting = false
-    @State private var importSummary: ImportSummary?
     @State private var exportDocument: ExportFileDocument?
     @State private var exportType: UTType = .json
     @State private var exportFilename = "Tucked Bookmarks"
-    @State private var isExporting = false
-    @State private var isPreparingExport = false
     @State private var errorMessage: String?
     @State private var showsBrokenLinkCheck = false
     #if os(macOS)
@@ -50,10 +47,10 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.importLinks")
                     Button("Export HTML", systemImage: "safari", action: exportHTML)
                         .accessibilityIdentifier("settings.exportHTML")
-                        .disabled(isPreparingExport)
+                        .disabled(files.isPreparingExport)
                     Button("Export JSON", systemImage: "archivebox", action: exportJSON)
                         .accessibilityIdentifier("settings.exportJSON")
-                        .disabled(isPreparingExport)
+                        .disabled(files.isPreparingExport)
                     Button("Check for Broken Links", systemImage: "checklist") {
                         showsBrokenLinkCheck = true
                     }
@@ -121,19 +118,22 @@ struct SettingsView: View {
         #if os(macOS)
         .frame(minWidth: 520, idealWidth: 520, minHeight: 480, idealHeight: 500)
         #endif
+        #if DEBUG
+        .onAppear(perform: showUITestImportSummary)
+        #endif
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             syncHealth.start()
             await syncHealth.refresh()
         }
         .fileImporter(
-            isPresented: $isImporting,
+            isPresented: $files.isImporting,
             allowedContentTypes: [.plainText, .json],
             allowsMultipleSelection: false,
             onCompletion: importFiles
         )
         .fileExporter(
-            isPresented: $isExporting,
+            isPresented: $files.isExporting,
             document: exportDocument,
             contentType: exportType,
             defaultFilename: exportFilename,
@@ -143,8 +143,8 @@ struct SettingsView: View {
             BrokenLinkCheckView()
         }
         .sheet(isPresented: importSummaryPresented) {
-            if let importSummary {
-                ImportSummaryView(summary: importSummary)
+            if let summary = files.importSummary {
+                ImportSummaryView(summary: summary)
             }
         }
         .alert("Couldn’t Complete Data Operation", isPresented: errorPresented) {
@@ -172,7 +172,7 @@ struct SettingsView: View {
     }
 
     private func beginImport() {
-        isImporting = true
+        files.isImporting = true
     }
 
     private func importFiles(_ result: Result<[URL], Error>) {
@@ -183,12 +183,12 @@ struct SettingsView: View {
             defer { if accessed { url.stopAccessingSecurityScopedResource() } }
             let data = try Data(contentsOf: url)
             if url.pathExtension.localizedCaseInsensitiveCompare("json") == .orderedSame {
-                importSummary = try LibraryImportService(context: modelContext).importJSON(data)
+                files.importSummary = try LibraryImportService(context: modelContext).importJSON(data)
             } else {
                 guard let text = String(data: data, encoding: .utf8) else {
                     throw SettingsDataError.invalidTextEncoding
                 }
-                importSummary = try LibraryImportService(context: modelContext).importText(text)
+                files.importSummary = try LibraryImportService(context: modelContext).importText(text)
             }
         } catch {
             if error as? BookmarkRepository.LimitError == .limitReached {
@@ -218,14 +218,14 @@ struct SettingsView: View {
     private func prepareExport(type: UTType, filename: String, data: () async throws -> Data) async {
         // A JSON export with images takes a moment; a second tap must not
         // start a second export or reopen the save sheet.
-        guard !isPreparingExport else { return }
-        isPreparingExport = true
-        defer { isPreparingExport = false }
+        guard !files.isPreparingExport else { return }
+        files.isPreparingExport = true
+        defer { files.isPreparingExport = false }
         do {
             exportDocument = ExportFileDocument(data: try await data(), contentType: type)
             exportType = type
             exportFilename = filename
-            isExporting = true
+            files.isExporting = true
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -238,10 +238,24 @@ struct SettingsView: View {
         exportDocument = nil
     }
 
+    #if DEBUG
+    /// UI tests cannot drive the system file panel. This shows the summary a
+    /// finished import leaves, once per launch, so widget routes can be checked over it.
+    private static var didShowUITestImportSummary = false
+
+    private func showUITestImportSummary() {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("-ui-testing"), arguments.contains("-ui-test-import-summary"),
+              !Self.didShowUITestImportSummary else { return }
+        Self.didShowUITestImportSummary = true
+        files.importSummary = ImportSummary(newCount: 1)
+    }
+    #endif
+
     private var importSummaryPresented: Binding<Bool> {
         Binding(
-            get: { importSummary != nil },
-            set: { if !$0 { importSummary = nil } }
+            get: { files.importSummary != nil },
+            set: { if !$0 { files.importSummary = nil } }
         )
     }
 

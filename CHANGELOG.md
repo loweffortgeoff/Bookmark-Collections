@@ -6,6 +6,11 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### 1.4.0 — in progress
 
+#### Fixed (2026-12-18, Chapter 6)
+
+- Search from a widget or control accepts typing in wide iPad layouts, including at the largest text size.
+- Opening a widget or control during a Settings import or export keeps the file panel or import summary in place. Tap again after dismissing it to start a new action.
+
 #### Added (2026-12-18, Chapter 5: My Tucks)
 
 - Fixed a Mac crash after opening a web link from My Tucks.

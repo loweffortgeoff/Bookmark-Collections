@@ -48,7 +48,12 @@ final class BookmarkCollectionsUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("https://example.com/seeded-active")
 
+        #if os(iOS)
+        // The Label's symbol can inherit the same identifier as the notice.
+        let notice = app.staticTexts["addBookmark.existingMatchNotice"].firstMatch
+        #else
         let notice = identified("addBookmark.existingMatchNotice")
+        #endif
         XCTAssertTrue(notice.waitForExistence(timeout: 5), app.debugDescription)
         // macOS exposes static text as the value; iOS as the label.
         let noticeText = notice.label + " " + ((notice.value as? String) ?? "")
@@ -185,6 +190,34 @@ final class BookmarkCollectionsUITests: XCTestCase {
         activate(identified("collectionEditor.save"))
         XCTAssertTrue(identified("collectionEditor").waitForNonExistence(timeout: 3))
     }
+
+    #if os(iOS)
+    func testStaleWidgetLinkShowsUnavailableAndCanBeRestored() throws {
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.allItems"))
+        let card = identified("bookmark.seeded-active")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Delete"))
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+
+        // Deliver the URL an old timeline still holds, without racing WidgetKit.
+        let route = try XCTUnwrap(URL(string: "com.loweffortapps.tucked://route/v1/bookmark/44444444-4444-4444-4444-444444444444"))
+        XCUIDevice.shared.system.open(route)
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.staticTexts["This item is no longer available in Tucked."].waitForExistence(timeout: 5))
+        alert.buttons["OK"].tap()
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.recentlyDeleted"))
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        activateContextMenu(on: card)
+        activate(contextMenuItem("Restore"))
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        showSidebarIfNeeded()
+        activate(destinationElement("destination.favorites"))
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+    }
+    #endif
 
     func testPermanentDeletionRequiresConfirmation() {
         showSidebarIfNeeded()
@@ -515,12 +548,7 @@ final class BookmarkCollectionsUITests: XCTestCase {
 
     private func showSidebarIfNeeded() {
         #if !os(macOS)
-        let backButton = app.navigationBars.buttons.matching(
-            NSPredicate(format: "identifier == %@ OR label == %@", "BackButton", "Bookmarks")
-        ).firstMatch
-        if backButton.exists {
-            activate(backButton)
-        }
+        app.revealLibrarySidebar()
         #endif
     }
 }

@@ -45,12 +45,7 @@ final class PaywallFlowAuditTests: XCTestCase {
         #if os(macOS)
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
         #else
-        let back = app.navigationBars.buttons["Bookmarks"]
-        if back.waitForExistence(timeout: 2) {
-            let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: back)
-            wait(for: [hittable], timeout: 5)
-            back.tap()
-        }
+        app.revealLibrarySidebar()
         #endif
         let gear = app.descendants(matching: .any).matching(identifier: "sidebar.settings").firstMatch
         XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
@@ -111,6 +106,34 @@ final class PaywallFlowAuditTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "Disposable audit snippet")
     }
 
+    #if os(iOS)
+    func testWidgetRouteIsDiscardedOverDraftAndPaywall() throws {
+        let app = launch()
+        let route = try XCTUnwrap(URL(string: "com.loweffortapps.tucked://route/v1/addLink"))
+        let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "https://example.com")).firstMatch
+        add("New Snippet", app: app)
+        let editor = app.textViews["Snippet text"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        editor.typeText("Keep this draft")
+        XCUIDevice.shared.system.open(route)
+        XCTAssertEqual(editor.value as? String, "Keep this draft")
+        app.buttons["Save"].tap()
+        let paywall = app.staticTexts["Ten Bookmarks Is Not Enough"]
+        XCTAssertTrue(paywall.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(route)
+        XCTAssertTrue(paywall.exists)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, "Keep this draft")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(field.waitForExistence(timeout: 2))
+        XCUIDevice.shared.system.open(route)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+    }
+    #endif
+
     func testSettingsUnlockRowOpensPaywallAndOffersRestoreWhenLocked() {
         let app = launch()
         openSettings(app: app)
@@ -122,7 +145,7 @@ final class PaywallFlowAuditTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ten Bookmarks Is Not Enough"].waitForExistence(timeout: 5))
     }
 
-    func testExportRemainsAvailableWhenLocked() {
+    func testExportRemainsAvailableWhenLocked() throws {
         let app = launch()
         openSettings(app: app)
         let export = app.buttons["settings.exportJSON"]
@@ -136,8 +159,16 @@ final class PaywallFlowAuditTests: XCTestCase {
         #else
         // The native Files exporter exposes Cancel to XCTest. Its Save button
         // is visible on screen but absent from the accessibility snapshot.
-        let cancel = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Cancel")).firstMatch
+        // Files can also expose a one-point Cancel proxy before the actual button.
+        let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        let route = try XCTUnwrap(URL(string: "com.loweffortapps.tucked://route/v1/addLink"))
+        XCUIDevice.shared.system.open(route)
+        XCTAssertTrue(cancel.isHittable)
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        XCTAssertTrue(export.isHittable, app.debugDescription)
         #endif
         XCTAssertFalse(app.staticTexts["Ten Bookmarks Is Not Enough"].exists)
     }
@@ -167,7 +198,11 @@ final class PaywallFlowAuditTests: XCTestCase {
         let unlock = app.buttons["Unlock Tucked for Life"]
         XCTAssertTrue(unlock.waitForExistence(timeout: 5))
         XCTAssertTrue(unlock.isEnabled)
-        #if !os(macOS)
+        #if os(macOS)
+        // The restore button can sit below the paywall scroll view's visible bounds.
+        let paywallScroll = app.scrollViews.containing(.button, identifier: "Restore Purchases").firstMatch
+        paywallScroll.scroll(byDeltaX: 0, deltaY: -300)
+        #else
         for _ in 0..<3 {
             if app.buttons["Restore Purchases"].isHittable { break }
             app.scrollViews.firstMatch.swipeUp()

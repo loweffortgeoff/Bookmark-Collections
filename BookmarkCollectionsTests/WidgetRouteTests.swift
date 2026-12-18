@@ -155,6 +155,37 @@ final class WidgetRouteTests: XCTestCase {
         }
     }
 
+    func testSettingsFilePanelsAndSummariesBlockWithoutReplayingWidgetTaps() {
+        let files = SettingsFilePresentation()
+        let settings = SheetDestination.settings(files)
+        let router = MenuBarRouter()
+        func assertBlocked(_ sheet: SheetDestination) {
+            router.request(.route(.bookmark(id), delivery: UUID()))
+            XCTAssertNil(router.consume(blocked: sheet.blocksAppActions))
+            XCTAssertNil(router.consume(blocked: false))
+        }
+
+        XCTAssertFalse(settings.blocksAppActions)
+        files.isImporting = true
+        assertBlocked(settings)
+        files.isImporting = false
+        files.importSummary = ImportSummary(newCount: 1)
+        assertBlocked(settings)
+        files.importSummary = nil
+        XCTAssertFalse(settings.blocksAppActions)
+
+        files.isPreparingExport = true
+        assertBlocked(settings)
+        files.isPreparingExport = false
+        files.isExporting = true
+        assertBlocked(settings)
+        files.isExporting = false
+        XCTAssertFalse(settings.blocksAppActions)
+        assertBlocked(.dropSummary(ImportSummary()))
+        assertBlocked(.paywall)
+        assertBlocked(.snippetEditor(nil))
+    }
+
     func testSequentialIdenticalRoutesAreEachDelivered() {
         let router = MenuBarRouter()
         let routes = TuckedControlTarget.allCases.map(\.route) + [.openLibrary]

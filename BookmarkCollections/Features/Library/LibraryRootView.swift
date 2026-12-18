@@ -17,6 +17,9 @@ struct LibraryRootView: View {
     @State private var destination: LibraryDestination? = .allItems
     @State private var searchText = ""
     @State private var isSearchPresented = false
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @State private var sort: BookmarkSort = .dateAdded
     @State private var ascending = false
     @State private var sheet: SheetDestination?
@@ -37,6 +40,17 @@ struct LibraryRootView: View {
     #if os(iOS)
     @State private var pendingClipboardSave = false
     #endif
+
+    // The collapsed iPad toolbar button can accept a Search route without
+    // exposing an editable field. Keep the native field available in wide layouts.
+    private var searchPlacement: SearchFieldPlacement {
+        #if os(iOS)
+        if horizontalSizeClass == .regular {
+            return .navigationBarDrawer(displayMode: .always)
+        }
+        #endif
+        return .automatic
+    }
 
     var body: some View {
         let pendingRequest = oldestPendingRequest
@@ -181,7 +195,7 @@ struct LibraryRootView: View {
             destination = .allItems
             isSearchPresented = true
         case .settings:
-            sheet = .settings
+            sheet = .settings(SettingsFilePresentation())
         case let .addLink(url):
             sheet = .addBookmark(initialURL: url ?? "")
         case .newSnippet:
@@ -296,7 +310,7 @@ struct LibraryRootView: View {
                 onCreate: { sheet = .newCollection },
                 onEdit: { sheet = .editCollection($0) },
                 onDelete: { deletingCollection = $0 },
-                onSettings: { sheet = .settings }
+                onSettings: { sheet = .settings(SettingsFilePresentation()) }
             )
             .navigationTitle("Bookmarks")
         } detail: {
@@ -333,7 +347,7 @@ struct LibraryRootView: View {
                 withAnimation { focusedBookmarkID = nil }
             }
             .navigationTitle(navigationTitle)
-            .searchable(text: $searchText, isPresented: $isSearchPresented, prompt: "Search bookmarks")
+            .searchable(text: $searchText, isPresented: $isSearchPresented, placement: searchPlacement, prompt: "Search bookmarks")
             .toolbar {
                 LibraryToolbar(
                     sort: $sort,
@@ -346,7 +360,7 @@ struct LibraryRootView: View {
                     onAddFromClipboard: { addFromClipboard(into: $0 ?? menuTargetCollection) },
                     collections: collections,
                     onNewCollection: { sheet = .newCollection },
-                    onSettings: { sheet = .settings },
+                    onSettings: { sheet = .settings(SettingsFilePresentation()) },
                     showEmptyRecentlyDeleted: destination == .recentlyDeleted && hasRecentlyDeletedBookmarks,
                     onEmptyRecentlyDeleted: { emptyingRecentlyDeleted = true },
                     showSurpriseMe: destination != .recentlyDeleted,
@@ -395,8 +409,8 @@ struct LibraryRootView: View {
             CollectionEditor()
         case let .editCollection(collection):
             CollectionEditor(collection: collection)
-        case .settings:
-            SettingsView(onPaywall: { sheet = .paywall })
+        case let .settings(files):
+            SettingsView(files: files, onPaywall: { sheet = .paywall })
         case let .shareBookmark(bookmark):
             ShareBookmarkSheet(bookmark: bookmark)
         case let .snippetEditor(bookmark):

@@ -41,6 +41,7 @@ struct ImportSummaryView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("importSummary.done")
                 }
             }
         }

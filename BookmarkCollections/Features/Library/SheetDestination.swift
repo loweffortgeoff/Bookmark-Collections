@@ -1,4 +1,18 @@
 import Foundation
+import Observation
+
+/// One instance per Settings sheet. The router reads the same state as the file panels.
+@Observable
+final class SettingsFilePresentation {
+    var isImporting = false
+    var importSummary: ImportSummary?
+    var isPreparingExport = false
+    var isExporting = false
+
+    var blocksAppActions: Bool {
+        isImporting || importSummary != nil || isPreparingExport || isExporting
+    }
+}
 
 enum SheetDestination: Identifiable {
     case addBookmark(initialURL: String = "", collectionID: UUID? = nil)
@@ -7,7 +21,7 @@ enum SheetDestination: Identifiable {
     case imageViewer(Bookmark)
     case newCollection
     case editCollection(BookmarkCollection)
-    case settings
+    case settings(SettingsFilePresentation)
     case shareBookmark(Bookmark)
     case snippetEditor(Bookmark?)
     case paywall
@@ -22,10 +36,11 @@ enum SheetDestination: Identifiable {
     }
 
     /// Menu bar and Quick Action requests are dropped while this sheet is up.
-    /// Settings stays replaceable, as before.
+    /// Plain Settings stays replaceable until a file operation starts.
     var blocksAppActions: Bool {
         switch self {
         case .paywall, .dropSummary: true
+        case let .settings(files): files.blocksAppActions
         default: holdsDraft
         }
     }

@@ -9,7 +9,10 @@ final class AccessibilityLayoutTests: XCTestCase {
         app.launch()
         let card = app.buttons["bookmark.22222222-2222-2222-2222-222222222222"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
-        XCTAssertGreaterThan(card.frame.width, app.frame.width * 0.8)
+        // A regular-width split view reserves part of the window for the sidebar.
+        let sidebar = app.navigationBars["Bookmarks"]
+        let sidebarWidth = sidebar.exists ? sidebar.frame.intersection(app.frame).width : 0
+        XCTAssertGreaterThan(card.frame.width, (app.frame.width - sidebarWidth) * 0.8, app.debugDescription)
         let grid = XCTAttachment(screenshot: app.screenshot())
         grid.name = "Largest text populated grid"
         grid.lifetime = .keepAlways
@@ -39,6 +42,20 @@ final class AccessibilityLayoutTests: XCTestCase {
         add(selection)
     }
 
+    func testWidgetSearchAcceptsTypingAtLargestTextSize() throws {
+        let app = XCUIApplication.tucked(["-ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        app.launch()
+        let snippet = app.buttons["bookmark.22222222-2222-2222-2222-222222222222"]
+        XCTAssertTrue(snippet.waitForExistence(timeout: 5))
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "com.loweffortapps.tucked://route/v1/search")))
+        let search = app.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 5) else { return XCTFail(app.debugDescription) }
+        // No tap to focus. Typing must immediately filter the library.
+        search.typeText("Seeded Active")
+        XCTAssertTrue(snippet.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["bookmark.seeded-active"].waitForExistence(timeout: 5))
+    }
+
     func testLargestTextDarkLinkEditorAndSettingsRemainReachable() {
         // iOS ignores an -AppleInterfaceStyle launch argument. Set the
         // simulator's appearance, and restore it for the next test.
@@ -50,7 +67,13 @@ final class AccessibilityLayoutTests: XCTestCase {
         app.launchArguments = ["-ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        if !search.exists {
+            // The iPad toolbar can collapse search to a button.
+            let button = app.buttons["Search"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), app.debugDescription)
+            button.tap()
+        }
+        XCTAssertTrue(search.waitForExistence(timeout: 5), app.debugDescription)
         search.tap()
         // Submit so the keyboard closes; at this size the context menu's
         // lower items otherwise sit under it.
@@ -71,9 +94,7 @@ final class AccessibilityLayoutTests: XCTestCase {
         // sidebar gear (one back tap from All Items on iPhone).
         app.terminate()
         app.launch()
-        let back = app.navigationBars.buttons["Bookmarks"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
-        back.tap()
+        app.revealLibrarySidebar()
         let gear = app.buttons["sidebar.settings"]
         XCTAssertTrue(gear.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(gear.isHittable)

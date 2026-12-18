@@ -36,3 +36,15 @@ extension XCUIApplication {
         return app
     }
 }
+
+#if os(iOS)
+extension XCUIApplication {
+    /// Compact navigation uses a native Back button. A split view may already show the sidebar.
+    func revealLibrarySidebar() {
+        let back = navigationBars.buttons.matching(
+            NSPredicate(format: "identifier == %@ OR label == %@", "BackButton", "Bookmarks")
+        ).firstMatch
+        if back.exists { back.tap() }
+    }
+}
+#endif

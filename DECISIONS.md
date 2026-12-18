@@ -4,6 +4,12 @@ The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) re
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-18 (v1.4.0 widgets and controls)
+
+- **Decision** — Controls require local authentication. Widgets send allowlisted actions or stable IDs. The active library resolves items and checks for blockers at delivery. Settings remains replaceable except during file operations and their import summaries. Blocked actions are discarded.
+- **Why** — A timeline can outlive a bookmark or its old address. A tap must use the current record and leave ongoing work intact. The app publishes one atomic display snapshot with bounded thumbnail data. Each widget strips private details before building a preview-off entry. Share saves and aging into Forgotten may need the next activation and WidgetKit refresh.
+- **Alternative considered** — Sharing a router singleton across processes cannot deliver a request. Reading SwiftData from the widget would require another store client. The snapshot keeps display work independent of local saves.
+
 ## 2026-12-17 (v1.4.0: restore Add Screenshots with separate static `.photosPicker` modifiers)
 
 - **Decision:** Keep Add Screenshots in v1.4.0 (Add menu, Mac File menu, all five controls, and Quick Tuck's original 4-small / 5-medium layout). Present Photos and Screenshots through two separate static `.photosPicker` modifiers (`matching: .images` and `matching: .screenshots`) in `ImageImportPickers` rather than switching `matching:` dynamically on one modifier. Supersedes the earlier 2026-12-17 hold-out decision below.
