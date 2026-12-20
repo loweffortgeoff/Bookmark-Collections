@@ -1,6 +1,6 @@
-# App Store Connect — Current Listing (v1.3.0)
+# App Store Connect — Current Listing (v1.4.0)
 
-Current English listing for Tucked 1.3.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
+Current English listing for Tucked 1.4.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
 
 ## Subtitle (30 characters max)
 Bookmarks, Images & Snippets — 28 characters
@@ -8,25 +8,25 @@ Bookmarks, Images & Snippets — 28 characters
 Rationale: The app name ("Tucked") does not contain any category keywords, so the subtitle carries the primary discovery terms. "Bookmarks", "Images", and "Snippets" name the three item kinds Tucked stores while indexing high-intent searches for bookmark managers, image/screenshot savers, and text snippet tools.
 
 ## Promotional Text (170 characters max)
-Save links, screenshots, and snippets on iPhone, iPad, and Mac. Search text inside screenshots, import from Photos or clipboard, and browse in Grid or List. — 156 characters
+New widgets and controls: tuck a link, photo, screenshot, or snippet in one tap, and keep recent saves, favorites, or forgotten finds in view. — 142 characters
 
 ## What's New
-Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
+Widgets Everywhere — tuck something or find it again without opening Tucked first.
 
-• Search text inside screenshots: Tucked recognizes text in saved images on your device so screenshot text shows up in Search and Spotlight. Open Get Info to copy recognized text or save detected links.
-• More ways to save images: add from Photos, Files, or your clipboard in the + menu, or drag and drop images onto your library on iPad.
-• Compact List view: switch between Grid and List in the Sort menu.
-• Image backups: JSON backups now include your saved images alongside links and snippets. (Update Tucked on your other devices before importing a v1.3 backup.)
-• Refreshed look & custom collection icons: updated cards, frosted badges, warm snippet cards, an indigo brand accent, SF Symbol collection icons, and a sidebar Settings button.
+• Quick Tuck widget: Add Link, Add Photos, Add Screenshots, and New Snippet from your Home Screen. The medium size adds Search.
+• My Tucks widget: keep one, three, or six saves in view from Recently Added, Favorites, a collection, or Forgotten. Tap one to open it. Previews stay hidden until you turn them on.
+• Controls: add Tucked actions and Search to Control Center or your iPhone Lock Screen. A locked device asks you to unlock first.
+• Add Screenshots: pick from only your screenshots in the + menu. Their text becomes searchable.
+• Your work stays put: an open draft or import comes forward instead of being replaced.
 
 ## What's New — macOS
-Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
+Widgets Everywhere — tuck something or find it again without opening Tucked first.
 
-• Search text inside screenshots: Tucked recognizes text in saved images on your Mac so screenshot text shows up in Search and Spotlight. Open Get Info to copy recognized text or save detected links.
-• More ways to save images: add from Photos, Image Files, or your clipboard in the + and File menus, or drag and drop images onto your library.
-• Compact List view: switch between Grid and List from the toolbar or View menu (⌘1 / ⌘2).
-• Image backups: JSON backups now include your saved images alongside links and snippets. (Update Tucked on your other devices before importing a v1.3 backup.)
-• Refreshed look & custom collection icons: updated cards with subtle hover lift, frosted badges, warm snippet cards, an indigo brand accent, SF Symbol collection icons, a sidebar Settings button, and ⌘, even when the window is closed.
+• Quick Tuck widget: Add Link, Add Photos, Add Screenshots, and New Snippet from your desktop or Notification Center. The medium size adds Search.
+• My Tucks widget: keep one, three, or six saves in view from Recently Added, Favorites, a collection, or Forgotten. Click one to open it. Previews stay hidden until you turn them on.
+• Controls: add Tucked actions and Search to Control Center on macOS 26 or later.
+• Add Screenshots: pick from only your screenshots in the + and File menus. Their text becomes searchable.
+• Your work stays put: an open draft or import comes forward instead of being replaced, even when the Tucked window is closed.
 
 ## Description
 Tucked — Save it now. Actually find it later.
@@ -35,7 +35,7 @@ Tucked is a native bookmark library for iPhone, iPad, and Mac. It keeps the link
 
 Three Kinds of Saves in One Place
 • Links: Visual cards with webpage preview images, favicons, titles, and domains. Tucked strips tracking parameters automatically and merges duplicate links.
-• Images & Screenshots: Save images from the Share Sheet, import from Photos, Files, or your clipboard, or drag and drop onto your library on iPad and Mac. On-device text recognition makes screenshot text searchable in Tucked and Spotlight, lets you copy text or save detected links in Get Info, and opens any image in a full-screen zoomable viewer.
+• Images & Screenshots: Save images from the Share Sheet, import from Photos (or only your screenshots), Files, or your clipboard, or drag and drop onto your library on iPad and Mac. On-device text recognition makes screenshot text searchable in Tucked and Spotlight, lets you copy text or save detected links in Get Info, and opens any image in a full-screen zoomable viewer.
 • Text Snippets: Share highlighted text from any app, or write quotes, notes, code, or excerpts directly in Tucked with an optional source URL. Copy the text in one tap or search inside snippet bodies.
 
 Capture From Anywhere
@@ -44,6 +44,11 @@ Capture From Anywhere
 • On iPhone and iPad, Home Screen Quick Actions jump straight to Add Link, Save from Clipboard, New Snippet, or Search.
 • On Mac, Tucked stays in the menu bar (optional in Settings) for quick jumps to Search, Links, Images, and Snippets, or to save a link you copied.
 • Tucked tells you when a link is already in your library, so you do not save it twice.
+
+Widgets & Controls
+• Quick Tuck puts Add Link, Add Photos, Add Screenshots, New Snippet, and Search on your Home Screen, Mac desktop, or Notification Center.
+• My Tucks keeps recent saves, favorites, a collection, or forgotten items in view, with previews off until you turn them on.
+• Controls start a save or search from Control Center on iPhone, iPad, and Mac (macOS 26+), or the iPhone Lock Screen.
 
 Siri, Shortcuts & Spotlight
 • Ask Siri to save a link or snippet, find bookmarks, show recent or favorite saves, or surface forgotten items without leaving what you are doing.
@@ -68,7 +73,7 @@ Built for iPhone, iPad, and Mac
 • No accounts, no subscriptions, no ads, and no analytics.
 
 ## Keywords (100 characters max)
-link,read,later,save,article,clip,collect,folder,organize,screenshot,quote,note,research,url,stash — 98 characters
+link,read,later,save,article,clip,collect,folder,organize,screenshot,quote,note,widget,url,stash — 96 characters
 
 ## Competitor Landscape
 | App | Keyword Themes |
@@ -97,7 +102,7 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 | screenshot | Directly matches Tucked's image Share Sheet capture flow |
 | quote | High-intent use case for text snippets with source URLs |
 | note | Captures users looking for a lightweight place to save links and notes together |
-| research | Captures research-gathering workflows across links, screenshots, and quotes |
+| widget | Matches v1.4.0 Quick Tuck and My Tucks widgets ("bookmark widget", "link widget") |
 | url | Technical synonym for link ("url saver", "url manager") |
 | stash | Natural synonym for "tucked" / link stashing ("link stash", "bookmark stash") |
 
@@ -116,6 +121,8 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 - "research" ↔ "curate"
 
 ## Notes
+
+- 2026-12-20 (v1.4.0 release pass): New Promotional Text (142 chars, platform-neutral so one text serves iOS and macOS), iOS and macOS What's New for Widgets Everywhere (Quick Tuck, My Tucks, controls, Add Screenshots). macOS leaves out the Lock Screen and names macOS 26 for controls. Description adds a Widgets & Controls section and the screenshots-only Photos picker (3,975 of 4,000 characters, so the next addition needs a trim); it uses platform labels, so one Description serves both versions. Keywords swap "research" for "widget". Subtitle unchanged. iOS 1.4.0 Promotional Text, What's New, Description and Keywords saved and read back on 2026-12-20. The connector edits only the iOS version, so Geoff pastes the macOS Promotional Text, What's New, Description, and Keywords by hand.
 
 - 2026-12-11 (v1.3.0 release pass): New Promotional Text (156 chars), iOS and macOS What's New (highlighting searchable screenshots, Photos/Files/clipboard/drop import, Grid/List view, v2 image backups, refreshed look, custom collection icons, and Settings discoverability), and updated Description adding on-device OCR, multi-source image import, custom collection icons, Grid/List view, and image backups. Subtitle and Keywords unchanged.
 

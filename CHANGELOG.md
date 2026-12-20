@@ -4,7 +4,15 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ## Release history
 
-### 1.4.0 — in progress
+### 1.4.0 — 2026-12-20 (iOS and macOS, build 21)
+
+Widgets Everywhere: Quick Tuck and My Tucks widgets, five controls, and Add Screenshots. Merged into `main` from `codex/v1.4-my-tucks` (includes `feature/v1.4-routing-spike`, `-add-screenshots`, `-controls` and `-quick-tuck`). No schema change. Marketing version set to 1.4.0 and build to 21 in the release pass.
+
+#### Delivery
+
+- Pre-merge (2026-12-20, Mac mini, macOS 27.3, Xcode 27.3, at `e01262c`): code review found no blockers. Full suites pass: `BookmarkCollections` iOS (iPhone 18 Pro, 27.3) 462 unit (16 expected skips) and 29 UI (1 expected skip); `Tucked Audit` iOS 462 unit (1 expected skip) and 29 UI; macOS 466 unit (16 expected skips) and 29 UI (1 expected skip). The macOS UI runner first needed Automation Mode enabled on the mini.
+- Delivery (2026-12-20, same machine): archived `Tucked Release` for iOS and macOS. App, Share Extension and Widgets Extension read 1.4.0 (21) with team `2R5TZD4XAH` and valid signatures. Both uploads succeeded. App Store Connect lists iOS build 21 (`minOsVersion: 18.0`, `403c832a-8050-467c-acf8-16eadc0fa76b`) and macOS build 21 (`minOsVersion: 15.0`, `cae8ab92-f999-4c80-a7bf-2884b3d32265`), both processed as `VALID`.
+- ASC copy (2026-12-20): iOS 1.4.0 `en-US` Promotional Text, What's New, Description and Keywords saved and read back. macOS 1.4.0 copy is recorded in `ASC_LISTING.md` for Geoff to paste.
 
 #### Fixed (2026-12-18, Chapter 6)
 

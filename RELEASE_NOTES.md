@@ -1,3 +1,20 @@
+# Release Notes — v1.4.0
+
+Theme: Widgets Everywhere — tuck something or find it again without opening Tucked first.
+
+## NEW
+
+- **Quick Tuck widget.** Add Link, Add Photos, Add Screenshots, and New Snippet from your Home Screen, Mac desktop, or Notification Center. The medium size adds Search.
+- **My Tucks widget.** Keep one, three, or six saves in view from Recently Added, Favorites, a collection, or Forgotten. Tap one to open it. Previews stay hidden until you turn on Show Previews for that widget.
+- **Controls.** Add Link, Add Photos, Add Screenshots, New Snippet, and Search Tucked are available in Control Center on iPhone, iPad, and Mac (macOS 26 or later), and on the iPhone Lock Screen. When your device is locked, Tucked asks you to unlock first.
+- **Add Screenshots.** Choose from only your screenshots with Add Screenshots… in the Add menu and the Mac File menu. Text in them becomes searchable like any other saved image.
+
+## IMPROVED
+
+- **Your work stays put.** If a draft, the paywall, or an import is open when you tap a widget or control, Tucked brings that forward instead of replacing it. Tap again when you are done.
+
+---
+
 # Release Notes — v1.3.0
 
 Theme: Save what you saw — searchable screenshots, easier image import, a compact list view, and a fresh look.
