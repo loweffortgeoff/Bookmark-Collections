@@ -19,6 +19,11 @@ both. This is the whole save path — the extension writes bookmarks through the
 same repository and SwiftData container as the app, so a model or repository
 change breaks sharing from Safari without touching an extension file.
 
+The widget extension (`TuckedWidgetsExtension`, v1.4.0) also compiles four app
+files: `Widgets/MyTucksCache.swift`, `Widgets/OpenTuckedIntent.swift`,
+`Widgets/RouteTrace.swift` and `Widgets/TuckedRoute.swift`. The app scheme
+embeds the extension, so the app build covers it.
+
 Use `-destination 'generic/platform=iOS Simulator'` — no simulator boot, faster,
 and still catches compile and link errors for both targets.
 
