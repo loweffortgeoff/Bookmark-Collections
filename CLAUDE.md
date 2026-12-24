@@ -2,11 +2,19 @@
 
 Project notes for BookmarkCollections. General guidelines live in `../CLAUDE.md`.
 
+## Product boundaries
+
+Follow the shared [library contract](README.md#library-contract), [architecture](README.md#architecture) and [backup rules](README.md#import-and-export). Keep Swift 6, iOS/iPadOS 18+, macOS 15+, existing identifiers and system frameworks. Ask Geoff before adding kinds, dependencies, tags, multiple collections per item, webpage archives, browser extensions, collaboration, accounts, services, analytics, alternate sync or new monetization.
+
+- Save locally first through the repositories. Keep Mac Quick Save immediate, preserving existing organization on matches. Keep iOS Share interactive. Reconcile only links with nonempty normalized identity. Preserve independent image and snippet UUIDs, app-only OCR and JSON v2 image payloads. Import v1 and export links only to HTML.
+- Keep Tucked for Life's ten-active-item limit across kinds conditional on product availability. Share reads shared access state. Widgets use a bounded App Group snapshot without CloudKit. Keep authenticated controls, Quick Tuck, My Tucks and separate Photos and Screenshots pickers.
+- Preserve native Grid/List, compiled accent, native sidebar selection, visual-only hover, keyboard and accessibility support. Check compact and wide layouts. Verify live iPad resizing before replacing the width-bucket grid rebuild.
+
 # Development Commands
 
 ## Build Verification
 
-Both schemes must build — `BookmarkCollections` (app) and `BookmarkShareExtension`
+For shared-source changes verify both schemes — `BookmarkCollections` (app) and `BookmarkShareExtension`
 (share extension). Nine app files compile into the extension target:
 
 - `Data/Bookmark.swift`, `Data/BookmarkCollection.swift`, `Data/ModelContainerFactory.swift`
@@ -14,8 +22,7 @@ Both schemes must build — `BookmarkCollections` (app) and `BookmarkShareExtens
   `Domain/MetadataProvider.swift`, `Domain/NormalizedURL.swift`,
   `Domain/ShareStorageDiagnostics.swift`
 
-So an app-only build passes while the share extension is broken. Always verify
-both. This is the whole save path — the extension writes bookmarks through the
+So an app-only build passes while the share extension is broken. Verify both for shared changes. This is the whole save path — the extension writes bookmarks through the
 same repository and SwiftData container as the app, so a model or repository
 change breaks sharing from Safari without touching an extension file.
 
@@ -44,29 +51,17 @@ that makes the first error findable.
 
 ## Testing Notes
 
-- **MacBook: add `-allowProvisioningUpdates` to macOS builds and tests.** The
-  MacBook has no local Mac development profiles, so `-destination
-  'platform=macOS'` fails with "No profiles for
-  'com.loweffortapps.BookmarkCollections' were found" without it (confirmed
-  2026-11-26). iOS Simulator builds don't need it.
+Follow Machines in `~/.claude/CLAUDE.md`. Use a dedicated compatible simulator by UDID and leave other sessions alone. For documentation alone, inspect the diff and run `git diff --check`. For implementation, run relevant automated suites and inspect affected UI with screenshots. Keep the native Mac UI runner signed. Check signed archives for both platforms when packaging.
+
+- **MacBook provisioning.** If local Mac development profiles are missing, add `-allowProvisioningUpdates` for authorized macOS builds and tests. Simulator builds do not need it.
 - **Fresh simulator: the first StoreKit audit run shows a Sandbox sign-in.** On
   a newly created or erased simulator, the first `Tucked Audit` run raises
   "Sign in to Apple Account" and the purchase tests hang. Press Cancel (never
   sign in), stop the run, and rerun; the warmed simulator then passes
   `StorefrontAuditTests` with no dialog (2026-11-26). The same dialog can
   appear on macOS with Geoff's account pre-filled — cancel it.
-- **Expected skips.** Unit suites (`BookmarkCollectionsTests`) skip 16 tests:
-  15 `StorefrontAuditTests` (they run only under `Tucked Audit`) and
-  `ScreenshotSeedTests`. UI suites skip 1:
-  `PaywallFlowAuditTests.testPurchaseClearsRestoreErrorAndUnlocksRunningApp`
-  (also `Tucked Audit` only). Any other skip is new — find out why.
-- **Geoff's Xcode builds a second clone: `~/Developer/Bookmark-Collections`.**
-  Before he does a manual check, make sure that clone is on the branch and
-  commit under test (`git -C ~/Developer/Bookmark-Collections log -1`). On
-  2026-12-11 it was several commits behind, so the first checks ran a build
-  without the feature. To update it from the working checkout without the
-  network: `git -C ~/Developer/Bookmark-Collections pull --ff-only
-  <working checkout> <branch>`.
+- **Expected skips.** `StorefrontAuditTests` and `PaywallFlowAuditTests.testPurchaseClearsRestoreErrorAndUnlocksRunningApp` require `Tucked Audit`. Screenshot seed tests are opt-in. Investigate other skips.
+- **Before manual testing**, confirm the branch and commit in Geoff's actual Xcode clone, including `~/Developer/Bookmark-Collections` if working elsewhere. Never silently switch or update another checkout. Check Finder image drops manually as well as Safari links.
 - **Mac drag checks.** Drag the site icon at the left end of Safari's
   address field, not the address bar: dragging the address bar tears off the
   tab into a new window. Drop on the library's card area. Sidebar collection
@@ -86,10 +81,7 @@ that makes the first error findable.
   signature changes it can fail (for example "perform() returned types not
   declared in method signature") until you remove the action and add it again
   (2026-11-29).
-- **Mac: an App Store copy in `/Applications` hides the dev build's intents.**
-  Same bundle ID, no App Intents, so Shortcuts reports "action could not be
-  found". Remove the App Store copy (Geoff's call) and install the dev build
-  with `scripts/install-mac.sh`.
+- **Mac registration.** Multiple copies with the same bundle ID can expose stale actions. Verify which copy supplies the intents before diagnosing a routing failure. Leave installed apps in place unless Geoff explicitly approves replacement.
 - **Simulator: test intents against a seeded library.** Launch Tucked with
   `-ui-testing` and leave it running. Intents then run inside that process
   and see its in-memory seed (an image, a snippet, and the "Reading"
@@ -111,4 +103,6 @@ that makes the first error findable.
 
 ## Cycle documentation
 
-Follow “Cycle and release records” in `Agents.md`. Root `CYCLE.md` is optional. Draft it at kickoff, tick verified work immediately and retire it at close. Release notes describe customer changes from the changelog and code. Never use them to track store status.
+Follow [Cycle and release records](AGENTS.md#cycle-and-release-records). Draft root `CYCLE.md` only for an agreed cycle, tick verified work immediately and retire it at close. Keep historical decisions and changelogs intact. The release pass owns listing and release notes. Include only customer-visible changes supported by the changelog and diff.
+
+Geoff owns hardware acceptance. A release-ready statement or packaging request counts as sign-off except for explicit outstanding checks. Record agent tests separately. Apply [release verification](README.md#release-verification) to affected schema, entitlements, sync, signing or agreed device cases. Treat the archived matrix as history.

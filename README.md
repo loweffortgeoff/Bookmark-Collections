@@ -24,13 +24,16 @@ See [change history](CHANGELOG.md) for versioned changes and [verification recor
   - App Group `group.com.loweffortapps.BookmarkCollections`
   - CloudKit container `iCloud.com.loweffortapps.BookmarkCollections`
 
-The app bundle identifier is `com.loweffortapps.BookmarkCollections`; the extension is `com.loweffortapps.BookmarkCollections.ShareExtension`. Both targets must use the same App Group and CloudKit container.
+The app (`com.loweffortapps.BookmarkCollections`) and Share (`.ShareExtension` suffix) share the App Group, SwiftData store and private CloudKit container. The embedded widget extension (`com.loweffortapps.BookmarkCollections.TuckedWidgets`) uses the App Group only. Keep CloudKit off the widget target.
 
 ## Build and test
 
-Open `BookmarkCollections.xcodeproj`, select a development team for both app targets, and build the `BookmarkCollections` scheme.
+Open `BookmarkCollections.xcodeproj` and configure signing for the app and both extensions. For shared-source changes, compile and link both schemes. The app embeds the widget extension. Share also compiles nine app sources — `Bookmark`, `BookmarkCollection`, `ModelContainerFactory`, `BookmarkLimit`, `BookmarkRepository`, `ImageDownsampler`, `MetadataProvider`, `NormalizedURL` and `ShareStorageDiagnostics`. Verify signed iOS and macOS archives when packaging, including embedded extensions. Compiling for the deployment floor alone does not verify runtime behavior.
 
 ```bash
+xcodebuild -project BookmarkCollections.xcodeproj -scheme BookmarkCollections -destination 'generic/platform=iOS Simulator' build
+xcodebuild -project BookmarkCollections.xcodeproj -scheme BookmarkShareExtension -destination 'generic/platform=iOS Simulator' build
+
 xcodebuild build \
   -project BookmarkCollections.xcodeproj \
   -scheme BookmarkCollections \
@@ -49,19 +52,29 @@ xcodebuild test \
   -only-testing:BookmarkCollectionsUITests
 ```
 
-To install the Mac app rather than just build it, run `scripts/install-mac.sh`.
-It installs to `/Applications/Tucked.app` and launches from there, so the app
-survives a rebuild and appears in Spotlight. Building alone leaves the only copy
-in `build/DerivedData`, where the next build or test run replaces it. Defaults to
-`Debug` (Development CloudKit environment, matching the device installs); set
-`CONFIGURATION=Release` once the Production schema is deployed.
-`scripts/install-all-devices.sh` calls this script for its Mac step.
+Keep verbose build logs and default DerivedData for ad hoc builds. End script-specific DerivedData folders in `.noindex` to avoid duplicate Spotlight results. On a MacBook missing development profiles, use `-allowProvisioningUpdates` for authorized macOS builds and tests.
 
-The Mac needs a local install to be the copy macOS launches. `/Applications/Tucked.app` is the App Store 1.1.0 (15) build and is root-owned, so `scripts/install-mac.sh` cannot replace it; remove it first with `sudo rm -rf /Applications/Tucked.app`. `~/Applications/Tucked.app` is an older 1.0.2 (13) install. Running a new app from Xcode alone does not prove the host uses its extension.
+Before Geoff tests, check the actual Xcode clone's branch and commit, including `~/Developer/Bookmark-Collections` when working elsewhere. Check installed copies and which build supplies extensions and intents. Never silently change another checkout or remove an installed app. With approval, `scripts/install-mac.sh` installs and launches `/Applications/Tucked.app` (Debug by default). Verify signed CloudKit entitlements on the actual artifact.
 
 The macOS UI runner must remain code signed. After a clean build, disabling signing can cause XCTest to kill the runner before it bootstraps. If the macOS UI suite starts failing wholesale — element queries timing out even on known-good code — the runner's signature has gone stale; run `scripts/reset-ui-tests.sh` to clear DerivedData and rerun the suite from a clean rebuild.
 
-For iOS simulator tests, replace the destination with an installed simulator, such as `platform=iOS Simulator,name=iPhone 17 Pro`, and run the unit and UI targets separately with `-only-testing` for deterministic CI results.
+Use a dedicated simulator with `platform=iOS Simulator,id=<UDID>`. Run unit and UI targets separately. Keep ordinary UI tests isolated from purchases. Storefront and paywall purchase audits require `Tucked Audit`. Screenshot seeding is opt-in. Investigate unexpected skips. Cancel any Sandbox sign-in, stop and rerun the audit without signing in. Use StoreKit's displayed price.
+
+For Mac drag changes, manually drop a Finder image or Safari's site icon onto the library cards. Dragging the address bar can detach a tab. For intent changes, inspect `Tucked.app/Metadata.appintents/extract.actionsdata` for availability annotations and exported shortcuts. Preserve legacy twins and their deprecation boundaries. Re-add stale test actions after signature changes.
+
+## Library contract
+
+Use one `Bookmark` model. Keep each item's UUID, optional single collection and independent Favorite. Save through the repositories locally before reporting success. Keep CloudKit changes additive with compatible defaults and optional relationships.
+
+- **Links** use HTTP(S) identity via `NormalizedURL`. Saving a match updates or restores it. Website previews and favicons are regenerable.
+- **Images** own their downsampled, externally stored `previewImageData`. Only the app runs `ImageTextScanner`. Perform recognition off the main actor without advancing `modifiedAt`. Synced `recognizedText` is nil before scanning and empty after a scan with no readable text. Keep results searchable in the library, intents and Spotlight.
+- **Snippets** use `.text` and nonblank `snippetBody`. An optional valid source URL is metadata. Both images and snippets have empty normalized URL identity and independent UUIDs.
+
+Soft-delete immediately with `deletedAt`, retain the 30-day purge policy and confirm destructive collection removal and permanent deletion.
+
+Tucked for Life is a universal non-consumable (`com.loweffortapps.BookmarkCollections.tuckedforlife`). When the paywall is enabled and the store has confirmed product availability, free users can have ten active items across all kinds. Deletion frees a slot. Preserve existing items, free reading and export, and verified ownership even when the catalog is unavailable. Share reads `PurchaseAccess` and `PaywallConfiguration` through shared state and never queries StoreKit.
+
+Quick Tuck and My Tucks accompany five controls — Add Link, Add Photos, Add Screenshots, New Snippet and Search Tucked. Keep separate static Photos and Screenshots pickers with user-selected assets only. Never scan the PhotoKit library. Preserve per-kind limits, collection selection and the image import and OCR pipeline.
 
 ## Architecture
 
@@ -69,28 +82,31 @@ For iOS simulator tests, replace the destination with an installed simulator, su
 - `BookmarkCollections/Domain`: URL normalization, repository mutations, metadata, import/export, sync health, and shared image downsampling (`ImageDownsampler`, used by both the app and the share extension).
 - `BookmarkCollections/Features`: adaptive SwiftUI library, editors, Settings, and Recently Deleted.
 - `BookmarkCollections/Commands`: focused macOS menu commands and shortcuts.
-- `BookmarkCollections/Intents`: App Intents (12 actions, bookmark and collection entities, result snippets), the 8 App Shortcuts phrases, and Spotlight indexing. Every intent is a thin wrapper over `IntentLibrary`, and all of them share one container (`LibraryStore.shared`). Main app target only, not the Share Extension.
+- `BookmarkCollections/Intents`: App Intents (12 actions, bookmark and collection entities, result snippets), the 8 App Shortcuts phrases, and Spotlight indexing. Every intent is a thin wrapper over `IntentLibrary`, and all of them share one container (`LibraryStore.shared`). Keep library actions in the app. Preserve public identities and platform availability guards.
 - `BookmarkShareExtension`: immediate Share validation and durable App Group
   save, using Quick Save on macOS and an interactive confirmation form on iOS.
+- `BookmarkCollections/Widgets` and `TuckedWidgets/` share `MyTucksCache`, `OpenTuckedIntent`, `RouteTrace` and `TuckedRoute` with `TuckedWidgetsExtension`. Refresh the bounded local snapshot atomically. Strip private titles and thumbnails when previews are off. Widgets never access SwiftData or supply backups. Keep controls authenticated and out of Shortcuts discovery. Pass only allowlisted actions or stable IDs, resolve against the live library and discard blocked requests without replay. Never save on route arrival.
 - `BookmarkCollectionsTests` and `BookmarkCollectionsUITests`: domain, persistence, accessibility, and cross-platform UI coverage.
 
-On activation, the app reconciles independently created records for the same normalized URL. The earliest-created record remains canonical, Favorite is preserved if either record is favorited, and the most recently modified title and collection win.
+On activation, the app reconciles independently created links with the same nonempty normalized URL. The earliest-created record remains canonical, Favorite is preserved if either record is favorited, and the most recently modified title and collection win.
 
 ## Import and export
 
 Settings supports:
 
 - UTF-8 text import with one URL per line.
-- Versioned JSON backup and restore, preserving UUIDs, titles, collections/order, favorites, dates, text snippets, and image bookmarks with their image bytes (backup version 2; version 1 files still import).
+- Versioned JSON backup and restore, preserving UUIDs, titles, collection icons and order, Favorites, lifecycle dates, snippets, OCR and stored image bytes including Recently Deleted images. Write v2, accept v1 and clearly reject unsupported newer versions.
 - Netscape-compatible HTML export for browser portability (links only).
 
 Link preview and favicon binaries are deliberately omitted from JSON backups and are fetched again after restore. Image bookmarks are the exception: their stored image bytes are backed up.
 
-Update every device to a build that knows the `text` kind before any snippet
-reaches the library. Snippets arrive by two routes: you create them in Tucked,
-or you restore them from a backup. An older build reads an unknown kind as a
-link. Its reconciliation runs on activation, treats every synced snippet as a
-duplicate of every other one, and deletes all but the oldest.
+Preflight the cap and report partial imports. Follow repository identity rules. On a UUID collision across kinds, keep the existing item and report the conflict. Otherwise prefer the newer record. Never resample stored bytes or erase existing OCR with an unscanned backup.
+
+Update older devices before syncing or restoring snippets. Builds that interpret unknown kinds as links and lack the empty-identity safeguard can collapse unrelated snippets on activation. Current `reconcileDuplicates` requires both `.link` and a nonempty normalized URL.
+
+## Release verification
+
+Scope checks to changed schema, entitlements, sync behavior, signing or explicitly agreed device cases. Before submitting a schema change, confirm Production deployment and relevant distribution and real-device sync evidence. Simulator results, Development signing and earlier releases cannot establish Production readiness. The [archived matrix](docs/superpowers/archive/cloudkit-device-matrix.md) records history. The v1.3 Production deployment and TestFlight sync were confirmed December 12, 2026. Version 1.4 added no schema changes. Unrelated work requires no repeat matrix or new-account pass.
 
 ## Data and privacy
 
