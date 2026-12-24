@@ -15,7 +15,7 @@ enum TuckedRoute: Equatable, Sendable {
     case openLibrary
     case recent, favorites, forgotten, collection(UUID)
 
-    static let scheme = "com.loweffortapps.tucked"
+    static let scheme = TuckedIdentity.scheme
     private static let host = "route"
     private static let version = "v1"
 

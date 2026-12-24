@@ -43,7 +43,7 @@ enum PaywallConfiguration {
 enum PurchaseAccess {
     private static let entitlementKey = "tuckedProUnlocked"
     private static let productAvailableKey = "tuckedForLifeProductAvailable"
-    private static let appGroupIdentifier = "group.com.loweffortapps.BookmarkCollections"
+    private static let appGroupIdentifier = TuckedIdentity.group
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: appGroupIdentifier) ?? .standard

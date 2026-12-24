@@ -55,7 +55,11 @@ final class MacCommandSharingUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["sidebar.settings"].exists)
         captureWindow(window, "Mac sidebar footer Settings gear")
+        #if DEBUG
+        app.menuBars.menuBarItems["Tucked Testing"].click()
+        #else
         app.menuBars.menuBarItems["Tucked"].click()
+        #endif
         XCTAssertTrue(app.menuItems["Settings…"].waitForExistence(timeout: 3))
         app.typeKey(.escape, modifierFlags: [])
 

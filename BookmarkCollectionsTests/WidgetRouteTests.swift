@@ -44,10 +44,29 @@ final class WidgetRouteTests: XCTestCase {
         }
     }
 
+    func testHostIdentityAndRouteIsolation() throws {
+        #if os(macOS) && DEBUG
+        let expectedID = "com.loweffortapps.BookmarkCollections.Testing"
+        let expectedScheme = "com.loweffortapps.tucked.testing"
+        let otherScheme = "com.loweffortapps.tucked"
+        #else
+        let expectedID = "com.loweffortapps.BookmarkCollections"
+        let expectedScheme = "com.loweffortapps.tucked"
+        let otherScheme = "com.loweffortapps.tucked.testing"
+        #endif
+        XCTAssertEqual(Bundle.main.bundleIdentifier, expectedID)
+        let types = try XCTUnwrap(Bundle.main.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]])
+        XCTAssertEqual(types.count, 1)
+        XCTAssertEqual(types.first?["CFBundleURLSchemes"] as? [String], [expectedScheme])
+        XCTAssertEqual(TuckedRoute.scheme, expectedScheme)
+        XCTAssertEqual(ModelContainerFactory.appGroupIdentifier, "group." + expectedID)
+        XCTAssertNil(TuckedRoute(url: try XCTUnwrap(URL(string: "\(otherScheme)://route/v1/search"))))
+    }
+
     func testBuiltURLsRoundTrip() {
-        XCTAssertEqual(TuckedRoute.action(.search).url.absoluteString, "com.loweffortapps.tucked://route/v1/search")
+        XCTAssertEqual(TuckedRoute.action(.search).url.absoluteString, "\(TuckedRoute.scheme)://route/v1/search")
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.action(.search).url), .action(.search))
-        XCTAssertEqual(TuckedRoute.openLibrary.url.absoluteString, "com.loweffortapps.tucked://route/v1/open")
+        XCTAssertEqual(TuckedRoute.openLibrary.url.absoluteString, "\(TuckedRoute.scheme)://route/v1/open")
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.openLibrary.url), .openLibrary)
         XCTAssertEqual(TuckedRoute.openLibrary.actionName, "open")
         XCTAssertEqual(TuckedRoute(url: TuckedRoute.bookmark(id).url), .bookmark(id))
@@ -55,34 +74,34 @@ final class WidgetRouteTests: XCTestCase {
 
     func testParserRejectsEverythingElse() {
         let rejected = [
-            "com.loweffortapps.tucked://route/v1/%61ddLink",
-            "com.loweffortapps.tucked://route/v1/addLink?url=https://example.com",
-            "com.loweffortapps.tucked://route/v1/open/",
-            "com.loweffortapps.tucked://route/v1/open/extra",
-            "com.loweffortapps.tucked://route/v1/open?q=1",
-            "com.loweffortapps.tucked://route/v1/OPEN",
+            "\(TuckedRoute.scheme)://route/v1/%61ddLink",
+            "\(TuckedRoute.scheme)://route/v1/addLink?url=https://example.com",
+            "\(TuckedRoute.scheme)://route/v1/open/",
+            "\(TuckedRoute.scheme)://route/v1/open/extra",
+            "\(TuckedRoute.scheme)://route/v1/open?q=1",
+            "\(TuckedRoute.scheme)://route/v1/OPEN",
             "https://route/v1/search",
-            "COM.LOWEFFORTAPPS.TUCKED://route/v1/search",
-            "com.loweffortapps.tucked://other/v1/search",
-            "com.loweffortapps.tucked://route/v2/search",
-            "com.loweffortapps.tucked://route/search",
-            "com.loweffortapps.tucked://route/v1/unknown",
-            "com.loweffortapps.tucked://route/v1/search/",
-            "com.loweffortapps.tucked://route/v1/search/extra",
-            "com.loweffortapps.tucked://route/v1//search",
-            "com.loweffortapps.tucked://route/v1/search?q=x",
-            "com.loweffortapps.tucked://route/v1/search#top",
-            "com.loweffortapps.tucked://user@route/v1/search",
-            "com.loweffortapps.tucked://route:80/v1/search",
-            "com.loweffortapps.tucked://route/v1/bookmark",
-            "com.loweffortapps.tucked://route/v1/bookmark/",
-            "com.loweffortapps.tucked://route/v1/bookmark/not-a-uuid",
-            "com.loweffortapps.tucked://route/v1/bookmark/11111111-1111-1111-1111-11111111111",
-            "com.loweffortapps.tucked://route/v1/bookmark/aaaaaaaa-1111-1111-1111-111111111111",
-            "com.loweffortapps.tucked://route/v1/bookmark/11111111-1111-1111-1111-111111111111/x",
-            "com.loweffortapps.tucked://route/v1/bookmark/https%3A%2F%2Fexample.com",
-            "com.loweffortapps.tucked://route/v1/bookmark/11111111-1111-1111-1111-111111111111?url=https://example.com",
-            "com.loweffortapps.tucked:///v1/search",
+            "\(TuckedRoute.scheme.uppercased())://route/v1/search",
+            "\(TuckedRoute.scheme)://other/v1/search",
+            "\(TuckedRoute.scheme)://route/v2/search",
+            "\(TuckedRoute.scheme)://route/search",
+            "\(TuckedRoute.scheme)://route/v1/unknown",
+            "\(TuckedRoute.scheme)://route/v1/search/",
+            "\(TuckedRoute.scheme)://route/v1/search/extra",
+            "\(TuckedRoute.scheme)://route/v1//search",
+            "\(TuckedRoute.scheme)://route/v1/search?q=x",
+            "\(TuckedRoute.scheme)://route/v1/search#top",
+            "\(TuckedRoute.scheme)://user@route/v1/search",
+            "\(TuckedRoute.scheme)://route:80/v1/search",
+            "\(TuckedRoute.scheme)://route/v1/bookmark",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/not-a-uuid",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/11111111-1111-1111-1111-11111111111",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/aaaaaaaa-1111-1111-1111-111111111111",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/11111111-1111-1111-1111-111111111111/x",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/https%3A%2F%2Fexample.com",
+            "\(TuckedRoute.scheme)://route/v1/bookmark/11111111-1111-1111-1111-111111111111?url=https://example.com",
+            "\(TuckedRoute.scheme):///v1/search",
             "file:///etc/passwd",
             "javascript:alert(1)"
         ]

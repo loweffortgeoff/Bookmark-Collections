@@ -24,11 +24,11 @@ See [change history](CHANGELOG.md) for versioned changes and [verification recor
   - App Group `group.com.loweffortapps.BookmarkCollections`
   - CloudKit container `iCloud.com.loweffortapps.BookmarkCollections`
 
-The app (`com.loweffortapps.BookmarkCollections`) and Share (`.ShareExtension` suffix) share the App Group, SwiftData store and private CloudKit container. The embedded widget extension (`com.loweffortapps.BookmarkCollections.TuckedWidgets`) uses the App Group only. Keep CloudKit off the widget target.
+For iOS and Mac distribution, the app (`com.loweffortapps.BookmarkCollections`) and Share (`.ShareExtension` suffix) share the App Group, SwiftData store and private CloudKit container. The embedded widget extension (`com.loweffortapps.BookmarkCollections.TuckedWidgets`) uses the App Group only. Keep CloudKit off the widget target.
 
 ## Build and test
 
-Open `BookmarkCollections.xcodeproj` and configure signing for the app and both extensions. For shared-source changes, compile and link both schemes. The app embeds the widget extension. Share also compiles nine app sources — `Bookmark`, `BookmarkCollection`, `ModelContainerFactory`, `BookmarkLimit`, `BookmarkRepository`, `ImageDownsampler`, `MetadataProvider`, `NormalizedURL` and `ShareStorageDiagnostics`. Verify signed iOS and macOS archives when packaging, including embedded extensions. Compiling for the deployment floor alone does not verify runtime behavior.
+Open `BookmarkCollections.xcodeproj` and configure signing for the app and both extensions. For shared-source changes, compile and link both schemes. The app embeds the widget extension. Share also compiles ten app sources — `TuckedIdentity`, `Bookmark`, `BookmarkCollection`, `ModelContainerFactory`, `BookmarkLimit`, `BookmarkRepository`, `ImageDownsampler`, `MetadataProvider`, `NormalizedURL` and `ShareStorageDiagnostics`. Verify signed iOS and macOS archives when packaging, including embedded extensions. Compiling for the deployment floor alone does not verify runtime behavior.
 
 ```bash
 xcodebuild -project BookmarkCollections.xcodeproj -scheme BookmarkCollections -destination 'generic/platform=iOS Simulator' build
@@ -42,25 +42,42 @@ xcodebuild build \
 xcodebuild test \
   -project BookmarkCollections.xcodeproj \
   -scheme BookmarkCollections \
-  -destination 'platform=macOS' \
+  -configuration Debug -destination 'platform=macOS' \
   -only-testing:BookmarkCollectionsTests
 
 xcodebuild test \
   -project BookmarkCollections.xcodeproj \
   -scheme BookmarkCollections \
-  -destination 'platform=macOS' \
+  -configuration Debug -destination 'platform=macOS' \
   -only-testing:BookmarkCollectionsUITests
 ```
 
 Keep verbose build logs and default DerivedData for ad hoc builds. End script-specific DerivedData folders in `.noindex` to avoid duplicate Spotlight results. On a MacBook missing development profiles, use `-allowProvisioningUpdates` for authorized macOS builds and tests.
 
-Before Geoff tests, check the actual Xcode clone's branch and commit, including `~/Developer/Bookmark-Collections` when working elsewhere. Check installed copies and which build supplies extensions and intents. Never silently change another checkout or remove an installed app. With approval, `scripts/install-mac.sh` installs and launches `/Applications/Tucked.app` (Debug by default). Verify signed CloudKit entitlements on the actual artifact.
+Before Geoff tests, check the actual Xcode clone's branch and commit, including `~/Developer/Bookmark-Collections` when working elsewhere. Check installed copies and which build supplies extensions and intents. Never silently change another checkout or remove an installed app. Verify signed CloudKit entitlements on the actual artifact.
+
+### Mac testing alongside the App Store app
+
+Use **BookmarkCollections → My Mac → Debug** for local runs and tests. Leave `/Applications/Tucked.app` installed. For a persistent test copy, quit Tucked Testing and run `scripts/install-mac.sh`. It installs `~/Applications/Tucked Testing.app`. Quit that copy before running XCTest or switching builds. Use one testing copy at a time. Beta and Release retain the distribution identity, so use Archive for those configurations. Old builds from before this change can still claim the store identity. Rebuild from current source before launching them.
+
+| Check | Mac Debug | App Store |
+| --- | --- | --- |
+| Bundle ID | `com.loweffortapps.BookmarkCollections.Testing` | `com.loweffortapps.BookmarkCollections` |
+| Search link | `open 'com.loweffortapps.tucked.testing://route/v1/search'` | `open 'com.loweffortapps.tucked://route/v1/search'` |
+| Share menu | Save to Tucked Testing | Save to Tucked |
+
+- With both apps present, verify each link opens Search in its own app. Add widgets, controls and Shortcuts from **Tucked Testing**. Recreate old test actions under that name. Test Share with a disposable link and check the testing library.
+- Debug uses `group.com.loweffortapps.BookmarkCollections.Testing` for its library, purchase flags and widget snapshot. A separate local library is expected. Never copy the store database into it. The extensions append `.ShareExtension` and `.TuckedWidgets` to the test bundle ID.
+- The signed app and Share keep the existing CloudKit container for Development sync with development-signed iOS builds on the same iCloud account. Existing Development data can appear. Use TestFlight for Production sync. The multi-device installer still replaces the matching iOS app on its configured devices.
+- Use `Tucked Audit` for local StoreKit scenarios. Run `StorefrontAuditTests` serially with `-parallel-testing-enabled NO`. Confirm the verified transaction environment is Xcode. Stop if a Sandbox sign-in appears. The unit test host leaves the first StoreKit lookup to the test session. Ordinary Debug launches may have no product listing for the testing ID.
+
+### Test runners
 
 The macOS UI runner must remain code signed. After a clean build, disabling signing can cause XCTest to kill the runner before it bootstraps. If the macOS UI suite starts failing wholesale — element queries timing out even on known-good code — the runner's signature has gone stale; run `scripts/reset-ui-tests.sh` to clear DerivedData and rerun the suite from a clean rebuild.
 
 Use a dedicated simulator with `platform=iOS Simulator,id=<UDID>`. Run unit and UI targets separately. Keep ordinary UI tests isolated from purchases. Storefront and paywall purchase audits require `Tucked Audit`. Screenshot seeding is opt-in. Investigate unexpected skips. Cancel any Sandbox sign-in, stop and rerun the audit without signing in. Use StoreKit's displayed price.
 
-For Mac drag changes, manually drop a Finder image or Safari's site icon onto the library cards. Dragging the address bar can detach a tab. For intent changes, inspect `Tucked.app/Metadata.appintents/extract.actionsdata` for availability annotations and exported shortcuts. Preserve legacy twins and their deprecation boundaries. Re-add stale test actions after signature changes.
+For Mac drag changes, manually drop a Finder image or Safari's site icon onto the library cards. Dragging the address bar can detach a tab. For intent changes, inspect `Tucked Testing.app/Contents/Resources/Metadata.appintents/extract.actionsdata` on Mac Debug or `Tucked.app/Metadata.appintents/extract.actionsdata` on iOS for availability annotations and exported shortcuts. Preserve legacy twins and their deprecation boundaries. Re-add stale test actions after signature changes.
 
 ## Library contract
 
@@ -105,6 +122,8 @@ Preflight the cap and report partial imports. Follow repository identity rules. 
 Update older devices before syncing or restoring snippets. Builds that interpret unknown kinds as links and lack the empty-identity safeguard can collapse unrelated snippets on activation. Current `reconcileDuplicates` requires both `.link` and a nonempty normalized URL.
 
 ## Release verification
+
+After a Mac archive, check `pluginkit -mAv | grep BookmarkCollections`. Xcode can register a distribution extension from an archive or a temporary build path. On a Mac with the App Store copy installed, both production extension paths should start with `/Applications/Tucked.app/Contents/PlugIns/`. If they point into the archive, run `pluginkit -a /Applications/Tucked.app/Contents/PlugIns/*.appex` and check again. Leave any separate `.Testing` entries alone.
 
 Scope checks to changed schema, entitlements, sync behavior, signing or explicitly agreed device cases. Before submitting a schema change, confirm Production deployment and relevant distribution and real-device sync evidence. Simulator results, Development signing and earlier releases cannot establish Production readiness. The [archived matrix](docs/superpowers/archive/cloudkit-device-matrix.md) records history. The v1.3 Production deployment and TestFlight sync were confirmed December 12, 2026. Version 1.4 added no schema changes. Unrelated work requires no repeat matrix or new-account pass.
 

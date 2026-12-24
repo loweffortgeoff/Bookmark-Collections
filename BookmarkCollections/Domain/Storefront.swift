@@ -15,10 +15,10 @@ final class Storefront {
     private var entitlementRevision = 0
     private let usesStoreKit: Bool
 
-    init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+    init(arguments: [String] = ProcessInfo.processInfo.arguments, isUnitTestHost: Bool = false) {
         // UI tests use a disposable library. Outside the local StoreKit audit,
         // a real purchase on the test machine would unlock it and hide the paywall.
-        usesStoreKit = !arguments.contains("-ui-testing") || arguments.contains("-storekit-audit")
+        usesStoreKit = !isUnitTestHost && (!arguments.contains("-ui-testing") || arguments.contains("-storekit-audit"))
         guard usesStoreKit else { return }
         transactionUpdates = Task { [weak self] in
             for await result in Transaction.updates {

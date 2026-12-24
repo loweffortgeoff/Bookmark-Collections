@@ -5,9 +5,9 @@ enum TuckSource: String, Sendable, CaseIterable {
 }
 
 struct MyTucksCache: Codable, Sendable {
-    static let kind = "MyTucks"
+    static let kind = TuckedIdentity.myTucksKind
     static var location: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.loweffortapps.BookmarkCollections")?
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: TuckedIdentity.group)?
             .appendingPathComponent("MyTucks.plist")
     }
 

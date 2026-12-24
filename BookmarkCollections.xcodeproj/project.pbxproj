@@ -91,6 +91,7 @@
 		AA10000000000000000000B2 /* Exceptions for "BookmarkCollections" folder in "BookmarkShareExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				TuckedIdentity.swift,
 				Data/Bookmark.swift,
 				Data/BookmarkCollection.swift,
 				Data/ModelContainerFactory.swift,
@@ -120,6 +121,7 @@
 		AA10000000000000000000B5 /* Exceptions for "BookmarkCollections" folder in "TuckedWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				TuckedIdentity.swift,
 				Widgets/MyTucksCache.swift,
 				Widgets/OpenTuckedIntent.swift,
 				Widgets/RouteTrace.swift,
@@ -516,6 +518,7 @@
 		1CDB61F5CE2ACEE13E35BDB9 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/$(TUCKED_NAME).app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/$(TUCKED_NAME)";
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
@@ -587,7 +590,7 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TuckedWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Tucked;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(TUCKED_NAME)";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -603,7 +606,7 @@
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.4.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.loweffortapps.BookmarkCollections.TuckedWidgets;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TUCKED_APP_ID).TuckedWidgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -770,7 +773,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.4.0;
 				PAYWALL_ENABLED = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.loweffortapps.BookmarkCollections.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TUCKED_APP_ID).ShareExtension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
@@ -903,6 +906,9 @@
 		B0A000000000000000000003 /* Beta */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				TUCKED_NAME = Tucked;
+				TUCKED_SCHEME = com.loweffortapps.tucked;
+				TUCKED_APP_ID = com.loweffortapps.BookmarkCollections;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				DEAD_CODE_STRIPPING = YES;
@@ -932,6 +938,12 @@
 		DAB47BC6C2C7165AAFF1916D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				TUCKED_NAME = Tucked;
+				TUCKED_SCHEME = com.loweffortapps.tucked;
+				TUCKED_APP_ID = com.loweffortapps.BookmarkCollections;
+				"TUCKED_NAME[sdk=macosx*]" = "Tucked Testing";
+				"TUCKED_SCHEME[sdk=macosx*]" = com.loweffortapps.tucked.testing;
+				"TUCKED_APP_ID[sdk=macosx*]" = com.loweffortapps.BookmarkCollections.Testing;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -998,6 +1010,9 @@
 		E14EEAAD5D8A7F1E76CC18A1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				TUCKED_NAME = Tucked;
+				TUCKED_SCHEME = com.loweffortapps.tucked;
+				TUCKED_APP_ID = com.loweffortapps.BookmarkCollections;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1057,6 +1072,7 @@
 		E86FF17494F4188F4527F479 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"PRODUCT_NAME[sdk=macosx*]" = "$(TUCKED_NAME)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = BookmarkCollections/BookmarkCollections.entitlements;
@@ -1077,7 +1093,7 @@
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BookmarkCollections/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Tucked;
+				INFOPLIST_KEY_CFBundleDisplayName = "$(TUCKED_NAME)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1087,7 +1103,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MARKETING_VERSION = 1.4.0;
 				PAYWALL_ENABLED = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = com.loweffortapps.BookmarkCollections;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TUCKED_APP_ID)";
 				PRODUCT_MODULE_NAME = BookmarkCollections;
 				PRODUCT_NAME = Tucked;
 				REGISTER_APP_GROUPS = YES;

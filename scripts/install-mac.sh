@@ -1,94 +1,55 @@
 #!/bin/bash
-# Builds Tucked (BookmarkCollections) for macOS and installs it to /Applications.
-#
-# The Mac needs a real install step, not just a build. Launching the build
-# product in place leaves the only copy inside build/DerivedData.noindex, where the
-# next rebuild, `xcodebuild test -destination 'platform=macOS'`, or
-# scripts/reset-ui-tests.sh deletes or replaces it — so the app stops running
-# and there is nothing left for Spotlight to find. Installing to /Applications
-# gives the app a home that survives a build.
-#
-# Defaults to Debug so CloudKit stays on the Development environment, matching
-# the iPhone and iPad installs. Set CONFIGURATION=Release once the Production
-# CloudKit schema is deployed.
+# Install a persistent, signed Mac test copy alongside the App Store app.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-set -uo pipefail
+if [[ "${CONFIGURATION:-Debug}" != Debug ]]; then
+  echo "Only Debug is isolated on Mac. Use Archive for distribution." >&2
+  exit 1
+fi
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$PROJECT_DIR"
-
-PROJECT="BookmarkCollections.xcodeproj"
-SCHEME="BookmarkCollections"
-APP_NAME="Tucked"
-BUNDLE_ID="com.loweffortapps.BookmarkCollections"
-CONFIGURATION="${CONFIGURATION:-Debug}"
-# The .noindex suffix keeps Spotlight from listing the build product as a
-# second "Tucked" next to the /Applications copy.
-DERIVED_DATA_PATH="build/DerivedData.noindex"
-
-# Installed as Tucked.app. Finder and Spotlight
-# match apps on the bundle's file name, not CFBundleDisplayName — installing
-# under the build product's name means searching "Tucked" finds nothing.
-INSTALL_PATH="/Applications/$APP_NAME.app"
-
+APP_NAME="Tucked Testing"
+BUNDLE_ID="com.loweffortapps.BookmarkCollections.Testing"
+DERIVED_DATA_PATH="build/Testing.noindex"
+BUILT_APP="$DERIVED_DATA_PATH/Build/Products/Debug/$APP_NAME.app"
+INSTALL_PATH="$HOME/Applications/$APP_NAME.app"
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
-# A TestFlight or App Store copy carries a _MASReceipt and is owned by the
-# system, so the rm/ditto below fail with "Permission denied". Stop before
-# building and say what to do instead.
-if [ -d "$INSTALL_PATH/Contents/_MASReceipt" ]; then
-  echo "$INSTALL_PATH is the TestFlight/App Store copy, which this script can't replace."
-  echo "Drag it to the Trash in Finder, then run this script again."
+verify_identity() {
+  local path="$1" expected="$2"
+  if [[ -L "$path" || ! -d "$path" || "$(plutil -extract CFBundleIdentifier raw "$path/Contents/Info.plist")" != "$expected" ]]; then
+    echo "Refusing unexpected bundle at $path (expected $expected)." >&2
+    exit 1
+  fi
+}
+
+xcodebuild build -project BookmarkCollections.xcodeproj -scheme BookmarkCollections \
+  -configuration Debug -destination 'platform=macOS' \
+  -derivedDataPath "$DERIVED_DATA_PATH" -allowProvisioningUpdates
+
+verify_identity "$BUILT_APP" "$BUNDLE_ID"
+verify_identity "$BUILT_APP/Contents/PlugIns/BookmarkShareExtension.appex" "$BUNDLE_ID.ShareExtension"
+verify_identity "$BUILT_APP/Contents/PlugIns/TuckedWidgetsExtension.appex" "$BUNDLE_ID.TuckedWidgets"
+codesign --verify --deep --strict "$BUILT_APP"
+
+mkdir -p "$HOME/Applications"
+if [[ -e "$INSTALL_PATH" || -L "$INSTALL_PATH" ]]; then
+  verify_identity "$INSTALL_PATH" "$BUNDLE_ID"
+fi
+if pgrep -x "$APP_NAME" >/dev/null; then
+  echo "Quit Tucked Testing before reinstalling. Leave Tucked running." >&2
   exit 1
 fi
 
-echo "== Building macOS ($CONFIGURATION) =="
-if ! xcodebuild build \
-    -project "$PROJECT" \
-    -scheme "$SCHEME" \
-    -configuration "$CONFIGURATION" \
-    -destination 'platform=macOS' \
-    -derivedDataPath "$DERIVED_DATA_PATH" \
-    -allowProvisioningUpdates; then
-  echo "build failed"
-  exit 1
+# Stage the copy before retiring the previous testing bundle.
+stage=$(mktemp -d "$HOME/Applications/.tucked-install.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+ditto "$BUILT_APP" "$stage/$APP_NAME.app"
+if [[ -d "$INSTALL_PATH" ]]; then
+  /usr/bin/trash "$INSTALL_PATH"
 fi
-
-BUILT_APP="$DERIVED_DATA_PATH/Build/Products/$CONFIGURATION/$APP_NAME.app"
-if [ ! -d "$BUILT_APP" ]; then
-  echo "build succeeded but $BUILT_APP is missing"
-  exit 1
-fi
-
-echo "== Quitting any running copy =="
-osascript -e "tell application id \"$BUNDLE_ID\" to quit" 2>/dev/null
-pkill -f "^$INSTALL_PATH/Contents/MacOS/$APP_NAME$" 2>/dev/null
-
-echo "== Installing to $INSTALL_PATH =="
-rm -rf "$INSTALL_PATH"
-if ! ditto "$BUILT_APP" "$INSTALL_PATH"; then
-  echo "install failed"
-  exit 1
-fi
-
-# LaunchServices accumulates a registration per build directory the app has
-# ever run from. Those paths are gone, but the records stay and keep Spotlight
-# offering dead entries under stale display names. Drop them, then register
-# the copy that actually exists.
-echo "== Refreshing LaunchServices =="
-"$LSREGISTER" -dump 2>/dev/null \
-  | grep -E "^[[:space:]]*path:.*($SCHEME|$APP_NAME).*\.app " \
-  | sed -E 's/^[[:space:]]*path:[[:space:]]*(.*) \(0x[0-9a-f]+\)$/\1/' \
-  | sort -u \
-  | while IFS= read -r stale; do
-      [ -e "$stale" ] || "$LSREGISTER" -u "$stale" 2>/dev/null
-    done
-"$LSREGISTER" -f -R "$INSTALL_PATH"
-
-echo "== Launching =="
-if ! open "$INSTALL_PATH"; then
-  echo "installed ok, launch failed"
-  exit 1
-fi
-
+mv "$stage/$APP_NAME.app" "$INSTALL_PATH"
+"$LSREGISTER" -u "$BUILT_APP" || true
+"$LSREGISTER" -f "$INSTALL_PATH"
+open "$INSTALL_PATH"
 echo "Installed and launched $INSTALL_PATH"

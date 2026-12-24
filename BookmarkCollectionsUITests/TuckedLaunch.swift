@@ -3,13 +3,9 @@ import XCTest
 extension XCUIApplication {
     /// Arguments every UI test launch adds after its own.
     ///
-    /// Mac: skip AppKit window restoration. Saved window state belongs to the
-    /// bundle ID, so every Tucked copy on this Mac shares it (Debug, the
-    /// `~/Applications` Release copy, TestFlight). A copy that closed its
-    /// window and stays in the menu bar writes state with no window. A launch
-    /// under XCTest that restores that state shows a menu bar and no window,
-    /// and the whole suite fails. Ignoring the state also keeps tests from
-    /// writing it.
+    /// Debug builds share restoration state with the installed Tucked Testing
+    /// copy. Ignore its saved windows so a menu-bar-only session cannot hide
+    /// the library during a test or inherit the test window afterwards.
     static var tuckedLaunchDefaults: [String] {
         #if os(macOS)
         [

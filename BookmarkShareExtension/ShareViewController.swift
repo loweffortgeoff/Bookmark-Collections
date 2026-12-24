@@ -176,7 +176,7 @@ final class ShareViewController: NSViewController {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         guard appURL.pathExtension == "app",
-              Bundle(url: appURL)?.bundleIdentifier == "com.loweffortapps.BookmarkCollections" else {
+              Bundle(url: appURL)?.bundleIdentifier == TuckedIdentity.appID else {
             throw CocoaError(.fileNoSuchFile)
         }
         _ = try await NSWorkspace.shared.openApplication(

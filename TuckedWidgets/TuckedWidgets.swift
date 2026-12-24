@@ -89,7 +89,7 @@ struct QuickTuckView: View {
 }
 
 struct QuickTuckWidget: Widget {
-    static let kind = "com.loweffortapps.BookmarkCollections.QuickTuck"
+    static let kind = TuckedIdentity.appID + ".QuickTuck"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: QuickTuckProvider()) { _ in

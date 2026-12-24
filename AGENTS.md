@@ -23,7 +23,7 @@ Prefer native controls, system fonts, semantic colors, SF Symbols and localizabl
 
 Keep Grid/List, the compiled brand accent, native sidebar selection and visual-only hover. Check compact and wide layouts after geometry changes. Keep the width-bucketed grid `.id()` workaround unless live iPad resizing verifies a replacement.
 
-Follow [build and test](README.md#build-and-test) for platform cautions. Verify both `BookmarkCollections` and `BookmarkShareExtension` for shared changes. The app embeds `TuckedWidgetsExtension`. Start with relevant tests and expand to unit and UI suites for cross-layer changes. XCTest and `-ui-testing` use an in-memory store. Normal launches use the shared library. Use a dedicated simulator by UDID.
+Follow [build and test](README.md#build-and-test) for platform cautions. Verify both `BookmarkCollections` and `BookmarkShareExtension` for shared changes. The app embeds `TuckedWidgetsExtension`. Start with relevant tests and expand to unit and UI suites for cross-layer changes. XCTest and `-ui-testing` use an in-memory store. For local Mac work use [Tucked Testing](README.md#mac-testing-alongside-the-app-store-app) (Debug). Its normal launches use the testing App Group. Leave the installed store app and its registrations in place. Reserve Beta and Release for distribution. Use a dedicated simulator by UDID.
 
 ## Cycle and release records
 

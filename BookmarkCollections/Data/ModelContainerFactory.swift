@@ -1,8 +1,8 @@
 import SwiftData
 
 enum ModelContainerFactory {
-    static let appGroupIdentifier = "group.com.loweffortapps.BookmarkCollections"
-    static let shareSaved = "com.loweffortapps.BookmarkCollections.shareSaved"
+    static let appGroupIdentifier = TuckedIdentity.group
+    static let shareSaved = TuckedIdentity.appID + ".shareSaved"
 
     static func make(inMemory: Bool, cloudKit: Bool) throws -> ModelContainer {
         let schema = Schema([Bookmark.self, BookmarkCollection.self])

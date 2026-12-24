@@ -7,7 +7,11 @@ import AppKit
 /// for the tap, so these checks run without a person at the device.
 @MainActor
 final class WidgetRouteRegressionUITests: XCTestCase {
+    #if os(macOS) && DEBUG
+    private let addLinkRoute = URL(string: "com.loweffortapps.tucked.testing://route/v1/addLink")!
+    #else
     private let addLinkRoute = URL(string: "com.loweffortapps.tucked://route/v1/addLink")!
+    #endif
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -60,17 +64,23 @@ final class WidgetRouteRegressionUITests: XCTestCase {
 
     private func runningTuckedPIDs() -> [pid_t] {
         // Only this build. A previous test's instance may still be exiting.
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.loweffortapps.BookmarkCollections")
+        guard let id = Bundle(url: builtTucked)?.bundleIdentifier else { return [] }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: id)
             .filter { !$0.isTerminated && $0.bundleURL?.standardizedFileURL == builtTucked.standardizedFileURL }
             .map(\.processIdentifier)
     }
 
-    /// The Tucked.app built next to the UI test runner.
+    /// The app built next to the UI test runner.
     private var builtTucked: URL {
-        Bundle(for: Self.self).bundleURL
+        #if DEBUG
+        let product = "Tucked Testing.app"
+        #else
+        let product = "Tucked.app"
+        #endif
+        return Bundle(for: Self.self).bundleURL
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Tucked.app")
+            .appendingPathComponent(product)
     }
     #endif
 

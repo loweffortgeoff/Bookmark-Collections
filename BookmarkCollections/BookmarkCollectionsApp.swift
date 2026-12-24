@@ -20,7 +20,11 @@ struct BookmarkCollectionsApp: App {
     #elseif os(macOS)
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
-    @State private var storefront = Storefront()
+    // Hosted tests create their own storefront after configuring SKTestSession.
+    // An earlier lookup here can bind the entire process to the Sandbox.
+    @State private var storefront = Storefront(
+        isUnitTestHost: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    )
     @State private var menuBarRouter = MenuBarRouter.shared
     @State private var syncHealth: SyncHealthMonitor
     #if os(macOS)

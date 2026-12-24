@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds and installs Tucked (BookmarkCollections) to the Mac, iPhone, and iPad
-# used for the real-device CloudKit verification matrix
-# (docs/verification/cloudkit-device-matrix.md).
+# for Development sync checks. Mac Debug uses Tucked Testing. iOS keeps
+# the existing identifier and can replace an installed copy.
 
 # Unlock the iPhone and iPad before running this — devicectl cannot install
 # or launch on a locked device.
@@ -16,6 +16,10 @@ SCHEME="BookmarkCollections"
 APP_NAME="Tucked"
 BUNDLE_ID="com.loweffortapps.BookmarkCollections"
 CONFIGURATION="${CONFIGURATION:-Debug}"
+if [[ "$CONFIGURATION" != Debug ]]; then
+  echo "Use Debug for multi-device testing. Use Archive for distribution." >&2
+  exit 1
+fi
 DERIVED_DATA_PATH="build/DerivedData.noindex"  # .noindex: hidden from Spotlight
 
 IPHONE_NAME="Geoffrey's iPhone"

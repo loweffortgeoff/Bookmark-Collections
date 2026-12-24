@@ -11,9 +11,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "Killing any leftover app/runner processes..."
-# Scoped to DerivedData so this never kills the /Applications copy installed by
-# scripts/install-mac.sh — same bundle id, but not a test artifact.
-pkill -f "DerivedData[^/]*/.*(BookmarkCollections|Tucked)\.app/Contents/MacOS/(BookmarkCollections|Tucked)" 2>/dev/null || true
+# Only the test product in DerivedData. Leave installed apps alone.
+pkill -f 'DerivedData[^/]*/.*Tucked Testing\.app/Contents/MacOS/Tucked Testing$' 2>/dev/null || true
 pkill -f "BookmarkCollectionsUITests-Runner" 2>/dev/null || true
 
 echo "Removing project DerivedData..."

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Tucked</string>
+	<string>$(TUCKED_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -11,17 +11,17 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Tucked</string>
+	<string>$(TUCKED_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.loweffortapps.tucked.route</string>
+			<string>$(TUCKED_SCHEME).route</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.loweffortapps.tucked</string>
+				<string>$(TUCKED_SCHEME)</string>
 			</array>
 		</dict>
 	</array>

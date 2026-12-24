@@ -11,7 +11,7 @@ protocol TuckedControl: ControlWidget {
 extension TuckedControl {
 
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.loweffortapps.BookmarkCollections." + target.kindSuffix) {
+        StaticControlConfiguration(kind: TuckedIdentity.appID + "." + target.kindSuffix) {
             ControlWidgetButton(action: OpenTuckedIntent(target: target)) {
                 Label { Text(target.galleryTitle) } icon: { Image(systemName: target.symbol) }
             }
