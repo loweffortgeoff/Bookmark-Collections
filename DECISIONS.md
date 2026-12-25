@@ -4,6 +4,12 @@ The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) re
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-25 (Whole-library item queries stay unsorted in the store)
+
+- **Decision** — Queries that fetch the whole library of `Bookmark` rows do not sort in the store. Callers that need the oldest match pick it with `Bookmark.isOlder`. Callers that need only a number use `fetchCount`.
+- **Why** — Rows carry image data. Sorting in the store takes every stored image through SQLite's sorter, and fetching rows just to count them loads the images too.
+- **Alternative considered** — Keep store sorting and loading rows to count them. That was the slower behavior this change replaced.
+
 ## 2026-12-24 (Mac testing identity)
 
 Mac Debug builds use Tucked Testing. A renamed test bundle previously competed with the store app for launches, Share, widgets and links. The app and extensions now have distinct IDs, an independent App Group, a separate route scheme and distinct widget and control kinds. The shared CloudKit container keeps Development sync available across platforms. iOS, Beta and Release retain their existing identities. The [Mac testing instructions](README.md#mac-testing-alongside-the-app-store-app) supersede earlier local installation and registration workarounds.

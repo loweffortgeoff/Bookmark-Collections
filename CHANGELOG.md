@@ -4,6 +4,25 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ## Release history
 
+### Unreleased
+
+#### Changed (2026-12-25, performance)
+
+- Large libraries open faster and respond sooner after changes such as tapping Favorite. Saving with the free limit on is much faster, as is the cleanup that runs when Tucked becomes active.
+- Whole-library item queries no longer sort in the store, the free limit counts items without loading them, title repair and purge fetch less, and the library and sidebar share one query. No schema change. Branch `perf/win-hunt`.
+- Measured (2026-12-25, Mac mini, Release, iPhone 18 Pro simulator, iOS 27.3, synthetic libraries):
+
+  | Measure | 500 items | 3,000 items |
+  | --- | --- | --- |
+  | Launch | 1.74 to 1.44 s | 3.48 to 1.92 s |
+  | Main-thread hangs after tapping Favorite | 0.26 s to none reported | 3.43 to 1.24 s |
+  | One save with the free limit on | not listed | 170 to 1.2 ms |
+  | Title repair | not listed | 154 to 1.2 ms |
+  | Purge | not listed | 154 to 5.9 ms |
+
+- Peak launch memory is unchanged at about 800 MB at 3,000 items.
+- Tests (2026-12-25): iOS 27.2 iPhone 18 Pro 466 unit (16 expected skips); iOS 27.3 iPhone 18 Pro 29 UI (1 expected skip); macOS 470 unit (16 expected skips). Both schemes build.
+
 ### 1.4.0 — 2026-12-20 (iOS and macOS, build 21)
 
 Widgets Everywhere: Quick Tuck and My Tucks widgets, five controls, and Add Screenshots. Merged into `main` from `codex/v1.4-my-tucks` (includes `feature/v1.4-routing-spike`, `-add-screenshots`, `-controls` and `-quick-tuck`). No schema change. Marketing version set to 1.4.0 and build to 21 in the release pass.
