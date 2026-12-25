@@ -1,6 +1,6 @@
 # Tucked — v1.5.0
 
-Started 2026-12-25 with performance work, recorded here the same day after the first four fixes were built. The rest of the 1.5.0 scope is not settled. The browsing and detail ideas stay in Tucked Testing until Geoff selects them.
+Started 2026-12-25 with performance work, recorded here the same day after the first four fixes were built. Geoff set the scope on 2026-12-25: the performance work plus the v1.5.0 browsing and detail items from Tucked Testing.
 
 ## Next
 
@@ -11,4 +11,7 @@ Started 2026-12-25 with performance work, recorded here the same day after the f
 - [ ] 3. Geoff checks launch, favoriting and saving from Share on iPhone.
 - [ ] 4. Code review, then merge `perf/win-hunt` to `main`.
 - [ ] 5. Spotlight: re-index only changed items, as a separate step. Plan and test list are in Tucked Testing under Ideas.
-- [ ] 6. Settle the remaining 1.5.0 scope with Geoff.
+- [ ] 6. Settle the open design choices with Geoff before building 7 to 9: where the quick filters appear, and how users reach the richer info sheet.
+- [ ] 7. Quick-filter strip for All, Links, Images, Snippets and Favorites, particularly useful on iPhone.
+- [ ] 8. Optional card-density setting for iPad and Mac: compact, comfortable or large.
+- [ ] 9. Richer item-info sheet with a large preview, prominent actions, organization controls and item details.
