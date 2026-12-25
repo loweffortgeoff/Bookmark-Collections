@@ -253,8 +253,15 @@ struct BookmarkRepository {
     /// modifiedAt is left alone so the library order does not shift.
     @discardableResult
     func repairSystemImageTitles() throws -> Int {
-        let images = try context.fetch(FetchDescriptor<Bookmark>())
-            .filter { $0.kind == .image && Self.needsImageFallbackTitle($0.title) }
+        // Narrow in the store first: a full fetch loads every stored image.
+        // Blank titles are empty or start with a space, and UUIDs have hyphens.
+        let imageKind = Bookmark.Kind.image.rawValue
+        let candidates = FetchDescriptor<Bookmark>(predicate: #Predicate {
+            $0.kindRawValue == imageKind
+                && ($0.title == "" || $0.title.starts(with: " ") || $0.title.contains("-"))
+        })
+        let images = try context.fetch(candidates)
+            .filter { Self.needsImageFallbackTitle($0.title) }
         for image in images {
             image.title = Self.deriveImageTitle(image.title, savedAt: image.createdAt)
         }
@@ -454,14 +461,14 @@ struct BookmarkRepository {
     @discardableResult
     func purgeExpiredDeleted(now: Date = Date()) throws -> Int {
         let expirationDate = now.addingTimeInterval(-30 * 24 * 60 * 60)
-        let bookmarks = try context.fetch(FetchDescriptor<Bookmark>())
-        let activeLinkURLs = Set(bookmarks.lazy
-            .filter { $0.kind == .link && $0.deletedAt == nil }
-            .map(\.normalizedURLString))
-        let expired = bookmarks.filter { bookmark in
+        // Fetch only deleted rows: a full fetch loads every stored image.
+        let deleted = try context.fetch(
+            FetchDescriptor<Bookmark>(predicate: #Predicate { $0.deletedAt != nil })
+        )
+        let expired = try deleted.filter { bookmark in
             guard let deletedAt = bookmark.deletedAt, deletedAt < expirationDate else { return false }
             // Another device may revive this link and remove its active duplicate.
-            return bookmark.kind != .link || !activeLinkURLs.contains(bookmark.normalizedURLString)
+            return try bookmark.kind != .link || !hasActiveLink(normalizedURL: bookmark.normalizedURLString)
         }
         for bookmark in expired {
             context.delete(bookmark)
@@ -470,6 +477,16 @@ struct BookmarkRepository {
             try context.save()
         }
         return expired.count
+    }
+
+    /// Unknown kinds count as links, as `Bookmark.kind` maps them.
+    private func hasActiveLink(normalizedURL: String) throws -> Bool {
+        let imageKind = Bookmark.Kind.image.rawValue
+        let textKind = Bookmark.Kind.text.rawValue
+        return try context.fetchCount(FetchDescriptor<Bookmark>(predicate: #Predicate {
+            $0.normalizedURLString == normalizedURL && $0.deletedAt == nil
+                && $0.kindRawValue != imageKind && $0.kindRawValue != textKind
+        })) > 0
     }
 
     private func assertCanCreate() throws {

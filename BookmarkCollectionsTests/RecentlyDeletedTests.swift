@@ -80,6 +80,22 @@ final class RecentlyDeletedTests: XCTestCase {
         XCTAssertNil(active.deletedAt)
     }
 
+    func testPurgeTreatsAnUnknownActiveKindAsALink() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let now = Date(timeIntervalSince1970: 4_000_000)
+        let url = "https://example.com/shared"
+        let expired = Bookmark(urlString: url, normalizedURLString: url)
+        expired.deletedAt = now.addingTimeInterval(-31 * 24 * 60 * 60)
+        let active = Bookmark(urlString: url, normalizedURLString: url)
+        active.kindRawValue = "future"
+        context.insert(expired)
+        context.insert(active)
+        try context.save()
+
+        XCTAssertEqual(try BookmarkRepository(context: context).purgeExpiredDeleted(now: now), 0)
+    }
+
     func testPurgeRemovesExpiredNonLinksSharingAnEmptyURLWithActiveItems() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)

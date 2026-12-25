@@ -190,6 +190,24 @@ final class BookmarkRepositoryTests: XCTestCase {
         XCTAssertEqual(try repository.repairSystemImageTitles(), 0)
     }
 
+    func testRepairSystemImageTitlesRetitlesBlankTitlesAndKeepsHyphenatedOnes() throws {
+        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let context = container.mainContext
+        let savedAt = Date(timeIntervalSince1970: 1_790_000_000)
+        let images = ["", "   ", "Follow-up receipt"].map { title in
+            let image = Bookmark(urlString: "", normalizedURLString: "", createdAt: savedAt)
+            image.kind = .image
+            image.title = title
+            context.insert(image)
+            return image
+        }
+        try context.save()
+
+        XCTAssertEqual(try BookmarkRepository(context: context).repairSystemImageTitles(), 2)
+        let fallback = BookmarkRepository.deriveImageTitle("", savedAt: savedAt)
+        XCTAssertEqual(images.map(\.title), [fallback, fallback, "Follow-up receipt"])
+    }
+
     func testReconcileDuplicatesIgnoresImageBookmarks() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let repository = BookmarkRepository(context: container.mainContext)
