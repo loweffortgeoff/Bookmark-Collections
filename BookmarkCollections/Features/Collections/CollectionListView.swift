@@ -5,8 +5,8 @@ struct CollectionListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: [SortDescriptor(\BookmarkCollection.sortPosition), SortDescriptor(\BookmarkCollection.id)])
     private var collections: [BookmarkCollection]
-    @Query(sort: [SortDescriptor(\Bookmark.createdAt), SortDescriptor(\Bookmark.id)])
-    private var bookmarks: [Bookmark]
+    // Unsorted on purpose: only counted, and sorting in the store is slow.
+    @Query private var bookmarks: [Bookmark]
 
     @Binding var selection: LibraryDestination?
     let onCreate: () -> Void

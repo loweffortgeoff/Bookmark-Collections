@@ -9,8 +9,9 @@ import AppKit
 struct LibraryRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
-    @Query(sort: [SortDescriptor(\Bookmark.createdAt), SortDescriptor(\Bookmark.id)])
-    private var bookmarks: [Bookmark]
+    // Unsorted on purpose: sorting in the store carries every stored image
+    // through SQLite's sorter. Callers that need the oldest use Bookmark.isOlder.
+    @Query private var bookmarks: [Bookmark]
     @Query(sort: [SortDescriptor(\BookmarkCollection.sortPosition), SortDescriptor(\BookmarkCollection.id)])
     private var collections: [BookmarkCollection]
 
@@ -441,7 +442,8 @@ struct LibraryRootView: View {
     }
 
     private var oldestPendingRequest: PendingMetadataRequest? {
-        guard let bookmark = bookmarks.first(where: MetadataEnricher.isActivePendingLink) else { return nil }
+        guard let bookmark = bookmarks.filter(MetadataEnricher.isActivePendingLink)
+            .min(by: Bookmark.isOlder) else { return nil }
         return PendingMetadataRequest(id: bookmark.persistentModelID, urlString: bookmark.urlString)
     }
 
@@ -633,7 +635,8 @@ struct LibraryRootView: View {
     /// All Items instead.
     @discardableResult
     private func focusBookmark(id: UUID) -> Bookmark? {
-        guard let bookmark = bookmarks.first(where: { $0.id == id && $0.deletedAt == nil }) else {
+        guard let bookmark = bookmarks.filter({ $0.id == id && $0.deletedAt == nil })
+            .min(by: Bookmark.isOlder) else {
             destination = .allItems
             searchText = ""
             return nil

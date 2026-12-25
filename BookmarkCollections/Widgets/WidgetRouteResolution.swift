@@ -21,11 +21,11 @@ enum WidgetRouteResolution {
         }
     }
 
-    /// `bookmarks` must be sorted oldest first, as the library query is, so
-    /// a duplicate id resolves to the oldest active row, like
-    /// `IntentLibrary.activeBookmark(id:)`.
+    /// `bookmarks` can be in any order. A duplicate id resolves to the oldest
+    /// active row, like `IntentLibrary.activeBookmark(id:)`.
     static func resolve(_ id: UUID, in bookmarks: [Bookmark]) -> WidgetRouteResolution {
-        guard let bookmark = bookmarks.first(where: { $0.id == id && $0.deletedAt == nil }) else {
+        guard let bookmark = bookmarks.filter({ $0.id == id && $0.deletedAt == nil })
+            .min(by: Bookmark.isOlder) else {
             return .unavailable
         }
         switch bookmark.kind {

@@ -26,7 +26,19 @@ enum BookmarkSort: String, CaseIterable, Identifiable {
             primary = SortDescriptor(\Bookmark.lastOpenedAt, order: order)
         }
 
-        return [primary, SortDescriptor(\Bookmark.id)]
+        // Equal-id clones exist, so createdAt keeps their order stable.
+        return [primary, SortDescriptor(\Bookmark.id), SortDescriptor(\Bookmark.createdAt)]
+    }
+}
+
+extension Bookmark {
+    /// Oldest first, ties broken by id. The library query is unsorted because
+    /// sorting in the store is slow with image data.
+    static func isOlder(_ left: Bookmark, _ right: Bookmark) -> Bool {
+        if left.createdAt != right.createdAt {
+            return left.createdAt < right.createdAt
+        }
+        return left.id.uuidString < right.id.uuidString
     }
 }
 

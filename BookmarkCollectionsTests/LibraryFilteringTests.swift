@@ -58,6 +58,26 @@ final class LibraryFilteringTests: XCTestCase {
         }
     }
 
+    func testEverySortPutsEqualIDClonesOldestFirst() {
+        let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let older = makeBookmark(path: "same", id: id)
+        let newer = makeBookmark(path: "same", id: id)
+        for bookmark in [older, newer] {
+            bookmark.title = "Same"
+            bookmark.domain = "example.com"
+            bookmark.modifiedAt = Date(timeIntervalSince1970: 100)
+        }
+        older.createdAt = Date(timeIntervalSince1970: 100)
+        newer.createdAt = Date(timeIntervalSince1970: 200)
+
+        for sort in BookmarkSort.allCases {
+            for input in [[older, newer], [newer, older]] {
+                let ordered = input.sorted(using: sort.descriptors(ascending: true))
+                XCTAssertEqual(ordered.map(\.createdAt), [older.createdAt, newer.createdAt], String(describing: sort))
+            }
+        }
+    }
+
     func testLastOpenedSortPutsRecentFirstAndNeverOpenedLast() {
         let never = makeBookmark(path: "never")
         let old = makeBookmark(path: "old")

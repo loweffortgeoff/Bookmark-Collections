@@ -145,10 +145,12 @@ final class WidgetRouteTests: XCTestCase {
         let context = container.mainContext
         let older = bookmark(kind: .text, id: id, in: context)
         let newer = bookmark(kind: .text, id: id, in: context)
-        guard case .snippet(let found) = WidgetRouteResolution.resolve(id, in: [older, newer]) else { return XCTFail() }
+        older.createdAt = Date(timeIntervalSince1970: 100)
+        newer.createdAt = Date(timeIntervalSince1970: 200)
+        guard case .snippet(let found) = WidgetRouteResolution.resolve(id, in: [newer, older]) else { return XCTFail() }
         XCTAssertTrue(found === older)
         older.deletedAt = .now
-        guard case .snippet(let active) = WidgetRouteResolution.resolve(id, in: [older, newer]) else { return XCTFail() }
+        guard case .snippet(let active) = WidgetRouteResolution.resolve(id, in: [newer, older]) else { return XCTFail() }
         XCTAssertTrue(active === newer)
     }
 
