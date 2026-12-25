@@ -473,9 +473,11 @@ struct BookmarkRepository {
     }
 
     private func assertCanCreate() throws {
-        guard paywallEnabled else { return }
-        let bookmarks = try context.fetch(FetchDescriptor<Bookmark>())
-        let activeBookmarkCount = bookmarks.lazy.filter { $0.deletedAt == nil }.count
+        guard paywallEnabled, !isUnlocked else { return }
+        // Count in the store. Fetching rows would load every stored image.
+        let activeBookmarkCount = try context.fetchCount(
+            FetchDescriptor<Bookmark>(predicate: #Predicate { $0.deletedAt == nil })
+        )
         guard BookmarkLimit.canCreate(activeBookmarkCount: activeBookmarkCount, isUnlocked: isUnlocked) else {
             throw LimitError.limitReached
         }
