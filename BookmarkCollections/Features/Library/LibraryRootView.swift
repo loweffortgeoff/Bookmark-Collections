@@ -307,6 +307,7 @@ struct LibraryRootView: View {
     private var navigationView: some View {
         NavigationSplitView {
             CollectionListView(
+                bookmarks: bookmarks,
                 selection: $destination,
                 onCreate: { sheet = .newCollection },
                 onEdit: { sheet = .editCollection($0) },

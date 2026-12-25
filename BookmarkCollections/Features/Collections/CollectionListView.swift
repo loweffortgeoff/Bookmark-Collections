@@ -5,9 +5,10 @@ struct CollectionListView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: [SortDescriptor(\BookmarkCollection.sortPosition), SortDescriptor(\BookmarkCollection.id)])
     private var collections: [BookmarkCollection]
-    // Unsorted on purpose: only counted, and sorting in the store is slow.
-    @Query private var bookmarks: [Bookmark]
 
+    /// The library's own rows, for the counts. A second query here would load
+    /// every stored image again after each save.
+    let bookmarks: [Bookmark]
     @Binding var selection: LibraryDestination?
     let onCreate: () -> Void
     let onEdit: (BookmarkCollection) -> Void
