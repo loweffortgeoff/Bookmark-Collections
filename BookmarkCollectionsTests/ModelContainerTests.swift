@@ -4,11 +4,6 @@ import XCTest
 
 @MainActor
 final class ModelContainerTests: XCTestCase {
-    func testInMemoryContainerCanBeCreated() throws {
-        let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
-        XCTAssertNotNil(container.mainContext.container)
-    }
-
     func testBookmarkRoundTripPreservesOrganization() throws {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let collection = BookmarkCollection(name: "Development", sortPosition: 0)

@@ -88,22 +88,6 @@ final class BookmarkCollectionsUITests: XCTestCase {
         add(editorScreenshot)
     }
 
-    func testSeededCardOpensInfoPanelFromContextMenu() {
-        showSidebarIfNeeded()
-        activate(destinationElement("destination.allItems"))
-        let card = identified("bookmark.seeded-active")
-        XCTAssertTrue(card.waitForExistence(timeout: 5))
-
-        activateContextMenu(on: card)
-        activate(contextMenuItem("Get Info"))
-
-        XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 2))
-        let infoScreenshot = XCTAttachment(screenshot: app.screenshot())
-        infoScreenshot.name = "Seeded Card Info Opened"
-        infoScreenshot.lifetime = .keepAlways
-        add(infoScreenshot)
-    }
-
     func testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar() {
         showSidebarIfNeeded()
         activate(destinationElement("destination.allItems"))
@@ -113,6 +97,11 @@ final class BookmarkCollectionsUITests: XCTestCase {
         activateContextMenu(on: card)
         activate(contextMenuItem("Get Info"))
         XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
+
+        let infoScreenshot = XCTAttachment(screenshot: app.screenshot())
+        infoScreenshot.name = "Seeded Card Info Opened"
+        infoScreenshot.lifetime = .keepAlways
+        add(infoScreenshot)
 
         // Star starts On for Seeded Active.
         let star = identified("info.favoriteButton")
@@ -246,17 +235,6 @@ final class BookmarkCollectionsUITests: XCTestCase {
         XCTAssertTrue(
             identified("Empty Recently Deleted?").waitForExistence(timeout: 2)
         )
-    }
-
-    func testSelectionModeOffersBulkActions() {
-        showSidebarIfNeeded()
-        activate(destinationElement("destination.allItems"))
-        let selectButton = identified("selection.toggle")
-        XCTAssertTrue(selectButton.waitForExistence(timeout: 5))
-        activate(selectButton)
-        activate(identified("bookmark.seeded-active"))
-
-        XCTAssertTrue(identified("selection.delete").waitForExistence(timeout: 2))
     }
 
     func testSelectionModeEndsWhenDestinationChanges() {
