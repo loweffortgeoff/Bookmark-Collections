@@ -194,7 +194,8 @@ final class BookmarkRepositoryTests: XCTestCase {
         let container = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
         let context = container.mainContext
         let savedAt = Date(timeIntervalSince1970: 1_790_000_000)
-        let images = ["", "   ", "Follow-up receipt"].map { title in
+        let blankTitles = ["", "   ", "\t", "\n ", "\u{00A0}", "\u{2003}", "\u{3000}"]
+        let images = (blankTitles + ["Follow-up receipt"]).map { title in
             let image = Bookmark(urlString: "", normalizedURLString: "", createdAt: savedAt)
             image.kind = .image
             image.title = title
@@ -203,9 +204,9 @@ final class BookmarkRepositoryTests: XCTestCase {
         }
         try context.save()
 
-        XCTAssertEqual(try BookmarkRepository(context: context).repairSystemImageTitles(), 2)
+        XCTAssertEqual(try BookmarkRepository(context: context).repairSystemImageTitles(), blankTitles.count)
         let fallback = BookmarkRepository.deriveImageTitle("", savedAt: savedAt)
-        XCTAssertEqual(images.map(\.title), [fallback, fallback, "Follow-up receipt"])
+        XCTAssertEqual(images.map(\.title), Array(repeating: fallback, count: blankTitles.count) + ["Follow-up receipt"])
     }
 
     func testReconcileDuplicatesIgnoresImageBookmarks() throws {

@@ -254,11 +254,17 @@ struct BookmarkRepository {
     @discardableResult
     func repairSystemImageTitles() throws -> Int {
         // Narrow in the store first: a full fetch loads every stored image.
-        // Blank titles are empty or start with a space, and UUIDs have hyphens.
+        // Include empty titles and prefixes covering Foundation whitespace and
+        // newlines. The exact trim and UUID checks below reject false positives.
         let imageKind = Bookmark.Kind.image.rawValue
+        let unicodeWhitespace = #Predicate<Bookmark> {
+            ($0.title >= "\u{0085}" && $0.title < "\u{00A1}")
+                || ($0.title >= "\u{2000}" && $0.title < "\u{2060}")
+                || $0.title.starts(with: "\u{1680}") || $0.title.starts(with: "\u{3000}")
+        }
         let candidates = FetchDescriptor<Bookmark>(predicate: #Predicate {
             $0.kindRawValue == imageKind
-                && ($0.title == "" || $0.title.starts(with: " ") || $0.title.contains("-"))
+                && ($0.title < "!" || $0.title.contains("-") || unicodeWhitespace.evaluate($0))
         })
         let images = try context.fetch(candidates)
             .filter { Self.needsImageFallbackTitle($0.title) }
