@@ -2,16 +2,20 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Only Chapter 1 has started. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 1 is at Stop 1. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
+
+- [x] Start the 1.5.0 branch. On December 26, cut `feature/v1.5-browsing-detail` from `perf/win-hunt` at `7fc6f86`. It already includes `origin/main` at `966cb98` and the test cleanup. Leave main unchanged pending Stop 1.
 
 - [x] Measure performance and agree on the fixes.
   - 2026-12-25 — Baseline taken at 10, 500 and 3,000 items (Release, iPhone 18 Pro simulator, iOS 27.3, Mac mini). Main cause: full bookmark reads load every stored image. Geoff approved the four low-risk fixes and split Spotlight into its own step.
 - [x] Build the four low-risk fixes on `perf/win-hunt`: free-limit count (`48313cc`), narrower title repair and purge (`734cfbc`), no store sorting (`6f8d088`), one shared library query (`08220cc`).
   - 2026-12-25 — At 3,000 items, launch went from 3.48 to 1.92 s and the freeze after tapping Favorite from 3.43 to 1.24 s. Passed: 466 iOS unit tests (27.2), 29 iOS UI tests (27.3) and 470 macOS unit tests, with only expected skips. Both schemes build. Full numbers in [CHANGELOG](CHANGELOG.md).
 - [ ] Geoff checks launch, favoriting and saving from Share on iPhone.
-- [ ] Review the four fixes and resolve findings on `perf/win-hunt`.
+- [x] Review the four fixes from `perf/win-hunt` and resolve findings on the cycle branch.
+  - 2026-12-26 — Reviewed app and Share limits, title repair, purge and duplicate protection, oldest-match ordering, widget routing and sidebar counts. A regression test reproduced missed whitespace-only image titles. Fixed in `b0427f9` without fetching every image.
+  - Debug unit suites passed with zero failures. iOS 27.3 (Tucked Perf) ran 463 including 16 expected skips, macOS ran 467 including 16 expected skips. Both iOS simulator schemes built. December 25 timings predate this fix.
 - [ ] **Stop 1.** Review device and code results with Geoff. Merge to `main` only with his approval and wait for clearance to start Chapter 2.
 
 ### 2. Spotlight efficiency
