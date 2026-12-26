@@ -39,7 +39,6 @@ struct CollectionAppEntity: AppEntity, Sendable {
         createdAt = .distantPast
     }
 
-    @MainActor
     init(_ collection: BookmarkCollection) {
         id = collection.id
         name = collection.name

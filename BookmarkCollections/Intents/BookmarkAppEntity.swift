@@ -64,7 +64,6 @@ struct BookmarkAppEntity: AppEntity, Sendable {
 
     /// Takes a prebuilt collection entity, so a batch (the Spotlight index)
     /// counts each collection's items once.
-    @MainActor
     init(_ bookmark: Bookmark, collection: CollectionAppEntity?) {
         id = bookmark.id
         title = Self.displayTitle(for: bookmark)
@@ -99,7 +98,6 @@ struct BookmarkAppEntity: AppEntity, Sendable {
     }
 
     /// Title, else domain, else the snippet's first line.
-    @MainActor
     static func displayTitle(for bookmark: Bookmark) -> String {
         let title = bookmark.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty { return title }
@@ -111,7 +109,6 @@ struct BookmarkAppEntity: AppEntity, Sendable {
     }
 
     /// Links, and snippets with a source link. Images have none.
-    @MainActor
     private static func url(for bookmark: Bookmark) -> URL? {
         guard bookmark.kind != .image, !bookmark.urlString.isEmpty else { return nil }
         return URL(string: bookmark.urlString)

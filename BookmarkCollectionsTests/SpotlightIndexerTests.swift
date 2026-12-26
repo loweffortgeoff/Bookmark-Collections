@@ -1,3 +1,4 @@
+import Synchronization
 import CoreSpotlight
 import SwiftData
 import XCTest
@@ -16,6 +17,7 @@ final class SpotlightIndexerTests: XCTestCase {
     /// request and run one reindex only after the last resume.
     func testPausedSyncHoldsRequestsUntilLastResume() {
         let sync = SpotlightSync()
+        defer { sync.stop() }
         sync.pause()
         sync.start()
         sync.schedule()
@@ -155,6 +157,276 @@ final class SpotlightIndexerTests: XCTestCase {
         }.value
 
         XCTAssertEqual(loaded, [false, true])
+    }
+
+    private struct Entry: Equatable, Sendable {
+        let title: String?
+        let keywords: [String]
+        let description: String?
+        let text: String?
+        let thumbnail: Data?
+
+        init(_ item: CSSearchableItem) {
+            let attributes = item.attributeSet
+            title = attributes.title
+            keywords = attributes.keywords ?? []
+            description = attributes.contentDescription
+            text = attributes.textContent
+            thumbnail = attributes.thumbnailData
+        }
+    }
+
+    private struct IndexLog {
+        var entries: [String: Entry] = [:]
+        var writes = 0
+        var resets = 0
+        var failAfterWrite = false
+        var failDelete = false
+    }
+
+    private enum Failure: Error { case injected }
+
+    private final class Probe: Sendable {
+        let log = Mutex(IndexLog())
+        let url = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        deinit { try? FileManager.default.removeItem(at: url) }
+
+        var client: SpotlightIndexer.Client {
+            .init(reset: { [self] in
+                log.withLock { $0.resets += 1; $0.entries.removeAll() }
+            }, index: { [self] items in
+                try log.withLock { state in
+                    state.writes += items.count
+                    for item in items { state.entries[item.uniqueIdentifier] = Entry(item) }
+                    if state.failAfterWrite { throw Failure.injected }
+                }
+            }, delete: { [self] ids in
+                try log.withLock { state in
+                    if state.failDelete { throw Failure.injected }
+                    for id in ids { state.entries[id] = nil }
+                }
+            })
+        }
+
+        var writes: Int { log.withLock { $0.writes } }
+        var entries: [String: Entry] { log.withLock { $0.entries } }
+        var titles: [String: String] { entries.compactMapValues(\.title) }
+    }
+
+    private func sync(_ probe: Probe, force: Bool = false, now: Date = .now) async throws {
+        try await SpotlightIndexer.reconcile(container: container, stateURL: probe.url,
+                                              client: probe.client, now: now, force: force)
+    }
+
+    func testDeltaIncludesArtworkOCRAndAssociatedEntityWithoutTimestampChange() async throws {
+        let p = Probe()
+        let image = link("image", createdAt: .now)
+        image.kind = .image
+        let other = link("other", createdAt: .now)
+        try context.save()
+        try await sync(p)
+        try await sync(p)
+        XCTAssertEqual(p.writes, 2)
+        image.previewImageData = Self.pngData()
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 3)
+        image.recognizedText = "boarding"
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 4)
+        other.lastOpenedAt = .now
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 5)
+        other.isFavorite.toggle()
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 6)
+        let clean = Probe()
+        try await sync(clean)
+        XCTAssertEqual(p.entries, clean.entries)
+        XCTAssertNotNil(p.entries[image.id.uuidString]?.thumbnail)
+        XCTAssertEqual(p.entries[image.id.uuidString]?.text, "boarding")
+    }
+
+    func testCollectionChangesExternalSaveAndCloneReplacementMatchRebuild() async throws {
+        let p = Probe()
+        let group = BookmarkCollection(name: "Trips", sortPosition: 0)
+        context.insert(group)
+        let first = link("first", createdAt: .distantPast)
+        first.title = "First"
+        first.collection = group
+        let second = link("second", createdAt: .now)
+        second.collection = group
+        let clone = link("clone", id: first.id, createdAt: .now)
+        clone.title = "Replacement"
+        try context.save()
+        try await sync(p)
+        group.name = "Travel"
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 4)
+        second.collection = nil
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 6)
+        first.deletedAt = .now
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.titles[first.id.uuidString], "Replacement")
+        first.deletedAt = nil
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.titles[first.id.uuidString], "First")
+        let external = ModelContext(container)
+        let shared = Bookmark(urlString: "", normalizedURLString: "")
+        shared.kind = .text
+        shared.title = "Shared"
+        external.insert(shared)
+        try external.save()
+        try await sync(p)
+        XCTAssertEqual(p.titles[shared.id.uuidString], "Shared")
+        external.delete(shared)
+        try external.save()
+        try await sync(p)
+        let clean = Probe()
+        try await sync(clean)
+        XCTAssertEqual(p.entries, clean.entries)
+        XCTAssertEqual(p.titles.count, 2)
+    }
+
+    func testInterruptedUpgradePreservesLegacyResultsUntilUpsertSucceeds() async throws {
+        let p = Probe()
+        let kept = link("kept", createdAt: .now)
+        kept.title = "Original"
+        let removed = link("stale", createdAt: .now)
+        try context.save()
+        try await sync(p)
+        let legacy = Array(p.entries.keys)
+        let original = p.entries
+        try FileManager.default.removeItem(at: p.url)
+        kept.title = "Revised"
+        removed.deletedAt = .now
+        try context.save()
+        let failing = SpotlightIndexer.Client(reset: p.client.reset, index: { _ in throw Failure.injected },
+                                              delete: p.client.delete)
+        do {
+            try await SpotlightIndexer.reconcile(container: container, stateURL: p.url,
+                                                  client: failing, legacyIDs: legacy)
+            XCTFail("upgrade should fail")
+        } catch Failure.injected {}
+        XCTAssertEqual(p.entries, original)
+        try await sync(p)
+        XCTAssertEqual(p.titles, [kept.id.uuidString: "Revised"])
+        XCTAssertEqual(p.log.withLock { $0.resets }, 1)
+    }
+
+    func testInterruptedWriteThenRevertAndDeleteRetries() async throws {
+        let p = Probe()
+        let row = link("one", createdAt: .now)
+        row.title = "Before"
+        try context.save()
+        try await sync(p)
+        row.title = "After"
+        let added = link("two", createdAt: .now)
+        try context.save()
+        p.log.withLock { $0.failAfterWrite = true }
+        do { try await sync(p); XCTFail("write should fail") } catch Failure.injected {}
+        row.title = "Before"
+        added.deletedAt = .now
+        try context.save()
+        p.log.withLock { $0.failAfterWrite = false; $0.failDelete = true }
+        do { try await sync(p); XCTFail("deletion should fail") } catch Failure.injected {}
+        p.log.withLock { $0.failDelete = false }
+        try await sync(p)
+        XCTAssertEqual(p.titles, [row.id.uuidString: "Before"])
+        row.deletedAt = .now
+        try context.save()
+        try await sync(p)
+        XCTAssertTrue(p.titles.isEmpty)
+    }
+
+    func testFetchFailurePreservesIndexAndRebuildRecovers() async throws {
+        let p = Probe()
+        _ = link("one", createdAt: .now)
+        try context.save()
+        let start = Date()
+        try await sync(p, now: start)
+        let prior = try Data(contentsOf: p.url)
+        do {
+            try await SpotlightIndexer.reconcile(container: container, stateURL: p.url,
+                                                  client: p.client, fetch: { _ in throw Failure.injected })
+            XCTFail("fetch should fail")
+        } catch Failure.injected {}
+        XCTAssertEqual(try Data(contentsOf: p.url), prior)
+        XCTAssertEqual(p.titles.count, 1)
+        try await sync(p, now: start.addingTimeInterval(7 * 86400))
+        XCTAssertEqual(p.writes, 2)
+        try await sync(p, force: true)
+        XCTAssertEqual(p.writes, 3)
+        try Data("invalid".utf8).write(to: p.url)
+        try await sync(p)
+        try FileManager.default.removeItem(at: p.url)
+        try await sync(p)
+        XCTAssertEqual(p.writes, 5)
+        XCTAssertEqual(p.log.withLock { $0.resets }, 3)
+    }
+
+    func testShareAndJSONImportReachNextRefresh() async throws {
+        let p = Probe()
+        try await sync(p)
+        let sharedContext = ModelContext(container)
+        let repository = BookmarkRepository(context: sharedContext, isUnlocked: true)
+        _ = try repository.saveSharedLink(
+            url: "https://example.org/shared", collection: nil, favorite: false,
+            preserveOrganization: true, suggestedTitle: "From Share", faviconData: nil,
+            previewImageData: nil, metadataWasFetched: true
+        )
+        try await sync(p)
+        XCTAssertEqual(Array(p.titles.values), ["From Share"])
+
+        let source = try ModelContainerFactory.make(inMemory: true, cloudKit: false)
+        let snippet = try BookmarkRepository(context: source.mainContext, isUnlocked: true)
+            .saveSnippet(title: "Imported", body: String(repeating: "a", count: 250))
+        let backup = try await LibraryExportService(context: source.mainContext).exportJSON()
+        _ = try LibraryImportService(context: context).importJSON(backup)
+        try await sync(p)
+        XCTAssertEqual(p.titles[snippet.id.uuidString], "Imported")
+        let imported = try XCTUnwrap(context.fetch(FetchDescriptor<Bookmark>()).first { $0.kind == .text })
+        imported.snippetBody += "beyond preview"
+        try context.save()
+        try await sync(p)
+        XCTAssertEqual(p.writes, 3)
+    }
+
+    func testSaveDuringRefreshQueuesOnlyLatestSnapshot() async throws {
+        let p = Probe()
+        let row = link("one", createdAt: .now)
+        row.title = "Before"
+        try context.save()
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let (release, resume) = AsyncStream<Void>.makeStream()
+        var runs = 0
+        let scheduler = SpotlightSync(delay: .zero) {
+            runs += 1
+            do { try await self.sync(p) } catch { XCTFail(error.localizedDescription) }
+            if runs == 1 {
+                signal.yield()
+                for await _ in release { break }
+            }
+        }
+        scheduler.start()
+        defer { scheduler.stop() }
+        for await _ in started { break }
+        row.title = "Intermediate"
+        try context.save()
+        row.title = "Latest"
+        try context.save()
+        resume.yield()
+        await scheduler.waitUntilIdle()
+        XCTAssertEqual(runs, 2)
+        XCTAssertEqual(p.titles[row.id.uuidString], "Latest")
     }
 
     // MARK: - Fixtures

@@ -280,7 +280,7 @@ struct BookmarkRepository {
         "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}"
 
     /// Fall back to the snippet's first meaningful line when no title was given.
-    static func deriveSnippetTitle(_ title: String, body: String) -> String {
+    nonisolated static func deriveSnippetTitle(_ title: String, body: String) -> String {
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedTitle.isEmpty { return trimmedTitle }
 

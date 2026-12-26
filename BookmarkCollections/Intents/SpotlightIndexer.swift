@@ -1,3 +1,4 @@
+import CryptoKit
 import CoreSpotlight
 import Foundation
 import OSLog
@@ -15,10 +16,9 @@ enum SpotlightIndexer {
     static let domainIdentifier = "bookmark"
     static let descriptionLimit = 200
     static let thumbnailPixelSize = 300
-    static let indexedIDsKey = "tucked.spotlight.indexedIDs"
 
     /// What one Spotlight item needs, copied off the SwiftData model on the
-    /// main actor so the image work and indexing can run elsewhere.
+    /// owning context before building searchable items.
     struct Record: Sendable {
         let id: UUID
         let title: String
@@ -34,7 +34,6 @@ enum SpotlightIndexer {
 
     /// One record per active bookmark id (the oldest row). Deleted rows are
     /// skipped. Each collection's item count is computed once.
-    @MainActor
     static func records(for bookmarks: [Bookmark]) -> [Record] {
         let active = bookmarks
             .filter { $0.deletedAt == nil }
@@ -112,45 +111,133 @@ enum SpotlightIndexer {
         previous.subtracting(current).sorted()
     }
 
-    /// Indexes the current active library, then removes only the items that
-    /// are gone, so a suspended process never leaves Spotlight empty. The
-    /// first run (no stored id list) clears the domain first.
-    @MainActor
-    static func reindexAll(context: ModelContext, defaults: UserDefaults = .standard) async {
-        let bookmarks = (try? context.fetch(FetchDescriptor<Bookmark>(
-            predicate: #Predicate { $0.deletedAt == nil }
-        ))) ?? []
-        let records = records(for: bookmarks)
-        let current = Set(records.map(\.id.uuidString))
-        let previous = (defaults.array(forKey: indexedIDsKey) as? [String]).map(Set.init)
-        let container = context.container
-        do {
-            try await Task.detached(priority: .utility) {
-                let index = CSSearchableIndex.default()
-                if previous == nil {
-                    try await index.deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
-                }
-                // Image bytes load and downsample here, one row at a time.
-                let background = ModelContext(container)
-                let items = records.map { record in
-                    item(for: record, imageData: storedImageData(for: record.modelID, in: background))
-                }
-                if !items.isEmpty {
-                    try await index.indexSearchableItems(items)
-                }
-                let stale = staleIdentifiers(previous: previous ?? [], current: current)
-                if !stale.isEmpty {
-                    try await index.deleteSearchableItems(withIdentifiers: stale)
-                }
-            }.value
-            defaults.set(Array(current), forKey: indexedIDsKey)
-            spotlightLogger.info("Indexed \(records.count, privacy: .public) bookmarks")
-        } catch {
-            spotlightLogger.error("Spotlight reindex failed: \(error.localizedDescription, privacy: .public)")
+    struct Client: Sendable {
+        let reset: @Sendable () async throws -> Void
+        let index: @Sendable ([CSSearchableItem]) async throws -> Void
+        let delete: @Sendable ([String]) async throws -> Void
+
+        static let live = Client(reset: {
+            try await CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [domainIdentifier])
+        }, index: {
+            try await CSSearchableIndex.default().indexSearchableItems($0)
+        }, delete: {
+            try await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: $0)
+        })
+    }
+
+    // Only digests and public identifiers go to the local cache. Never persist
+    // the source text, thumbnails or SwiftData identifiers here.
+    private struct State: Codable {
+        let version: String
+        let rebuilt: Date
+        var digests: [String: Data]
+
+        func save(to url: URL) throws {
+            try PropertyListEncoder().encode(self).write(to: url, options: .atomic)
+        }
+
+        static func load(from url: URL) throws -> Self? {
+            do {
+                let data = try Data(contentsOf: url)
+                guard let state = try? PropertyListDecoder().decode(Self.self, from: data),
+                      state.digests.allSatisfy({ UUID(uuidString: $0.key)?.uuidString == $0.key &&
+                          ($0.value.isEmpty || $0.value.count == SHA256.byteCount) }) else { return nil }
+                return state
+            } catch CocoaError.fileReadNoSuchFile {
+                return nil
+            }
         }
     }
 
+    // Ordered, length-delimited values keep nil distinct from an empty field.
+    // Include all associated entity values, even those absent from the card.
+    private static func digest(_ record: Record, artwork: Data?) throws -> Data {
+        let entity = record.entity
+        let group = entity.collection
+        let fields: [String?] = [
+            record.title, record.contentDescription, record.recognizedText, record.contentType.identifier,
+            entity.title, entity.url?.absoluteString, entity.domain, entity.kind.rawValue,
+            String(entity.isFavorite), String(entity.createdAt.timeIntervalSinceReferenceDate.bitPattern),
+            String(entity.modifiedAt.timeIntervalSinceReferenceDate.bitPattern),
+            entity.lastOpenedAt.map { String($0.timeIntervalSinceReferenceDate.bitPattern) },
+            entity.snippetBody, group?.id.uuidString, group?.name, group.map { String($0.itemCount) },
+            group.map { String($0.createdAt.timeIntervalSinceReferenceDate.bitPattern) }
+        ]
+        var hash = SHA256()
+        hash.update(data: try JSONEncoder().encode(fields + record.keywords))
+        if let artwork { hash.update(data: artwork) }
+        return Data(hash.finalize())
+    }
+
+    /// Called serially by SpotlightSync. A fresh context sees committed saves
+    /// from Share, intents and CloudKit without touching the UI's model graph.
+    static func reconcile(
+        container: ModelContainer, stateURL: URL, client: Client,
+        now: Date = .now, force: Bool = false, legacyIDs: [String]? = nil,
+        fetch: @Sendable (ModelContext) throws -> [Bookmark] = {
+            try $0.fetch(FetchDescriptor<Bookmark>(predicate: #Predicate { $0.deletedAt == nil }))
+        }
+    ) async throws {
+        var previous = try State.load(from: stateURL)
+        // 1.4 knows the IDs but not their content. Upsert before deleting
+        // anything so an interrupted upgrade preserves working results.
+        if previous == nil, let legacyIDs,
+           legacyIDs.allSatisfy({ UUID(uuidString: $0)?.uuidString == $0 }) {
+            previous = State(version: "", rebuilt: .distantPast,
+                             digests: Dictionary(uniqueKeysWithValues: Set(legacyIDs).map { ($0, Data()) }))
+        }
+        let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
+            + "/" + ProcessInfo.processInfo.operatingSystemVersionString
+        let age = previous.map { now.timeIntervalSince($0.rebuilt) } ?? .infinity
+        let full = force || previous?.version != version || age < 0 || age >= 7 * 86400
+        var next = State(version: version, rebuilt: full ? now : previous?.rebuilt ?? now, digests: [:])
+        let context = ModelContext(container)
+        let bookmarks = try fetch(context)
+        var changed: [CSSearchableItem] = []
+        for record in records(for: bookmarks) {
+            let id = record.id.uuidString
+            let data = storedImageData(for: record.modelID, in: context)
+            let fingerprint = try digest(record, artwork: data)
+            next.digests[id] = fingerprint
+            if full || previous?.digests[id] != fingerprint {
+                changed.append(item(for: record, imageData: data))
+            }
+        }
+        let stale = staleIdentifiers(previous: previous.map { Set($0.digests.keys) } ?? [],
+                                     current: Set(next.digests.keys))
+        guard full || !changed.isEmpty || !stale.isEmpty else { return }
+
+        // A failed batch can still have written some items. Remember affected
+        // IDs as unknown before submission so even reverted edits and newly
+        // deleted rows are reconciled on retry. Keep old IDs until deletion succeeds.
+        if var pending = previous {
+            for item in changed { pending.digests[item.uniqueIdentifier] = Data() }
+            for id in stale { pending.digests[id] = Data() }
+            try pending.save(to: stateURL)
+        } else {
+            // No trusted inventory. Only reset after the complete fetch succeeded.
+            try await client.reset()
+        }
+        if !changed.isEmpty { try await client.index(changed) }
+        if !stale.isEmpty { try await client.delete(stale) }
+        try next.save(to: stateURL)
+    }
+
     @MainActor
+    static func refresh(container: ModelContainer) async {
+        do {
+            try await Task.detached(priority: .utility) {
+                let url = URL.cachesDirectory.appending(path: "spotlight-v1.plist")
+                let key = "tucked.spotlight.indexedIDs"
+                let legacy = UserDefaults.standard.stringArray(forKey: key)
+                try await reconcile(container: container, stateURL: url, client: .live, legacyIDs: legacy)
+                if legacy != nil { UserDefaults.standard.removeObject(forKey: key) }
+            }.value
+        } catch {
+            spotlightLogger.error("Spotlight refresh failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     private static func contentType(for bookmark: Bookmark) -> UTType {
         switch bookmark.kind {
         case .link: .url
@@ -160,7 +247,6 @@ enum SpotlightIndexer {
     }
 
     /// Domain, or the snippet's first 200 characters.
-    @MainActor
     private static func description(for bookmark: Bookmark) -> String? {
         if bookmark.kind == .text, !bookmark.snippetBody.isEmpty {
             return String(bookmark.snippetBody.prefix(descriptionLimit))
@@ -169,7 +255,6 @@ enum SpotlightIndexer {
     }
 
     /// Domain, URL host and path, and collection name.
-    @MainActor
     private static func keywords(for bookmark: Bookmark) -> [String] {
         var keywords = [bookmark.domain]
         if let url = URL(string: bookmark.urlString) {
@@ -189,7 +274,16 @@ enum SpotlightIndexer {
 @MainActor
 final class SpotlightSync {
     static let shared = SpotlightSync()
-    static let debounce: Duration = .seconds(2)
+    private let delay: Duration
+    private let refresh: @MainActor () async -> Void
+
+    init(delay: Duration = .seconds(2), refresh: @escaping @MainActor () async -> Void = {
+        guard let container = LibraryStore.shared else { return }
+        await SpotlightIndexer.refresh(container: container)
+    }) {
+        self.delay = delay
+        self.refresh = refresh
+    }
 
     private var pending: Task<Void, Never>?
     private var running: Task<Void, Never>?
@@ -224,10 +318,21 @@ final class SpotlightSync {
         guard saveObserver == nil else { return }
         saveObserver = NotificationCenter.default.addObserver(
             forName: ModelContext.didSave, object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { SpotlightSync.shared.schedule() }
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.schedule() }
         }
         schedule()
+    }
+
+    func stop() {
+        pending?.cancel()
+        pending = nil
+        if let saveObserver { NotificationCenter.default.removeObserver(saveObserver) }
+        saveObserver = nil
+    }
+
+    func waitUntilIdle() async {
+        await pending?.value
     }
 
     func schedule() {
@@ -238,14 +343,14 @@ final class SpotlightSync {
         }
         pending?.cancel()
         pending = Task { @MainActor in
-            try? await Task.sleep(for: Self.debounce)
+            try? await Task.sleep(for: self.delay)
             guard !Task.isCancelled else { return }
             // A run already in flight finishes first, so an older index call
             // can never land after a newer one.
             await self.running?.value
-            guard !Task.isCancelled, let container = LibraryStore.shared else { return }
+            guard !Task.isCancelled else { return }
             let run = Task { @MainActor in
-                await SpotlightIndexer.reindexAll(context: container.mainContext)
+                await self.refresh()
             }
             self.running = run
             await run.value
