@@ -31,6 +31,7 @@ final class LibraryFilteringTests: XCTestCase {
         bookmark.domain = "EXAMPLE.com"
         bookmark.collection = collection
 
+        XCTAssertEqual(LibraryDestination.searchQuery("  persistence \n"), "persistence")
         XCTAssertTrue(LibraryDestination.allItems.matches(bookmark, searchText: "persistence"))
         XCTAssertTrue(LibraryDestination.allItems.matches(bookmark, searchText: "example.COM"))
         XCTAssertTrue(LibraryDestination.allItems.matches(bookmark, searchText: "swiftdata"))
@@ -133,6 +134,7 @@ final class LibraryFilteringTests: XCTestCase {
         let bookmarks = [link, image, snippet, forgotten, deleted]
 
         let counts = LibraryDestination.counts(in: bookmarks)
+        XCTAssertEqual(counts[.forgotten], 1)
         let destinations: [LibraryDestination] = [
             .allItems, .favorites, .links, .images, .snippets,
             .collection(development.id), .collection(UUID()), .forgotten, .recentlyDeleted
@@ -146,16 +148,6 @@ final class LibraryFilteringTests: XCTestCase {
         }
     }
 
-    func testPretrimmedQueryMatchesLikeSearchText() {
-        let bookmark = makeBookmark(path: "swiftdata")
-        bookmark.title = "Persistence Guide"
-        let query = LibraryDestination.searchQuery("  persistence \n")
-
-        XCTAssertEqual(query, "persistence")
-        XCTAssertTrue(LibraryDestination.allItems.matches(bookmark, query: query))
-        XCTAssertFalse(LibraryDestination.allItems.matches(bookmark, query: "photography"))
-    }
-
     func testForgottenDestinationMembership() {
         let ancient = makeBookmark(path: "ancient")
         ancient.createdAt = Date().addingTimeInterval(-(UntuckRules.forgottenAge + 60))
@@ -167,13 +159,6 @@ final class LibraryFilteringTests: XCTestCase {
         XCTAssertTrue(LibraryDestination.forgotten.includes(ancient))
         XCTAssertFalse(LibraryDestination.forgotten.includes(opened))
         XCTAssertFalse(LibraryDestination.forgotten.includes(young))
-    }
-
-    func testForgottenCountIgnoresNonMembers() {
-        let ancient = makeBookmark(path: "ancient")
-        ancient.createdAt = Date().addingTimeInterval(-(UntuckRules.forgottenAge + 60))
-        let young = makeBookmark(path: "young")
-        XCTAssertEqual(LibraryDestination.forgotten.count(in: [ancient, young]), 1)
     }
 
     func testSnippetsDestinationIncludesOnlyTextBookmarks() {
