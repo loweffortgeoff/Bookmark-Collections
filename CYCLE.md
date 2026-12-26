@@ -20,7 +20,8 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 
 ### 2. Spotlight efficiency
 
-- [ ] On a separate branch, plan and test changed-item indexing, stale result removal and full rebuild recovery.
+- [x] Plan Chapter 2 on `perf/v1.5-spotlight` from `e782889`. Compare background snapshots of all indexed fields and selected artwork. Test unchanged saves, overlapping edits, collection fan-out, external changes, deletion, duplicate replacement, restore and failed fetch/write recovery against a clean rebuild. Keep a weekly and version-triggered rebuild. JSON imports use the same content comparison.
+- [ ] Test changed-item indexing, stale result removal and full rebuild recovery.
 - [ ] Measure CPU per save against December 25 and verify correctness under local changes, Share, OCR, imports, iCloud and failures.
 - [ ] Complete independent review and record Geoff’s real Spotlight search and opening checks separately.
 - [ ] **Stop 2.** Agree with Geoff to include the verified change or defer it to a dedicated maintenance cycle. Wait for clearance to start design.
