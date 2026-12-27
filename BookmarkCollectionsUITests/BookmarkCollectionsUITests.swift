@@ -88,9 +88,34 @@ final class BookmarkCollectionsUITests: XCTestCase {
         add(editorScreenshot)
     }
 
+    func testDirectInfoShowsSnippetAndImageActions() {
+        let snippet = identified("info.open.22222222-2222-2222-2222-222222222222")
+        XCTAssertTrue(snippet.waitForExistence(timeout: 5))
+        XCTAssertEqual(snippet.label, "Get Info for Seeded Snippet")
+        activateInfo(snippet)
+        let copy = app.buttons["Copy Text"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 3))
+        activate(copy)
+        XCTAssertTrue(app.buttons["Copied"].waitForExistence(timeout: 2))
+        activate(app.buttons["Done"])
+
+        switchViewMode(to: "List")
+        let image = identified("info.open.11111111-1111-1111-1111-111111111111")
+        XCTAssertTrue(image.waitForExistence(timeout: 3))
+        activateInfo(image)
+        let view = app.buttons["View Image"]
+        XCTAssertTrue(view.waitForExistence(timeout: 3))
+        activate(view)
+        XCTAssertTrue(identified("imageViewer").waitForExistence(timeout: 3))
+        let close = app.buttons["imageViewer.done"]
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        activate(close)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+        activate(app.buttons["Done"])
+        XCTAssertTrue(identified("bookmarkRow.seeded-active").waitForExistence(timeout: 3))
+    }
+
     func testInfoSheetMovesCollectionViaChipsAndTogglesFavoriteStar() {
-        showSidebarIfNeeded()
-        activate(destinationElement("destination.allItems"))
         let card = identified("bookmark.seeded-active")
         XCTAssertTrue(card.waitForExistence(timeout: 5))
 
@@ -98,6 +123,12 @@ final class BookmarkCollectionsUITests: XCTestCase {
         activate(contextMenuItem("Get Info"))
         XCTAssertTrue(identified("bookmarkInfo").waitForExistence(timeout: 3))
 
+        #if os(iOS)
+        for title in ["Open Link", "Copy URL"] {
+            let action = app.buttons[title]
+            XCTAssertGreaterThan(action.frame.width, action.frame.height, title)
+        }
+        #endif
         let infoScreenshot = XCTAttachment(screenshot: app.screenshot())
         infoScreenshot.name = "Seeded Card Info Opened"
         infoScreenshot.lifetime = .keepAlways
@@ -508,6 +539,15 @@ final class BookmarkCollectionsUITests: XCTestCase {
         app.menuItems[title]
         #else
         app.buttons[title]
+        #endif
+    }
+
+    private func activateInfo(_ button: XCUIElement) {
+        #if os(macOS)
+        // The underlying card also covers this point in the accessibility tree.
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        #else
+        button.tap()
         #endif
     }
 

@@ -17,6 +17,7 @@ struct BookmarkRow: View {
     let isSelecting: Bool
     let isSelected: Bool
     let isFocused: Bool
+    let showsInfo: Bool
     let onOpen: (() -> Void)?
     let onCommandSelection: (() -> Void)?
 
@@ -28,6 +29,7 @@ struct BookmarkRow: View {
         isSelecting: Bool = false,
         isSelected: Bool = false,
         isFocused: Bool = false,
+        showsInfo: Bool = false,
         onOpen: (() -> Void)? = nil,
         onCommandSelection: (() -> Void)? = nil
     ) {
@@ -36,6 +38,7 @@ struct BookmarkRow: View {
         self.isSelecting = isSelecting
         self.isSelected = isSelected
         self.isFocused = isFocused
+        self.showsInfo = showsInfo
         self.onOpen = onOpen
         self.onCommandSelection = onCommandSelection
     }
@@ -56,6 +59,7 @@ struct BookmarkRow: View {
                     standardLayout
                 }
             }
+            .padding(.trailing, showsInfo ? 36 : 0)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -6,6 +6,11 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### Unreleased
 
+#### Changed (2026-12-26, Get Info)
+
+- Use the Info button in Grid or List to inspect a saved item without leaving your results.
+- Get Info now shows a preview for each kind of save. Open a link, view an image, or expand and copy a snippet. See when you last opened an item, if available.
+
 #### Changed (2026-12-26, browsing)
 
 - In All Items, filter links, images, snippets or favorites while the sidebar is hidden. Clear the filter to see the full search again.

@@ -33,6 +33,28 @@ struct LibraryGridView: View {
     @State private var isSelecting = false
     @State private var selection: Set<UUID> = []
 
+    private var showsInfo: Bool { !isSelecting && destination != .recentlyDeleted }
+
+    @ViewBuilder
+    private func infoButton(_ bookmark: Bookmark) -> some View {
+        if showsInfo {
+            Button {
+                onInfo(bookmark)
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.body)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(TuckedTheme.accent)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Get Info")
+            .accessibilityLabel("Get Info for \(BookmarkAppEntity.displayTitle(for: bookmark))")
+            .accessibilityIdentifier("info.open.\(bookmark.id.uuidString)")
+        }
+    }
+
     private var visibleBookmarks: [Bookmark] {
         let query = LibraryDestination.searchQuery(searchText)
         return bookmarks
@@ -80,6 +102,7 @@ struct LibraryGridView: View {
                                                 showsCollectionBadge: !isViewingCollection,
                                                 showsFavoriteBadge: !isSelecting,
                                                 liftsOnHover: !isSelecting,
+                                                showsInfo: showsInfo,
                                                 onOpen: cardOpenAction(for: bookmark),
                                                 onCommandSelection: { onCommandSelection(bookmark) }
                                             )
@@ -101,6 +124,7 @@ struct LibraryGridView: View {
                                             }
                                         }
                                         .modifier(itemContextMenu(for: bookmark))
+                                        .overlay(alignment: .bottomTrailing) { infoButton(bookmark) }
                                     }
                                 }
                                 .padding(GridLayout.padding)
@@ -113,10 +137,12 @@ struct LibraryGridView: View {
                                             isSelecting: isSelecting,
                                             isSelected: selection.contains(bookmark.id),
                                             isFocused: focusedBookmarkID == bookmark.persistentModelID,
+                                            showsInfo: showsInfo,
                                             onOpen: cardOpenAction(for: bookmark),
                                             onCommandSelection: { onCommandSelection(bookmark) }
                                         )
                                         .modifier(itemContextMenu(for: bookmark))
+                                        .overlay(alignment: .trailing) { infoButton(bookmark) }
 
                                         if bookmark.persistentModelID != visible.last?.persistentModelID {
                                             Divider()

@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 5 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 5 is at Stop 5. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -50,7 +50,10 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 
 ### 5. Richer Get Info
 
-- [ ] Deliver approved access, preview, actions, organization and item details across all kinds. Preserve ordinary opening and return to the same results.
+- [x] Deliver approved access, preview, actions, organization and item details across all kinds. Grid and List have separate Info buttons outside selection and Recently Deleted. Get Info keeps the library in place and reuses its preview cache, viewer, recognized links and organization actions.
+  - December 26 — iPhone 18 Pro simulator retained the search and Favorites filter after the last matching item left the results. Long snippet expansion, detected image links, Copy Text, opening and closing the viewer in List, and context-menu organization passed on iPhone and iPad Pro 11-inch simulators. Fixed a narrow link button layout found in screenshots and added a regression check.
+  - Debug unit suites passed 457 on iOS and 461 on Mac with 16 expected skips each. Ten targeted iPhone, three iPad and three Mac UI tests passed across runs. Rechecked the corrected layout in light and dark screenshots. Mac XCTest reported the overlapping Info button as not hittable, so the test clicks its center and verifies the resulting sheet. Live VoiceOver is still open.
+- [ ] Geoff checks returning to the same place after inspecting and organizing an item, image text and links, long snippet copy, and VoiceOver access and focus.
 - [ ] **Stop 5.** Review detail interactions and device results with Geoff before starting widgets.
 
 ### 6. Quick Tuck refresh

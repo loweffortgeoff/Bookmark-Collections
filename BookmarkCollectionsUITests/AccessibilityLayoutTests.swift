@@ -3,6 +3,46 @@ import XCTest
 #if os(iOS)
 @MainActor
 final class AccessibilityLayoutTests: XCTestCase {
+    func testInfoExpandsLongTextAndExposesRecognizedLinks() {
+        let app = XCUIApplication.tucked(["-ui-testing", "-rich-info-fixture"])
+        app.launch()
+        let info = app.buttons["info.open.22222222-2222-2222-2222-222222222222"]
+        XCTAssertTrue(info.waitForExistence(timeout: 5))
+        info.tap()
+        let more = app.buttons["Show More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 3))
+        more.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'Final line'")).firstMatch.exists)
+        app.buttons["Done"].tap()
+        app.buttons["info.open.11111111-1111-1111-1111-111111111111"].tap()
+        let link = app.buttons["info.imageLink.0"]
+        XCTAssertTrue(app.buttons["View Image"].waitForExistence(timeout: 3))
+        if !link.exists { app.swipeUp() }
+        guard link.waitForExistence(timeout: 3) else { return XCTFail(app.debugDescription) }
+        XCTAssertEqual(link.value as? String, "https://example.org/recipe")
+    }
+
+    func testInfoEditPreservesFilteredSearchWhenLastResultLeaves() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        let app = XCUIApplication.tucked()
+        app.launch()
+        let favorites = app.buttons["filter.library.favorites"]
+        XCTAssertTrue(favorites.waitForExistence(timeout: 5))
+        favorites.tap()
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("Seeded Active")
+        let info = app.buttons["info.open.44444444-4444-4444-4444-444444444444"]
+        XCTAssertTrue(info.waitForExistence(timeout: 4))
+        info.tap()
+        XCTAssertTrue(app.buttons["Open Link"].waitForExistence(timeout: 3))
+        app.buttons["info.favoriteButton"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Clear Filter"].waitForExistence(timeout: 4))
+        XCTAssertTrue(favorites.isSelected)
+        XCTAssertEqual(search.value as? String, "Seeded Active")
+    }
+
     func testQuickFiltersPreserveSearchAndClearEmptyResults() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         let app = XCUIApplication.tucked()

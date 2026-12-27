@@ -8,7 +8,6 @@ import UIKit
 
 struct BookmarkCard: View {
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,6 +17,7 @@ struct BookmarkCard: View {
     let showsCollectionBadge: Bool
     let showsFavoriteBadge: Bool
     let liftsOnHover: Bool
+    let showsInfo: Bool
     let onOpen: (() -> Void)?
     let onCommandSelection: (() -> Void)?
 
@@ -28,6 +28,7 @@ struct BookmarkCard: View {
         showsCollectionBadge: Bool = true,
         showsFavoriteBadge: Bool = true,
         liftsOnHover: Bool = true,
+        showsInfo: Bool = false,
         onOpen: (() -> Void)? = nil,
         onCommandSelection: (() -> Void)? = nil
     ) {
@@ -35,6 +36,7 @@ struct BookmarkCard: View {
         self.showsCollectionBadge = showsCollectionBadge
         self.showsFavoriteBadge = showsFavoriteBadge
         self.liftsOnHover = liftsOnHover
+        self.showsInfo = showsInfo
         self.onOpen = onOpen
         self.onCommandSelection = onCommandSelection
     }
@@ -88,6 +90,7 @@ struct BookmarkCard: View {
                         .lineLimit(2, reservesSpace: !dynamicTypeSize.isAccessibilitySize)
 
                     metadataRow
+                        .padding(.trailing, showsInfo ? 32 : 0)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -209,34 +212,9 @@ struct BookmarkCard: View {
             SnippetExcerpt(text: bookmark.snippetBody)
         } else {
             PreviewThumbnail(bookmark: bookmark) {
-                fallbackPreview
+                BookmarkFallbackPreview(bookmark: bookmark)
             }
             .accessibilityHidden(true)
-        }
-    }
-
-    private var fallbackPreview: some View {
-        ZStack {
-            TuckedTheme.Surface.link(bookmark.domain.isEmpty ? bookmark.title : bookmark.domain)
-                .gradient(colorScheme, contrast: contrast)
-
-            FaviconThumbnail(bookmark: bookmark) {
-                Text(siteInitial)
-                    .font(.system(.title3, design: .rounded, weight: .bold))
-                    .foregroundStyle(TuckedTheme.accent)
-            }
-            .frame(width: 26, height: 26)
-            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .frame(width: 44, height: 44)
-            .background(
-                TuckedTheme.cardBackground(colorScheme),
-                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.5)
-            }
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.08), radius: 6, y: 2)
         }
     }
 
@@ -253,10 +231,6 @@ struct BookmarkCard: View {
 
     private var displayTitle: String {
         bookmark.title.isEmpty ? (bookmark.domain.isEmpty ? bookmark.urlString : bookmark.domain) : bookmark.title
-    }
-
-    private var siteInitial: String {
-        String((bookmark.domain.first ?? "?")).uppercased()
     }
 
     private var accessibilityValue: String {
@@ -283,5 +257,36 @@ struct BookmarkCard: View {
     private var cardIdentifier: String {
         let component = URL(string: bookmark.urlString)?.lastPathComponent
         return "bookmark.\(component?.isEmpty == false ? component! : bookmark.id.uuidString)"
+    }
+}
+
+struct BookmarkFallbackPreview: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var colorScheme
+    let bookmark: Bookmark
+
+    var body: some View {
+        ZStack {
+            TuckedTheme.Surface.link(bookmark.domain.isEmpty ? bookmark.title : bookmark.domain)
+                .gradient(colorScheme, contrast: contrast)
+
+            FaviconThumbnail(bookmark: bookmark) {
+                Text(String((bookmark.domain.first ?? "?")).uppercased())
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .foregroundStyle(TuckedTheme.accent)
+            }
+            .frame(width: 26, height: 26)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(width: 44, height: 44)
+            .background(
+                TuckedTheme.cardBackground(colorScheme),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(TuckedTheme.cardBorder(colorScheme), lineWidth: 0.5)
+            }
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.25 : 0.08), radius: 6, y: 2)
+        }
     }
 }

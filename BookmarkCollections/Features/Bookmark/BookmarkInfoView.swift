@@ -1,13 +1,13 @@
 import SwiftData
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
-
 struct BookmarkInfoView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showingImage = false
+    @State private var expanded = false
+    @State private var copied = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
@@ -20,42 +20,26 @@ struct BookmarkInfoView: View {
     var body: some View {
         NavigationStack {
             Form {
-                // Same cached thumbnail as the card. Snippets have no image,
-                // and a link without a preview skips the row entirely.
-                if bookmark.kind != .text && bookmark.previewImageData != nil {
-                    Section {
-                        Color.clear
-                            .aspectRatio(16 / 9, contentMode: .fit)
-                            .overlay { PreviewThumbnail(bookmark: bookmark) { EmptyView() } }
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .listRowInsets(EdgeInsets())
-                            .accessibilityHidden(true)
-                    }
-                }
-                if bookmark.kind == .link {
-                    Section {
-                        Button {
-                            guard let url = URL(string: bookmark.urlString) else { return }
-                            do {
-                                try BookmarkRepository(context: modelContext).markOpened(bookmark)
-                                openURL(url)
-                            } catch {
-                                errorMessage = error.localizedDescription
-                            }
-                        } label: {
+                Section {
+                    preview
+                        .listRowInsets(EdgeInsets())
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(BookmarkAppEntity.displayTitle(for: bookmark))
+                            .font(.title2.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                        if !bookmark.urlString.isEmpty && bookmark.kind != .image {
                             Text(bookmark.urlString)
                                 .font(.callout)
-                                .foregroundStyle(.tint)
-                                .multilineTextAlignment(.leading)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                                .textSelection(.enabled)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Open link")
-                        Button("Copy URL", systemImage: "doc.on.doc", action: copyURL)
+                        actions
+                            .labelStyle(.titleOnly)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                }
-                Section {
-                    Text(bookmark.title.isEmpty ? bookmark.domain : bookmark.title)
-                        .font(.headline)
+                    .padding(.vertical, 6)
                 }
                 Section("Organization") {
                     CollectionChipPicker(collections: collections, selection: collectionSelection)
@@ -72,6 +56,9 @@ struct BookmarkInfoView: View {
                     ImageTextSection(text: recognizedText, onSaveLink: onSaveLink)
                 }
                 Section("Details") {
+                    if let opened = bookmark.lastOpenedAt {
+                        LabeledContent("Last Opened", value: opened.formatted(date: .abbreviated, time: .shortened))
+                    }
                     LabeledContent("Added", value: bookmark.createdAt.formatted(date: .abbreviated, time: .shortened))
                     LabeledContent("Modified", value: bookmark.modifiedAt.formatted(date: .abbreviated, time: .shortened))
                 }
@@ -82,7 +69,9 @@ struct BookmarkInfoView: View {
             #if os(macOS)
             .formStyle(.grouped)
             #endif
-            .navigationTitle("Info")
+            .navigationTitle("Get Info")
+            .toolbarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showingImage) { ImageViewerView(bookmark: bookmark) }
             .accessibilityIdentifier("bookmarkInfo")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -91,7 +80,7 @@ struct BookmarkInfoView: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 380, minHeight: 440)
+        .frame(minWidth: 420, idealWidth: 460, minHeight: 520, idealHeight: 630)
         #endif
     }
 
@@ -118,13 +107,93 @@ struct BookmarkInfoView: View {
         )
     }
 
-    private func copyURL() {
-        #if os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(bookmark.urlString, forType: .string)
-        #else
-        UIPasteboard.general.string = bookmark.urlString
-        #endif
+    @ViewBuilder
+    private var preview: some View {
+        if bookmark.kind == .text {
+            let excerpt = bookmark.snippetBody.prefix(160).split(
+                maxSplits: 5, omittingEmptySubsequences: false, whereSeparator: \.isNewline
+            ).prefix(5).joined(separator: "\n")
+            let canExpand = excerpt != bookmark.snippetBody
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: "quote.opening").foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(verbatim: canExpand && !expanded ? excerpt + "…" : bookmark.snippetBody)
+                    .font(.system(.body, design: .serif))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if canExpand {
+                    Button(expanded ? "Show Less" : "Show More") { expanded.toggle() }
+                        .buttonStyle(.borderless)
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(TuckedTheme.Surface.fujiMorning.gradient(scheme, contrast: contrast))
+        } else {
+            Color.clear
+                .frame(height: 180)
+                .overlay {
+                    PreviewThumbnail(bookmark: bookmark) {
+                        if bookmark.kind == .link {
+                            BookmarkFallbackPreview(bookmark: bookmark)
+                        } else {
+                            Label("Image Unavailable", systemImage: "photo")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .clipped()
+                .accessibilityHidden(bookmark.kind == .link)
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        switch bookmark.kind {
+        case .image:
+            Button("View Image", systemImage: "photo") {
+                perform {
+                    try BookmarkRepository(context: modelContext).markOpened(bookmark)
+                    showingImage = true
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(bookmark.previewImageData == nil)
+        case .text:
+            copyButton(bookmark.snippetBody, title: "Copy Text")
+                .buttonStyle(.borderedProminent)
+        case .link:
+            if typeSize >= .xxLarge {
+                VStack(alignment: .leading) { linkActions }
+            } else {
+                HStack { linkActions }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var linkActions: some View {
+        Button("Open Link", systemImage: "arrow.up.right.square") {
+            guard let url = URL(string: bookmark.urlString) else { return }
+            perform {
+                try BookmarkRepository(context: modelContext).markOpened(bookmark)
+                openURL(url)
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        copyButton(bookmark.urlString, title: "Copy URL")
+            .buttonStyle(.bordered)
+    }
+
+    private func copyButton(_ value: String, title: LocalizedStringKey) -> some View {
+        Button(copied ? "Copied" : title, systemImage: copied ? "checkmark" : "doc.on.doc") {
+            SnippetPasteboard.copy(value)
+            copied = true
+        }
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { copied = false }
+        }
     }
 
     private func perform(_ action: () throws -> Void) {

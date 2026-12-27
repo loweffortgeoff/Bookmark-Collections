@@ -151,7 +151,8 @@ struct BookmarkCollectionsApp: App {
         image.title = "Seeded Image"
         image.metadataState = .ready
         image.previewImageData = solidPreviewData(width: 640, height: 480, red: 0.85, green: 0.60, blue: 0.20)
-        image.recognizedText = ""
+        let richInfo = ProcessInfo.processInfo.arguments.contains("-rich-info-fixture")
+        image.recognizedText = richInfo ? "See https://example.org/recipe" : ""
         context.insert(image)
         let snippet = Bookmark(
             id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!,
@@ -161,6 +162,9 @@ struct BookmarkCollectionsApp: App {
         snippet.kind = .text
         snippet.title = "Seeded Snippet"
         snippet.snippetBody = "The part of the article worth keeping, saved as text."
+        if richInfo {
+            snippet.snippetBody = String(repeating: snippet.snippetBody + "\n", count: 6) + "Final line"
+        }
         snippet.metadataState = .ready
         context.insert(snippet)
         try? context.save()
