@@ -1,6 +1,6 @@
-# App Store Connect — Current Listing (v1.4.0)
+# App Store Connect — Current Listing (v1.5.0)
 
-Current English listing for Tucked 1.4.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
+Current English listing for Tucked 1.5.0. Bundle ID `com.loweffortapps.BookmarkCollections`. Primary locale `en-US`.
 
 ## Subtitle (30 characters max)
 Bookmarks, Images & Snippets — 28 characters
@@ -8,25 +8,27 @@ Bookmarks, Images & Snippets — 28 characters
 Rationale: The app name ("Tucked") does not contain any category keywords, so the subtitle carries the primary discovery terms. "Bookmarks", "Images", and "Snippets" name the three item kinds Tucked stores while indexing high-intent searches for bookmark managers, image/screenshot savers, and text snippet tools.
 
 ## Promotional Text (170 characters max)
-New widgets and controls: tuck a link, photo, screenshot, or snippet in one tap, and keep recent saves, favorites, or forgotten finds in view. — 142 characters
+Find it faster: quick filters, details straight from Grid or List, a snappier large library, and a clearer Quick Tuck widget. — 125 characters
 
 ## What's New
-Widgets Everywhere — tuck something or find it again without opening Tucked first.
+Find it faster — browse, inspect, and get back to what you saved.
 
-• Quick Tuck widget: Add Link, Add Photos, Add Screenshots, and New Snippet from your Home Screen. The medium size adds Search.
-• My Tucks widget: keep one, three, or six saves in view from Recently Added, Favorites, a collection, or Forgotten. Tap one to open it. Previews stay hidden until you turn them on.
-• Controls: add Tucked actions and Search to Control Center or your iPhone Lock Screen. A locked device asks you to unlock first.
-• Add Screenshots: pick from only your screenshots in the + menu. Their text becomes searchable.
-• Your work stays put: an open draft or import comes forward instead of being replaced.
+• Quick filters: in All Items, narrow to Links, Images, Snippets, or Favorites while the sidebar is hidden.
+• Info button: open details from Grid or List without losing your place.
+• Richer Get Info: a preview for every kind of save. Open a link, view an image, or expand and copy a snippet.
+• Grid density on iPad: Compact, Comfortable, or Large, from the Sort menu.
+• Refreshed cards and a clearer Quick Tuck widget with larger icons.
+• Faster: large libraries open and respond sooner, and Spotlight updates only what changed.
 
 ## What's New — macOS
-Widgets Everywhere — tuck something or find it again without opening Tucked first.
+Find it faster — browse, inspect, and get back to what you saved.
 
-• Quick Tuck widget: Add Link, Add Photos, Add Screenshots, and New Snippet from your desktop or Notification Center. The medium size adds Search.
-• My Tucks widget: keep one, three, or six saves in view from Recently Added, Favorites, a collection, or Forgotten. Click one to open it. Previews stay hidden until you turn them on.
-• Controls: add Tucked actions and Search to Control Center on macOS 26 or later.
-• Add Screenshots: pick from only your screenshots in the + and File menus. Their text becomes searchable.
-• Your work stays put: an open draft or import comes forward instead of being replaced, even when the Tucked window is closed.
+• Quick filters: in All Items, narrow to Links, Images, Snippets, or Favorites while the sidebar is hidden.
+• Info button: open details from Grid or List without losing your place.
+• Richer Get Info: a preview for every kind of save. Open a link, view an image, or expand and copy a snippet.
+• Grid density: Compact, Comfortable, or Large, from the Sort menu.
+• Refreshed cards and a clearer Quick Tuck widget with larger icons.
+• Faster: large libraries open and respond sooner, and Spotlight updates only what changed.
 
 ## Description
 Tucked — Save it now. Actually find it later.
@@ -43,7 +45,6 @@ Capture From Anywhere
 • On Mac, Save to Tucked uses Quick Save: one click in any Share menu saves the link, image, or highlighted text immediately without interrupting your work.
 • On iPhone and iPad, Home Screen Quick Actions jump straight to Add Link, Save from Clipboard, New Snippet, or Search.
 • On Mac, Tucked stays in the menu bar (optional in Settings) for quick jumps to Search, Links, Images, and Snippets, or to save a link you copied.
-• Tucked tells you when a link is already in your library, so you do not save it twice.
 
 Widgets & Controls
 • Quick Tuck puts Add Link, Add Photos, Add Screenshots, New Snippet, and Search on your Home Screen, Mac desktop, or Notification Center.
@@ -56,8 +57,9 @@ Siri, Shortcuts & Spotlight
 • Search your saved links, images, and snippets right from Spotlight and jump straight to the card in Tucked.
 
 Clean, Predictable Organization
-• Each item belongs to zero or one Collection with an optional custom SF Symbol icon, plus an independent Favorites list — no messy tag sprawl to maintain.
-• Browse in a visual Card Grid or compact List view, and filter your sidebar by All Items, Images, Links, Snippets, Favorites, Forgotten, or any Collection, with live item counts on every row.
+• Each item belongs to zero or one Collection with an optional custom SF Symbol icon, plus an independent Favorites list.
+• Browse a visual Card Grid (three sizes on iPad and Mac) or compact List, filtered by All Items, Images, Links, Snippets, Favorites, Forgotten, or any Collection. With the sidebar hidden, quick filters sit above All Items.
+• Use the Info button to preview a save, act on it, and organize it without losing your place.
 • Search across titles, domains, URLs, collections, snippet text, and recognized text inside saved images, and sort by date added, date modified, title, domain, or last opened.
 • Recently Deleted holds removed items for 30 days before permanent removal.
 • Check for Broken Links finds saved links that no longer load, so you can clear them out.
@@ -121,6 +123,8 @@ Two adjacent clusters dominate search: **bookmark & link managers** (Raindrop.io
 - "research" ↔ "curate"
 
 ## Notes
+
+- 2026-12-27 (v1.5.0 release pass): New Promotional Text (platform-neutral), separate iOS and macOS What's New (macOS drops "on iPad" from the density line), and Description updated for quick filters, Grid density and the Info button. Removed the duplicate-notice bullet and the tag-sprawl clause to stay under 4,000 characters. Subtitle and Keywords unchanged.
 
 - 2026-12-20 (v1.4.0 release pass): New Promotional Text (142 chars, platform-neutral so one text serves iOS and macOS), iOS and macOS What's New for Widgets Everywhere (Quick Tuck, My Tucks, controls, Add Screenshots). macOS leaves out the Lock Screen and names macOS 26 for controls. Description adds a Widgets & Controls section and the screenshots-only Photos picker (3,975 of 4,000 characters, so the next addition needs a trim); it uses platform labels, so one Description serves both versions. Keywords swap "research" for "widget". Subtitle unchanged. iOS 1.4.0 Promotional Text, What's New, Description and Keywords saved and read back on 2026-12-20. The connector edits only the iOS version, so Geoff pastes the macOS Promotional Text, What's New, Description, and Keywords by hand.
 

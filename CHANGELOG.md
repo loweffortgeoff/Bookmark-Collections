@@ -4,7 +4,9 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ## Release history
 
-### Unreleased
+### 1.5.0 — 2026-12-27 (iOS and macOS, build 22)
+
+Browsing and detail: quick filters, Grid density, richer Get Info, a refreshed Quick Tuck widget, and faster large libraries with incremental Spotlight updates. No schema change. Marketing version set to 1.5.0 and build to 22 in the release pass.
 
 #### Changed (2026-12-26, Quick Tuck)
 
@@ -30,7 +32,7 @@ All notable project changes are recorded here. Dated entries retain their histor
 #### Changed (2026-12-25, performance)
 
 - Large libraries open faster and respond sooner after changes such as tapping Favorite. Saving with the free limit on is much faster, as is the cleanup that runs when Tucked becomes active.
-- Whole-library item queries no longer sort in the store, the free limit counts items without loading them, title repair and purge fetch less, and the library and sidebar share one query. No schema change. Branch `perf/win-hunt`.
+- Whole-library item queries no longer sort in the store, the free limit counts items without loading them, title repair and purge fetch less, and the library and sidebar share one query. No schema change.
 - Measured (2026-12-25, Mac mini, Release, iPhone 18 Pro simulator, iOS 27.3, synthetic libraries):
 
   | Measure | 500 items | 3,000 items |

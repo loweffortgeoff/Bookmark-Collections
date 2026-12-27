@@ -1,3 +1,23 @@
+# Release Notes — v1.5.0
+
+Theme: Find it faster — browse, inspect, and get back to what you saved.
+
+## NEW
+
+- **Quick filters.** In All Items, narrow to Links, Images, Snippets, or Favorites while the sidebar is hidden.
+- **Info button.** Open Get Info straight from Grid or List without losing your place.
+- **Grid density.** Choose Compact, Comfortable, or Large from the Sort menu on iPad and Mac.
+
+## IMPROVED
+
+- **Richer Get Info.** A preview for every kind of save: open a link, view an image, or expand and copy a snippet. GitHub repository names and descriptions are easier to read.
+- **Refreshed cards.** Links without artwork and saved snippets have new backgrounds.
+- **Clearer Quick Tuck widget.** Larger icons, softly colored tiles, and Photos and Screenshots that are easier to tell apart.
+- **Faster large libraries.** Tucked opens sooner and responds more quickly after changes such as tapping Favorite.
+- **Lighter Spotlight updates.** Only the saves you change are updated.
+
+---
+
 # Release Notes — v1.4.0
 
 Theme: Widgets Everywhere — tuck something or find it again without opening Tucked first.

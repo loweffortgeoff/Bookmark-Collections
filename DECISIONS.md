@@ -4,6 +4,12 @@ The [verification matrix](docs/superpowers/archive/cloudkit-device-matrix.md) re
 
 Significant decisions made during development, logged for future reference.
 
+## 2026-12-27 (v1.5.0 browsing controls stay where space is short)
+
+- **Decision** — All Items quick filters appear only while the sidebar is hidden, and Grid density (Compact, Comfortable default, Large) is offered on iPad and Mac only. Get Info has its own button on cards and rows.
+- **Why** — A visible sidebar already offers the same destinations. iPhone width leaves no useful density choice. A separate button keeps tap-to-open unchanged.
+- **Alternative considered** — Show filters everywhere. That duplicates the sidebar.
+
 ## 2026-12-25 (Whole-library item queries stay unsorted in the store)
 
 - **Decision** — Queries that fetch the whole library of `Bookmark` rows do not sort in the store. Callers that need the oldest match pick it with `Bookmark.isOlder`. Callers that need only a number use `fetchCount`.

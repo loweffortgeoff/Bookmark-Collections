@@ -74,6 +74,6 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 - [x] Full Debug UI suites — 31 passed on iOS 27.3 and 28 on Mac. The purchase audit was skipped on each as expected. Zero failures.
 - [x] Repeated Release measurements at 10, 500 and 3,000 saves on Tucked Perf. At 3,000, launch averaged 2.071 s, Favorite stalls totaled 0.917 s, peak footprint reached 817 MB and scrolling remained flat. Paired Spotlight CPU per change fell from 5.754 to 0.593 s. Restored the original simulator store.
 - [x] Reviewed 966cb98 through 1bbff4b against the approved scope, the changelog and all 26 live English screenshots. See [integration review](docs/verification/1.5.0-integration.md).
-- [ ] Review the proposed screenshot and copy changes with Geoff before packaging.
-- [ ] **Stop 7.** Present results, open work and proposed package to Geoff. Wait for explicit release authorization before packaging or distribution.
+- [x] December 27 — Geoff reported the App Store screenshots are more or less worked out. Copy review happens in the release pass.
+- [x] **Stop 7.** December 27 — Geoff authorized the full 1.5.0 release pass.
 - [ ] Complete only authorized release steps. Reconcile remaining checks with Geoff, record agreed deferrals in existing notes and retire this file at close.
