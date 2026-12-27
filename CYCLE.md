@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 5 is at Stop 5. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 6 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -55,8 +55,8 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
   - Debug unit suites passed 457 on iOS and 461 on Mac with 16 expected skips each. Ten targeted iPhone, three iPad and three Mac UI tests passed across runs. Rechecked the corrected layout in light and dark screenshots. Mac XCTest reported the overlapping Info button as not hittable, so the test clicks its center and verifies the resulting sheet. Live VoiceOver was part of Geoff’s subsequent checks.
 - [x] Geoff passed all three checks, including returning to the same place after inspecting and organizing an item, image text and links, long snippet copy, and VoiceOver access and focus.
 - [x] Separate matching GitHub repository names and descriptions for display only. Verified the notesctl example in an iPhone simulator screenshot. Four focused iOS and three Mac tests passed.
-- [ ] Geoff reviews the revised Get Info typography.
-- [ ] **Stop 5.** Review detail interactions and device results with Geoff before starting widgets.
+- [x] Geoff approved the revised Get Info typography.
+- [x] **Stop 5.** Geoff signed off and approved Chapter 6.
 
 ### 6. Quick Tuck refresh
 
