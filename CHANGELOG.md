@@ -8,6 +8,7 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 #### Changed (2026-12-26, Get Info)
 
+- Get Info separates GitHub repository names from their descriptions when the name matches the URL. Long titles use smaller type.
 - Use the Info button in Grid or List to inspect a saved item without leaving your results.
 - Get Info now shows a preview for each kind of save. Open a link, view an image, or expand and copy a snippet. See when you last opened an item, if available.
 

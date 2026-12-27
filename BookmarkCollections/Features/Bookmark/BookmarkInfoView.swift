@@ -24,10 +24,17 @@ struct BookmarkInfoView: View {
                     preview
                         .listRowInsets(EdgeInsets())
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(BookmarkAppEntity.displayTitle(for: bookmark))
-                            .font(.title2.bold())
+                        let heading = BookmarkInfoHeading(bookmark)
+                        Text(verbatim: heading.title)
+                            .font(heading.title.count > 90 ? .body.weight(.medium) : .title2.bold())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
+                        if let summary = heading.summary {
+                            Text(verbatim: summary)
+                                .font(.body)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
                         if !bookmark.urlString.isEmpty && bookmark.kind != .image {
                             Text(bookmark.urlString)
                                 .font(.callout)
@@ -201,6 +208,30 @@ struct BookmarkInfoView: View {
             try action()
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Only separate a GitHub repository description when the URL confirms the
+/// exact owner/repository prefix. Colons in ordinary titles remain literal.
+struct BookmarkInfoHeading {
+    let title: String
+    let summary: String?
+
+    @MainActor
+    init(_ bookmark: Bookmark) {
+        let saved = BookmarkAppEntity.displayTitle(for: bookmark)
+        if bookmark.kind == .link,
+           let url = URL(string: bookmark.urlString),
+           url.host?.lowercased() == "github.com",
+           url.pathComponents.count == 3,
+           let separator = saved.range(of: ": "),
+           saved[..<separator.lowerBound].lowercased() == url.pathComponents.dropFirst().joined(separator: "/").lowercased() {
+            title = String(saved[..<separator.lowerBound])
+            summary = String(saved[separator.upperBound...])
+        } else {
+            title = saved
+            summary = nil
         }
     }
 }

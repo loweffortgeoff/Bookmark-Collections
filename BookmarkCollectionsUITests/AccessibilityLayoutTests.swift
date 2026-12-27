@@ -3,6 +3,25 @@ import XCTest
 #if os(iOS)
 @MainActor
 final class AccessibilityLayoutTests: XCTestCase {
+    func testRepositoryInfoSeparatesDescription() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        let app = XCUIApplication.tucked(["-ui-testing", "-repository-info-fixture"])
+        app.launch()
+        let favorites = app.buttons["filter.library.favorites"]
+        XCTAssertTrue(favorites.waitForExistence(timeout: 5))
+        favorites.tap()
+        app.buttons["info.open.44444444-4444-4444-4444-444444444444"].tap()
+        let heading = app.staticTexts["viticci/notesctl"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 3))
+        let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'An Apple Notes CLI'")).firstMatch
+        XCTAssertTrue(summary.label.hasSuffix("(Not affiliated with Apple.)"))
+        XCTAssertGreaterThan(summary.frame.minY, heading.frame.maxY)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Repository Info"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     func testInfoExpandsLongTextAndExposesRecognizedLinks() {
         let app = XCUIApplication.tucked(["-ui-testing", "-rich-info-fixture"])
         app.launch()

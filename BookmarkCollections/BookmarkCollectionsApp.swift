@@ -137,6 +137,12 @@ struct BookmarkCollectionsApp: App {
         deleted.deletedAt = Date()
         deleted.metadataState = .ready
         context.insert(collection)
+        if ProcessInfo.processInfo.arguments.contains("-repository-info-fixture") {
+            active.urlString = "https://github.com/viticci/notesctl"
+            active.normalizedURLString = active.urlString
+            active.domain = "github.com"
+            active.title = "viticci/notesctl: An Apple Notes CLI and MCP server for power users and AI agents. Read, search, and write notes from Terminal, Claude, Codex, Grok Build, and ChatGPT. (Not affiliated with Apple.)"
+        }
         context.insert(active)
         context.insert(deleted)
         for preview in seededPreviewBookmarks() {
