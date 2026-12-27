@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 2 is at Stop 2. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 3 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -27,8 +27,8 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 - [x] Independent review completed December 26. Addressed both findings and passed re-review. Preserve the 1.4 ID inventory during an interrupted upgrade. Compare titles, keywords, descriptions, OCR and thumbnail bytes with a clean rebuild.
 - [x] December 26 — `e85de01` passed Debug unit suites on macOS (458 passed) and iOS 27.3 (454 passed), with 16 expected skips each and zero failures. Both simulator schemes built. Covered Share saves, JSON import, OCR, late artwork, collection changes, clone replacement, restore, deletion, failed operations and the simulated CloudKit import callback. Live iCloud and system search remain device checks.
 - [x] December 26 — iOS 27.3 UI suite passed 26 tests with one expected StoreKit purchase skip and zero failures.
-- [ ] Geoff checks real Spotlight results and tap destinations, including Share after reopening Tucked, a change from iCloud and removal after deletion.
-- [ ] **Stop 2.** Agree with Geoff to include the verified change or defer it to a dedicated maintenance cycle. Wait for clearance to start design.
+- [x] December 26 — Geoff confirmed all four iPhone Spotlight checks passed. Shared saves appeared after reopening, iCloud edits arrived, taps selected the right save and deleted results disappeared.
+- [x] **Stop 2.** Geoff signed off on Spotlight for 1.5.0 and approved Chapter 3. Keep main unchanged.
 
 ### 3. Visual direction
 
