@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 2 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 2 is at Stop 2. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -21,9 +21,13 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 ### 2. Spotlight efficiency
 
 - [x] Plan Chapter 2 on `perf/v1.5-spotlight` from `e782889`. Compare background snapshots of all indexed fields and selected artwork. Test unchanged saves, overlapping edits, collection fan-out, external changes, deletion, duplicate replacement, restore and failed fetch/write recovery against a clean rebuild. Keep a weekly and version-triggered rebuild. JSON imports use the same content comparison.
-- [ ] Test changed-item indexing, stale result removal and full rebuild recovery.
-- [ ] Measure CPU per save against December 25 and verify correctness under local changes, Share, OCR, imports, iCloud and failures.
-- [ ] Complete independent review and record Geoff’s real Spotlight search and opening checks separately.
+- [x] Test changed-item indexing, stale result removal and full rebuild recovery. December 26 — 16 focused Mac tests passed, including overlapping saves, interrupted writes followed by a revert, failed fetch and delete, corrupt and missing state, weekly and forced refresh.
+- [x] Measure CPU per changed save. December 26 — Release, Tucked Perf iOS 27.3 simulator, Mac mini, copies of the December 25 stores, isolated named Core Spotlight index. Median process CPU seconds across three runs at each size, alternating the old full item and thumbnail submission with incremental updates (Favorite, open, Favorite). At 500 items, 0.965 → 0.141 s. At 3,000, 6.032 → 0.633 s. The December 25 app observations were approximately 0.9 and 5.2 s. The 0.4 s estimate was optimistic.
+  - Median elapsed background work for changed saves was 0.123 and 0.643 s respectively. An unchanged refresh still scans and hashes artwork (0.098 and 0.559 CPU seconds). Initial full builds cost 1.836 and 5.630 CPU seconds. These are indexing measurements only. Launch memory and visible interaction time were not remeasured.
+- [x] Independent review completed December 26. Addressed both findings and passed re-review. Preserve the 1.4 ID inventory during an interrupted upgrade. Compare titles, keywords, descriptions, OCR and thumbnail bytes with a clean rebuild.
+- [x] December 26 — `e85de01` passed Debug unit suites on macOS (458 passed) and iOS 27.3 (454 passed), with 16 expected skips each and zero failures. Both simulator schemes built. Covered Share saves, JSON import, OCR, late artwork, collection changes, clone replacement, restore, deletion, failed operations and the simulated CloudKit import callback. Live iCloud and system search remain device checks.
+- [x] December 26 — iOS 27.3 UI suite passed 26 tests with one expected StoreKit purchase skip and zero failures.
+- [ ] Geoff checks real Spotlight results and tap destinations, including Share after reopening Tucked, a change from iCloud and removal after deletion.
 - [ ] **Stop 2.** Agree with Geoff to include the verified change or defer it to a dedicated maintenance cycle. Wait for clearance to start design.
 
 ### 3. Visual direction
