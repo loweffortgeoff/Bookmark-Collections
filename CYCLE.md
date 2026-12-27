@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 6 is at Stop 6. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 7 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -63,8 +63,8 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 - [x] Refresh small and medium Quick Tuck. Filled Photos and a framed phone for Screenshots, shared library gradients, larger symbols, scaling medium labels and a centered 44 pt Search row. Kept the four capture routes, background URL, reading order and accessibility labels.
   - December 26 — Compared SwiftUI renders against the 1.4 screenshot and approved layout at 164/344 and 170/364 pt widths. Checked 141/292 pt at the 16 pt label cap too. Light, dark and simulated monochrome examined in a Mac render harness. These are layout checks outside WidgetKit.
 - [x] Debug iOS and Mac suites passed 459 and 463 unit tests respectively, 16 expected skips each. Five route UI tests passed including typing without a tap after Search on iPhone at largest text and Mac, and preserving Mac results on the background route. Verified the widget bundles include palette notices.
-- [ ] Geoff checks installed widgets on iPhone, iPad, Mac desktop and Notification Center. Check both sizes, light, dark, actual system tint, larger labels and VoiceOver order. Try each capture, background taps and immediate typing from medium Search.
-- [ ] **Stop 6.** Review both widget sizes and device results with Geoff before integration.
+- [x] Geoff confirmed the Chapter 6 device pass for installed Quick Tuck widgets.
+- [x] **Stop 6.** Geoff signed off on Quick Tuck and approved Chapter 7.
 
 ### 7. Integration and release
 
