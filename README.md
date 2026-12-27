@@ -80,6 +80,14 @@ Use a dedicated simulator with `platform=iOS Simulator,id=<UDID>`. Run unit and 
 
 For Mac drag changes, manually drop a Finder image or Safari's site icon onto the library cards. Dragging the address bar can detach a tab. For intent changes, inspect `Tucked Testing.app/Contents/Resources/Metadata.appintents/extract.actionsdata` on Mac Debug or `Tucked.app/Metadata.appintents/extract.actionsdata` on iOS for availability annotations and exported shortcuts. Preserve legacy twins and their deprecation boundaries. Re-add stale test actions after signature changes.
 
+### App Store screenshots
+
+`scripts/screenshots.sh setup [iphone|ipad|duo|mac|all]` builds a seeded copy of the app and opens it on a dedicated "Tucked Shots" simulator, or on this Mac. Go to a screen by hand, then run `scripts/screenshots.sh shot [iphone|ipad|duo] <name>`. The platform defaults to iPhone. Shots are saved in `~/Documents/Dev Workstation/App Images/ASC Screenshots/Tucked/Captures/1.5.0/` and never replace an earlier one. On Mac, take the picture yourself with Shift-Command-4, Space, Option-click.
+
+- Run `setup` again to rebuild from current sources and reset the library. Dark mode is the default. Use `APPEARANCE=light` for light and `SCREENSHOT_OUT_DIR` for another folder.
+- `scripts/screenshots/prepare.py` patches a copy in `build/Screenshots.noindex/`, never the checkout. The copy has no CloudKit and no item limit. The Mac library stays in memory. If a patched line changes in the app, the script stops and names it.
+- The seed is `Capture.json` (32 items) and `Previews.plist` (link previews) in `~/Documents/Dev Workstation/App Images/ASC Screenshots/Tucked/Seed/1.5.0/Capture/`. Keep those names. After changing the seed, update the count checks in `scripts/screenshots/Fixture.swift`.
+
 ## Library contract
 
 Use one `Bookmark` model. Keep each item's UUID, optional single collection and independent Favorite. Save through the repositories locally before reporting success. Keep CloudKit changes additive with compatible defaults and optional relationships.
