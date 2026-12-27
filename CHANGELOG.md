@@ -6,6 +6,12 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### Unreleased
 
+#### Changed (2026-12-26, browsing)
+
+- In All Items, filter links, images, snippets or favorites while the sidebar is hidden. Clear the filter to see the full search again.
+- Choose Compact, Comfortable or Large from the Sort menu in Grid on iPad and Mac.
+- Links without artwork and saved snippets have new backgrounds in Grid and List.
+
 #### Changed (2026-12-25, performance)
 
 - Large libraries open faster and respond sooner after changes such as tapping Favorite. Saving with the free limit on is much faster, as is the cleanup that runs when Tucked becomes active.

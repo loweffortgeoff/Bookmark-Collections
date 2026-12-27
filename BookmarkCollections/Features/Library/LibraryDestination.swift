@@ -10,6 +10,8 @@ enum LibraryDestination: Hashable {
     case forgotten
     case recentlyDeleted
 
+    static let quickFilters: [Self] = [.allItems, .links, .images, .snippets, .favorites]
+
     var title: String {
         switch self {
         case .allItems: "All Items"

@@ -53,59 +53,44 @@ enum TuckedTheme {
         Color.black.opacity(colorScheme == .dark ? 0.36 : 0.12)
     }
 
-    /// Subtle warm paper-tinted surface for saved text snippets.
-    static func snippetBackground(_ colorScheme: ColorScheme) -> LinearGradient {
-        let colors: [Color] = colorScheme == .dark
-            ? [
-                Color(red: 0.18, green: 0.17, blue: 0.23),
-                Color(red: 0.15, green: 0.14, blue: 0.19)
-            ]
-            : [
-                Color(red: 0.985, green: 0.975, blue: 0.955),
-                Color(red: 0.96, green: 0.95, blue: 0.985)
-            ]
-        return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    // Opaque sRGB stops from the December 26 spec. Tide and Terrain credits
+    // and notices are bundled in TideAndTerrain.txt. Indigo Hour and Fuji
+    // Morning are adapted from Damir Sokolovsky (@heydamir).
+    enum Surface: Int {
+        case irisPool, reefLight, indigoHour, fujiMorning
 
-    /// Deterministic soft gradient for links without a preview image, harmonized
-    /// with Tucked's indigo, coral, and gold icon palette.
-    static func placeholderGradient(for seed: String, colorScheme: ColorScheme) -> LinearGradient {
-        let palettes: [(light: (Color, Color), dark: (Color, Color))] = [
-            // Indigo-lavender
-            (
-                light: (Color(red: 0.92, green: 0.91, blue: 0.99), Color(red: 0.85, green: 0.83, blue: 0.98)),
-                dark: (Color(red: 0.20, green: 0.17, blue: 0.34), Color(red: 0.14, green: 0.12, blue: 0.25))
-            ),
-            // Warm coral-peach
-            (
-                light: (Color(red: 0.99, green: 0.92, blue: 0.90), Color(red: 0.98, green: 0.86, blue: 0.84)),
-                dark: (Color(red: 0.32, green: 0.18, blue: 0.19), Color(red: 0.22, green: 0.13, blue: 0.15))
-            ),
-            // Soft amber-gold
-            (
-                light: (Color(red: 0.99, green: 0.95, blue: 0.87), Color(red: 0.97, green: 0.90, blue: 0.78)),
-                dark: (Color(red: 0.29, green: 0.23, blue: 0.13), Color(red: 0.20, green: 0.16, blue: 0.10))
-            ),
-            // Muted teal-sky
-            (
-                light: (Color(red: 0.89, green: 0.95, blue: 0.97), Color(red: 0.82, green: 0.91, blue: 0.95)),
-                dark: (Color(red: 0.13, green: 0.23, blue: 0.28), Color(red: 0.10, green: 0.17, blue: 0.22))
-            ),
-            // Soft sage
-            (
-                light: (Color(red: 0.90, green: 0.96, blue: 0.92), Color(red: 0.83, green: 0.92, blue: 0.86)),
-                dark: (Color(red: 0.14, green: 0.24, blue: 0.19), Color(red: 0.10, green: 0.18, blue: 0.14))
-            ),
-            // Dusk plum
-            (
-                light: (Color(red: 0.95, green: 0.91, blue: 0.97), Color(red: 0.90, green: 0.84, blue: 0.95)),
-                dark: (Color(red: 0.25, green: 0.16, blue: 0.29), Color(red: 0.18, green: 0.12, blue: 0.22))
-            )
-        ]
+        static func link(_ domain: String) -> Self {
+            Self(rawValue: TuckedTheme.stableIndex(for: domain, count: 3)) ?? .irisPool
+        }
 
-        let index = stableIndex(for: seed, count: palettes.count)
-        let pair = colorScheme == .dark ? palettes[index].dark : palettes[index].light
-        return LinearGradient(colors: [pair.0, pair.1], startPoint: .topLeading, endPoint: .bottomTrailing)
+        func gradient(_ scheme: ColorScheme, contrast: ColorSchemeContrast) -> LinearGradient {
+            let dark = scheme == .dark
+            let stops: [Int]
+            let amount: Double
+            switch self {
+            case .irisPool:
+                stops = [0x7871D5, 0x86B9E3, 0xE6F1F1]
+                amount = dark ? 0.24 : 0.38
+            case .reefLight:
+                stops = [0x488E9E, 0x78CEA3, 0xFDFECC]
+                amount = dark ? 0.22 : 0.34
+            case .indigoHour:
+                stops = [0x826897, 0xDBA29E, 0xF4C99E]
+                amount = dark ? 0.25 : 0.40
+            case .fujiMorning:
+                stops = [0xF4EAE2, 0xECC8B8, 0xC0B7BE]
+                amount = dark ? 0.08 : 0.36
+            }
+            let colors = stops.map { rgb -> Color in
+                if contrast == .increased { return TuckedTheme.cardBackground(scheme) }
+                func channel(_ shift: Int) -> Double {
+                    let base = dark ? (shift == 0 ? 27.0 : 21.0) : 255.0
+                    return (base * (1 - amount) + Double((rgb >> shift) & 255) * amount) / 255
+                }
+                return Color(.sRGB, red: channel(16), green: channel(8), blue: channel(0))
+            }
+            return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
     }
 
     private static func stableIndex(for string: String, count: Int) -> Int {

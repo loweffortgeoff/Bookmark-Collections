@@ -26,6 +26,8 @@ struct LibraryGridView: View {
     let onDropSummary: (ImportSummary) -> Void
     /// The card to scroll to and highlight, by row identity.
     var focusedBookmarkID: PersistentIdentifier?
+    var quickFilter: Binding<LibraryDestination>? = nil
+    @AppStorage(LibraryDensity.key) private var density: LibraryDensity = .comfortable
 
     @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
     @State private var isSelecting = false
@@ -43,14 +45,29 @@ struct LibraryGridView: View {
         // body pass rather than once for each place that reads the result.
         let visible = visibleBookmarks
         VStack(spacing: 0) {
+            if let quickFilter {
+                QuickFilterBar(selection: quickFilter)
+            }
             Group {
                 if visible.isEmpty {
-                    emptyState
+                    Group {
+                        if let quickFilter, destination != .allItems {
+                            ContentUnavailableView {
+                                Label("No Matching Items", systemImage: "line.3.horizontal.decrease.circle")
+                            } actions: {
+                                Button("Clear Filter") { quickFilter.wrappedValue = .allItems }
+                            }
+                        } else if !searchText.isEmpty {
+                            ContentUnavailableView.search(text: searchText)
+                        } else {
+                            emptyState
+                        }
+                    }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
                 } else {
                     GeometryReader { proxy in
-                        let layout = GridLayout(width: proxy.size.width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+                        let layout = GridLayout(width: proxy.size.width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, density: LibraryDensity.supported ? density : .comfortable)
                         ScrollViewReader { scrollProxy in
                         ScrollView {
                             switch viewMode {
@@ -178,6 +195,9 @@ struct LibraryGridView: View {
         // Selection belongs to the view it was made in. Carried into Recently
         // Deleted, the action bar stayed with no Done button, and bulk Delete
         // there re-stamped the deletion date.
+        .onChange(of: isSelecting ? Set(visible.map(\.id)) : []) { _, ids in
+            selection.formIntersection(ids)
+        }
         .onChange(of: destination) {
             isSelecting = false
             selection.removeAll()
@@ -525,17 +545,13 @@ private struct BookmarkItemContextMenu: ViewModifier {
 /// ("window shade" effect). Fixed columns plus an explicit card frame make
 /// width an input every cell re-renders with, so cells resize in place
 /// instead of the grid being torn down and rebuilt as the width changes.
-private struct GridLayout {
+struct GridLayout {
     #if os(macOS)
     static let padding: CGFloat = 24
-    static let minimumCellWidth: CGFloat = 240
-    static let maximumCellWidth: CGFloat = 300
     static let spacing: CGFloat = 20
     static let rowSpacing: CGFloat = 20
     #else
     static let padding: CGFloat = 16
-    static let minimumCellWidth: CGFloat = 160
-    static let maximumCellWidth: CGFloat = 210
     static let spacing: CGFloat = 14
     static let rowSpacing: CGFloat = 18
     #endif
@@ -543,18 +559,18 @@ private struct GridLayout {
     let columns: [GridItem]
     let cellWidth: CGFloat
 
-    init(width: CGFloat, isAccessibilitySize: Bool) {
+    init(width: CGFloat, isAccessibilitySize: Bool, density: LibraryDensity = .comfortable) {
         let available = max(width - Self.padding * 2, 1)
         if isAccessibilitySize {
             cellWidth = available
             columns = [GridItem(.fixed(available))]
             return
         }
-        let count = max(1, Int((available + Self.spacing) / (Self.minimumCellWidth + Self.spacing)))
+        let count = max(1, Int((available + Self.spacing) / (density.widths.lowerBound + Self.spacing)))
         let fitted = (available - Self.spacing * CGFloat(count - 1)) / CGFloat(count)
         // Rounded down to whole points so neighbouring widths don't re-render
         // every cell for sub-point changes during a resize drag.
-        cellWidth = min(Self.maximumCellWidth, fitted.rounded(.down))
+        cellWidth = min(density.widths.upperBound, fitted.rounded(.down))
         columns = Array(repeating: GridItem(.fixed(cellWidth), spacing: Self.spacing), count: count)
     }
 }

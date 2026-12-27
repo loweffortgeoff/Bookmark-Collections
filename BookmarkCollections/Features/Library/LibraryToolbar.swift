@@ -7,6 +7,7 @@ struct LibraryToolbar: ToolbarContent {
     #endif
     @AppStorage(LibraryViewMode.storageKey) private var viewMode: LibraryViewMode = .grid
 
+    @AppStorage(LibraryDensity.key) private var density: LibraryDensity = .comfortable
     @Binding var sort: BookmarkSort
     @Binding var ascending: Bool
     let onAdd: () -> Void
@@ -63,6 +64,14 @@ struct LibraryToolbar: ToolbarContent {
                     Text("Last Opened").tag(BookmarkSort.lastOpened)
                 }
                 Toggle("Ascending", isOn: $ascending)
+                if LibraryDensity.supported && viewMode == .grid {
+                    Picker("Grid Density", selection: $density) {
+                        ForEach(LibraryDensity.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }
+                    .accessibilityIdentifier("library.density")
+                }
                 #if os(iOS)
                 Divider()
                 Picker("View", selection: $viewMode) {

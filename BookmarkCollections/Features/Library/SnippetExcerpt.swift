@@ -3,12 +3,13 @@ import SwiftUI
 /// A snippet has no preview art, so its card presents the excerpt on a warm,
 /// editorial quote surface.
 struct SnippetExcerpt: View {
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
     let text: String
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            TuckedTheme.snippetBackground(colorScheme)
+            TuckedTheme.Surface.fujiMorning.gradient(colorScheme, contrast: contrast)
 
             VStack(alignment: .leading, spacing: 4) {
                 Image(systemName: "quote.opening")
@@ -17,7 +18,7 @@ struct SnippetExcerpt: View {
 
                 Text(text)
                     .font(.system(.callout, design: .serif))
-                    .foregroundStyle(.primary.opacity(0.88))
+                    .foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(4)
             }

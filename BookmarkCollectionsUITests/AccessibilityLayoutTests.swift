@@ -3,6 +3,28 @@ import XCTest
 #if os(iOS)
 @MainActor
 final class AccessibilityLayoutTests: XCTestCase {
+    func testQuickFiltersPreserveSearchAndClearEmptyResults() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
+        let app = XCUIApplication.tucked()
+        app.launch()
+        let images = app.buttons["filter.library.images"]
+        XCTAssertTrue(images.waitForExistence(timeout: 5))
+        images.tap()
+        XCTAssertTrue(images.isSelected)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("Seeded Active")
+        let clear = app.buttons["Clear Filter"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 4))
+        clear.tap()
+        XCTAssertTrue(app.buttons["bookmark.seeded-active"].waitForExistence(timeout: 4))
+        XCTAssertEqual(search.value as? String, "Seeded Active")
+        XCTAssertTrue(app.buttons["filter.library.allItems"].isSelected)
+        app.buttons["filter.library.favorites"].tap()
+        XCTAssertTrue(app.buttons["bookmark.seeded-active"].exists)
+        XCTAssertFalse(app.buttons["bookmark.22222222-2222-2222-2222-222222222222"].exists)
+    }
+
     func testLargestTextUsesReadableCardsAndReachableSnippetControls() {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

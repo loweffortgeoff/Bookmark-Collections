@@ -39,9 +39,12 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 
 ### 4. Browsing improvements
 
-- [ ] Add All, Links, Images, Snippets and Favorites in All Items. Combine with search and sort. Apply approved fallback and snippet surfaces to Grid and List.
+- [x] Implement All, Links, Images, Snippets and Favorites in All Items when the sidebar is hidden. Use the existing destination rules with the current search and sort. Returning to the sidebar clears the temporary filter. Apply approved fallback and snippet surfaces to Grid and List, with solid Increase Contrast surfaces and bundled palette notices.
+  - December 26 — iPhone search → Images → no matches → Clear Filter retained the search, and Favorites narrowed it again. Mac and iOS unit suites passed 461 and 457 tests respectively with 16 expected skips each. Tests cover membership, sort, domain mapping and width changes. Both largest-text UI checks passed.
+- [ ] Complete iPhone UI regression verification.
 - [x] Geoff approved Compact, Comfortable (default) and Large for iPad and Mac Grid.
-- [ ] Verify all three densities on iPad and Mac under live resizing.
+- [x] Verify all three densities on iPad and Mac under live resizing. December 26 — iPad Pro 11-inch simulator, 834 → 423 pt window, first card widths Compact 149 → 168, Comfortable 190 → 188, Large 258 → 284. Maximizing restored full width. The sidebar hid the filters when visible. Compact survived relaunch and Grid/List changes. Restored Comfortable.
+  - Mac Debug in-memory window drag from 1,100 pt to 867–878 pt passed at all three densities. Verified ⌘2 to List and ⌘1 back to Grid in each. These are agent checks, separate from hardware acceptance.
 - [ ] **Stop 4.** Review browsing, accessibility and device results with Geoff before starting Get Info.
 
 ### 5. Richer Get Info

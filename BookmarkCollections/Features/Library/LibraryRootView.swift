@@ -16,6 +16,8 @@ struct LibraryRootView: View {
     private var collections: [BookmarkCollection]
 
     @State private var destination: LibraryDestination? = .allItems
+    @State private var columns: NavigationSplitViewVisibility = .automatic
+    @State private var quickFilter: LibraryDestination = .allItems
     @State private var searchText = ""
     @State private var isSearchPresented = false
     #if os(iOS)
@@ -190,9 +192,11 @@ struct LibraryRootView: View {
             RouteTrace.log("admitted", delivery: delivery, action: route.actionName)
             performRoute(route, delivery: delivery)
         case let .destination(target):
+            quickFilter = .allItems
             destination = target
             searchText = ""
         case .search:
+            quickFilter = .allItems
             destination = .allItems
             isSearchPresented = true
         case .settings:
@@ -304,8 +308,20 @@ struct LibraryRootView: View {
     }
     #endif
 
+    private var showsQuickFilters: Bool {
+        guard destination == .allItems else { return false }
+        #if os(iOS)
+        if horizontalSizeClass == .compact { return true }
+        #endif
+        return columns == .detailOnly
+    }
+
+    private var browsingDestination: LibraryDestination {
+        showsQuickFilters ? quickFilter : (destination ?? .allItems)
+    }
+
     private var navigationView: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             CollectionListView(
                 bookmarks: bookmarks,
                 selection: $destination,
@@ -319,7 +335,7 @@ struct LibraryRootView: View {
             LibraryGridView(
                 bookmarks: bookmarks,
                 collections: collections,
-                destination: destination ?? .allItems,
+                destination: browsingDestination,
                 searchText: searchText,
                 sort: sort,
                 ascending: ascending,
@@ -339,7 +355,8 @@ struct LibraryRootView: View {
                 onError: { errorMessage = $0 },
                 onCommandSelection: { commandBookmark = $0 },
                 onDropSummary: { sheet = .dropSummary($0) },
-                focusedBookmarkID: focusedBookmarkID
+                focusedBookmarkID: focusedBookmarkID,
+                quickFilter: showsQuickFilters ? $quickFilter : nil
             )
             // The highlight fades after a moment.
             .task(id: focusedBookmarkID) {
@@ -348,6 +365,7 @@ struct LibraryRootView: View {
                 guard !Task.isCancelled else { return }
                 withAnimation { focusedBookmarkID = nil }
             }
+            .onChange(of: showsQuickFilters) { if !showsQuickFilters { quickFilter = .allItems } }
             .navigationTitle(navigationTitle)
             .searchable(text: $searchText, isPresented: $isSearchPresented, placement: searchPlacement, prompt: "Search bookmarks")
             .toolbar {
@@ -550,7 +568,7 @@ struct LibraryRootView: View {
     private var surpriseCandidates: [Bookmark] {
         UntuckRules.surpriseCandidates(
             in: bookmarks,
-            destination: destination ?? .allItems,
+            destination: browsingDestination,
             searchText: searchText
         )
     }
@@ -558,7 +576,7 @@ struct LibraryRootView: View {
     private var hasSurpriseCandidates: Bool {
         UntuckRules.hasSurpriseCandidates(
             in: bookmarks,
-            destination: destination ?? .allItems,
+            destination: browsingDestination,
             searchText: searchText
         )
     }
@@ -622,6 +640,7 @@ struct LibraryRootView: View {
     private func focusBookmark(persistentID: PersistentIdentifier) {
         guard let bookmark = bookmarks.first(where: { $0.persistentModelID == persistentID }),
               bookmark.deletedAt == nil else { return }
+        if !quickFilter.includes(bookmark) { quickFilter = .allItems }
         if !(destination ?? .allItems).matches(bookmark, searchText: "") {
             destination = bookmark.collection.map { .collection($0.id) } ?? .allItems
         }
@@ -638,6 +657,7 @@ struct LibraryRootView: View {
     private func focusBookmark(id: UUID) -> Bookmark? {
         guard let bookmark = bookmarks.filter({ $0.id == id && $0.deletedAt == nil })
             .min(by: Bookmark.isOlder) else {
+            quickFilter = .allItems
             destination = .allItems
             searchText = ""
             return nil
@@ -651,7 +671,7 @@ struct LibraryRootView: View {
               // By row, not by `id`: equal-id clones exist, and a command on
               // one must not act on the other.
               let bookmark = bookmarks.first(where: { $0.persistentModelID == commandBookmark.persistentModelID }),
-              (destination ?? .allItems).matches(bookmark, searchText: searchText) else {
+              browsingDestination.matches(bookmark, searchText: searchText) else {
             return nil
         }
         return bookmark

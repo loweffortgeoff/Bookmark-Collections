@@ -451,10 +451,12 @@ final class BookmarkCollectionsUITests: XCTestCase {
         #if os(macOS)
         element.rightClick()
         #else
+        // The first scroll view may be the horizontal quick filters.
+        let library = app.scrollViews.containing(.any, identifier: element.identifier).firstMatch
         // Partially visible cards can report hittable with their center offscreen.
         for _ in 0..<5 {
             if app.frame.contains(element.frame) { break }
-            app.scrollViews.firstMatch.swipeUp()
+            library.swipeUp()
         }
         XCTAssertTrue(app.frame.contains(element.frame))
         XCTAssertTrue(element.isHittable)

@@ -3,6 +3,7 @@ import SwiftUI
 /// Compact horizontal list row for `LibraryViewMode.list` (spec §7, visual refresh §3.1).
 struct BookmarkRow: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
@@ -175,7 +176,7 @@ struct BookmarkRow: View {
     private var thumbnailContent: some View {
         if bookmark.kind == .text {
             ZStack {
-                TuckedTheme.snippetBackground(colorScheme)
+                TuckedTheme.Surface.fujiMorning.gradient(colorScheme, contrast: contrast)
                 Image(systemName: "quote.opening")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(TuckedTheme.accent.opacity(colorScheme == .dark ? 0.85 : 0.70))
@@ -189,10 +190,8 @@ struct BookmarkRow: View {
 
     private var fallbackThumbnail: some View {
         ZStack {
-            TuckedTheme.placeholderGradient(
-                for: bookmark.domain.isEmpty ? bookmark.title : bookmark.domain,
-                colorScheme: colorScheme
-            )
+            TuckedTheme.Surface.link(bookmark.domain.isEmpty ? bookmark.title : bookmark.domain)
+                .gradient(colorScheme, contrast: contrast)
 
             FaviconThumbnail(bookmark: bookmark) {
                 Text(siteInitial)
@@ -203,7 +202,7 @@ struct BookmarkRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             .frame(width: 32, height: 32)
             .background(
-                TuckedTheme.cardBackground(colorScheme).opacity(colorScheme == .dark ? 0.85 : 0.92),
+                TuckedTheme.cardBackground(colorScheme),
                 in: RoundedRectangle(cornerRadius: 8, style: .continuous)
             )
             .overlay {

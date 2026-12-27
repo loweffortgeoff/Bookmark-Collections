@@ -3,6 +3,52 @@ import XCTest
 @testable import BookmarkCollections
 
 final class LibraryFilteringTests: XCTestCase {
+    func testQuickFiltersCombineWithSearchSortAndFavoriteChanges() {
+        let link = makeBookmark(path: "link", favorite: true)
+        let image = makeBookmark(path: "image")
+        image.kind = .image
+        let snippet = makeBookmark(path: "snippet", favorite: true)
+        snippet.kind = .text
+        let deleted = makeBookmark(path: "deleted", favorite: true, deletedAt: Date())
+        let library = [snippet, deleted, link, image]
+        for row in library { row.title = "Maine " + row.kindRawValue }
+        func results(_ scope: LibraryDestination, query: String = "MAINE") -> [UUID] {
+            library.filter { scope.matches($0, searchText: query) }
+                .sorted(using: BookmarkSort.title.descriptors(ascending: true)).map(\.id)
+        }
+        XCTAssertEqual(LibraryDestination.quickFilters, [.allItems, .links, .images, .snippets, .favorites])
+        XCTAssertEqual(results(.allItems), [image.id, link.id, snippet.id])
+        XCTAssertEqual(results(.favorites), [link.id, snippet.id])
+        XCTAssertTrue(results(.images, query: "Maine link").isEmpty)
+        XCTAssertEqual(results(.allItems, query: "Maine link"), [link.id])
+        image.isFavorite = true
+        XCTAssertEqual(results(.favorites), results(.allItems))
+    }
+
+    func testGridDensitiesFitDuringResizeAndRespectAccessibility() {
+        for width in stride(from: CGFloat(320), through: 1440, by: 7) {
+            let available = width - 2 * GridLayout.padding
+            var previous = Int.max
+            for density in LibraryDensity.allCases {
+                let layout = GridLayout(width: width, isAccessibilitySize: false, density: density)
+                let count = layout.columns.count
+                XCTAssertLessThanOrEqual(count, previous)
+                previous = count
+                XCTAssertLessThanOrEqual(CGFloat(count) * layout.cellWidth + CGFloat(count - 1) * GridLayout.spacing, available)
+                XCTAssertLessThanOrEqual(layout.cellWidth, density.widths.upperBound)
+                let accessible = GridLayout(width: width, isAccessibilitySize: true, density: density)
+                XCTAssertEqual(accessible.columns.count, 1)
+                XCTAssertEqual(accessible.cellWidth, available)
+            }
+        }
+    }
+
+    func testDomainPaletteIsStableAcrossCaseAndLaunches() {
+        XCTAssertEqual(TuckedTheme.Surface.link("VISITMAINE.COM"), .irisPool)
+        XCTAssertEqual(TuckedTheme.Surface.link("nps.gov"), .reefLight)
+        XCTAssertEqual(TuckedTheme.Surface.link("alltrails.com"), .indigoHour)
+    }
+
     func testDestinationsIncludeOnlyTheirBookmarks() {
         let collection = BookmarkCollection(name: "Development", sortPosition: 0)
         let active = makeBookmark(path: "active")

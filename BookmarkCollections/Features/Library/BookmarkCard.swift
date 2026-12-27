@@ -8,6 +8,7 @@ import UIKit
 
 struct BookmarkCard: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -216,10 +217,8 @@ struct BookmarkCard: View {
 
     private var fallbackPreview: some View {
         ZStack {
-            TuckedTheme.placeholderGradient(
-                for: bookmark.domain.isEmpty ? bookmark.title : bookmark.domain,
-                colorScheme: colorScheme
-            )
+            TuckedTheme.Surface.link(bookmark.domain.isEmpty ? bookmark.title : bookmark.domain)
+                .gradient(colorScheme, contrast: contrast)
 
             FaviconThumbnail(bookmark: bookmark) {
                 Text(siteInitial)
@@ -230,7 +229,7 @@ struct BookmarkCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .frame(width: 44, height: 44)
             .background(
-                TuckedTheme.cardBackground(colorScheme).opacity(colorScheme == .dark ? 0.85 : 0.92),
+                TuckedTheme.cardBackground(colorScheme),
                 in: RoundedRectangle(cornerRadius: 12, style: .continuous)
             )
             .overlay {
