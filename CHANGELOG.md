@@ -6,6 +6,11 @@ All notable project changes are recorded here. Dated entries retain their histor
 
 ### Unreleased
 
+#### Changed (2026-12-26, Quick Tuck)
+
+- Quick Tuck uses larger icons and softly colored tiles. A filled photo and a phone in a frame distinguish Photos from Screenshots, even in a single tint.
+- The medium widget has larger capture labels and a quieter, centered Search button.
+
 #### Changed (2026-12-26, Get Info)
 
 - Get Info separates GitHub repository names from their descriptions when the name matches the URL. Long titles use smaller type.

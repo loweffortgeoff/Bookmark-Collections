@@ -23,68 +23,110 @@ struct QuickTuckView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    private let topRow: [TuckedControlTarget] = [.addLink, .addPhotos]
-    private let bottomRow: [TuckedControlTarget] = [.addScreenshots, .newSnippet]
+    var body: some View {
+        QuickTuckLayout(medium: family == .systemMedium, fullColor: renderingMode == .fullColor)
+            .widgetURL(TuckedRoute.openLibrary.url)
+    }
+}
+
+struct QuickTuckLayout: View {
+    let medium: Bool
+    let fullColor: Bool
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    // Leave room for the full Screenshots label on compact medium widgets.
+    @ScaledMetric(relativeTo: .subheadline) private var labelSize: CGFloat = 14
 
     var body: some View {
-        VStack(spacing: 8) {
-            actionRow(topRow)
-            actionRow(bottomRow)
-            if family == .systemMedium {
-                actionTile(.search, showLabel: true)
+        VStack(spacing: 5) {
+            HStack(spacing: 5) {
+                capture(.addLink, surface: .irisPool)
+                capture(.addPhotos, surface: .reefLight)
+            }
+            HStack(spacing: 5) {
+                capture(.addScreenshots, surface: .indigoHour)
+                capture(.newSnippet, surface: .fujiMorning)
+            }
+            if medium {
+                search
             }
         }
-        // Tapping outside any action tile opens (or reopens on Mac) Tucked's
-        // library without starting a capture action or dismissing open sheets.
-        .widgetURL(TuckedRoute.openLibrary.url)
+        .padding(.horizontal, 12)
+        .padding(.vertical, medium ? 11 : 12)
     }
 
-    private func actionRow(_ targets: [TuckedControlTarget]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(targets, id: \.self) { target in
-                actionTile(target, showLabel: family == .systemMedium)
-            }
-        }
-    }
-
-    private func actionTile(_ target: TuckedControlTarget, showLabel: Bool) -> some View {
+    private func capture(_ target: TuckedControlTarget, surface: TuckedTheme.Surface) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Link(destination: target.route.url) {
-            Group {
-                if showLabel {
-                    HStack(spacing: 6) {
-                        Image(systemName: target.symbol)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(symbolColor)
-                            .widgetAccentable()
-                        Text(target.quickTuckLabel)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                } else {
-                    Image(systemName: target.symbol)
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(symbolColor)
-                        .widgetAccentable()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 5) {
+                symbol(target)
+                    .foregroundStyle(symbolColor)
+                    .widgetAccentable()
+                if medium {
+                    Text(target.quickTuckLabel)
+                        .font(.system(size: min(labelSize, 16), weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                 }
             }
-            .background(tileBackground, in: shape)
+            .padding(.horizontal, medium ? 6 : 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: medium ? .leading : .center)
+            .background {
+                if fullColor && contrast == .standard {
+                    shape.fill(surface.gradient(scheme, contrast: contrast))
+                } else {
+                    shape.fill(Color.primary.opacity(0.10))
+                }
+            }
             .contentShape(shape)
         }
         .accessibilityLabel(Text(target.accessibilityLabel))
     }
 
-    private var symbolColor: Color {
-        renderingMode == .fullColor ? Color("AccentColor") : .primary
+    private func symbol(_ target: TuckedControlTarget) -> some View {
+        let side: CGFloat = medium ? 22 : 29
+        return Image(systemName: target == .addPhotos ? "photo.fill" : target.symbol)
+            .resizable()
+            .scaledToFit()
+            .frame(width: side, height: side)
+            .overlay {
+                if target == .addScreenshots {
+                    Image(systemName: "iphone")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: side * 0.66)
+                }
+            }
+            .fontWeight(.semibold)
+            .accessibilityHidden(true)
     }
 
-    private var tileBackground: Color {
-        renderingMode == .fullColor ? Color.primary.opacity(0.06) : Color.primary.opacity(0.12)
+    private var search: some View {
+        let target = TuckedControlTarget.search
+        return Link(destination: target.route.url) {
+            HStack(spacing: 6) {
+                Image(systemName: target.symbol)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(symbolColor)
+                    .widgetAccentable()
+                Text(target.quickTuckLabel)
+                    .font(.system(size: min(labelSize, 16), weight: .medium))
+                    .lineLimit(1)
+                    .foregroundStyle(fullColor && contrast == .standard ? Color.secondary : Color.primary)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(Color.primary.opacity(0.06), in: Capsule())
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(target.accessibilityLabel))
+    }
+
+    private var symbolColor: Color {
+        guard fullColor && contrast == .standard else { return .primary }
+        return scheme == .dark ? Color(red: 0.81, green: 0.77, blue: 1) : TuckedTheme.accent
     }
 }
 
@@ -96,8 +138,21 @@ struct QuickTuckWidget: Widget {
             QuickTuckView()
                 .containerBackground(.background, for: .widget)
         }
+        .contentMarginsDisabled()
         .configurationDisplayName("Quick Tuck")
         .description("Add a link, photo, screenshot, or snippet, or search Tucked.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
+}
+
+#Preview(as: .systemSmall) {
+    QuickTuckWidget()
+} timeline: {
+    QuickTuckEntry(date: .now)
+}
+
+#Preview(as: .systemMedium) {
+    QuickTuckWidget()
+} timeline: {
+    QuickTuckEntry(date: .now)
 }

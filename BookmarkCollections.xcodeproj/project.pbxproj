@@ -122,6 +122,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				TuckedIdentity.swift,
+				Features/Library/TuckedTheme.swift,
+				TideAndTerrain.txt,
 				Widgets/MyTucksCache.swift,
 				Widgets/OpenTuckedIntent.swift,
 				Widgets/RouteTrace.swift,

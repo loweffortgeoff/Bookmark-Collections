@@ -42,6 +42,26 @@ final class WidgetRouteRegressionUITests: XCTestCase {
     }
 
     #if os(macOS)
+    func testQuickTuckSearchAcceptsTypingAndBackgroundPreservesResults() {
+        let app = XCUIApplication.tucked()
+        app.launch()
+        let snippet = app.buttons["bookmark.22222222-2222-2222-2222-222222222222"]
+        XCTAssertTrue(snippet.waitForExistence(timeout: 5))
+        let base = addLinkRoute.deletingLastPathComponent()
+        open(base.appendingPathComponent("search"), in: app)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        // No click or keyboard shortcut before typing.
+        search.typeText("Seeded Active")
+        XCTAssertTrue(snippet.waitForNonExistence(timeout: 5))
+        let match = app.buttons["bookmark.seeded-active"]
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        open(base.appendingPathComponent("open"), in: app)
+        XCTAssertEqual(search.value as? String, "Seeded Active")
+        XCTAssertTrue(match.isHittable)
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+    }
+
     /// Close the library with Cmd-W, then trigger one control action.
     /// Pass: one library window comes back with one Add Link sheet.
     func testControlRouteReopensClosedWindowOnce() {
