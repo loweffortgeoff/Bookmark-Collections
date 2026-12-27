@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 7 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 7 is at Stop 7. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -72,7 +72,7 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 - [x] Unit tests — 459 iOS and 463 Mac passed, 16 expected skips per platform. My Tucks previews remain off by default and private and preview instances passed independently.
 - [x] Layout evidence — iPad Pro 11-inch iOS 27.3 with Increase Contrast showed solid card backgrounds and readable filters. Restored the setting. Reviewed a grayscale rendering of Quick Tuck. Photos and Screenshots retain distinct silhouettes. See Chapters 4–6 for actual resizing, maximum text, light and dark, keyboard, VoiceOver and hardware results.
 - [x] Full Debug UI suites — 31 passed on iOS 27.3 and 28 on Mac. The purchase audit was skipped on each as expected. Zero failures.
-- [ ] Repeat Release measurements on the dedicated simulator.
+- [x] Repeated Release measurements at 10, 500 and 3,000 saves on Tucked Perf. At 3,000, launch averaged 2.071 s, Favorite stalls totaled 0.917 s, peak footprint reached 817 MB and scrolling remained flat. Paired Spotlight CPU per change fell from 5.754 to 0.593 s. Restored the original simulator store.
 - [x] Reviewed 966cb98 through 1bbff4b against the approved scope, the changelog and all 26 live English screenshots. See [integration review](docs/verification/1.5.0-integration.md).
 - [ ] Review the proposed screenshot and copy changes with Geoff before packaging.
 - [ ] **Stop 7.** Present results, open work and proposed package to Geoff. Wait for explicit release authorization before packaging or distribution.
