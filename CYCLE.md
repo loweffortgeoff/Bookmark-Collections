@@ -68,7 +68,12 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 
 ### 7. Integration and release
 
-- [ ] Repeat benchmarks and run cross-platform regression checks. Record automated results separately from Geoff’s hardware acceptance.
-- [ ] Reconcile delivered scope, changelog and diff. Review affected store images and copy with Geoff before packaging.
+- [x] Agent verification on December 26 — Debug app and Share schemes built for iOS Simulator and macOS. Generic iOS device build succeeded. The signed iOS and Mac Debug app and Share include CloudKit. Their embedded widgets have only the corresponding library group for data access. Schema, entitlements and purchase configuration are unchanged from main.
+- [x] Unit tests — 459 iOS and 463 Mac passed, 16 expected skips per platform. My Tucks previews remain off by default and private and preview instances passed independently.
+- [x] Layout evidence — iPad Pro 11-inch iOS 27.3 with Increase Contrast showed solid card backgrounds and readable filters. Restored the setting. Reviewed a grayscale rendering of Quick Tuck. Photos and Screenshots retain distinct silhouettes. See Chapters 4–6 for actual resizing, maximum text, light and dark, keyboard, VoiceOver and hardware results.
+- [x] Full Debug UI suites — 31 passed on iOS 27.3 and 28 on Mac. The purchase audit was skipped on each as expected. Zero failures.
+- [ ] Repeat Release measurements on the dedicated simulator.
+- [x] Reviewed 966cb98 through 1bbff4b against the approved scope, the changelog and all 26 live English screenshots. See [integration review](docs/verification/1.5.0-integration.md).
+- [ ] Review the proposed screenshot and copy changes with Geoff before packaging.
 - [ ] **Stop 7.** Present results, open work and proposed package to Geoff. Wait for explicit release authorization before packaging or distribution.
 - [ ] Complete only authorized release steps. Reconcile remaining checks with Geoff, record agreed deferrals in existing notes and retire this file at close.
