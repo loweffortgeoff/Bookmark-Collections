@@ -2,7 +2,7 @@
 
 ## Next
 
-Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 3 is active. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
+Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowers/specs/2026-12-26-v1.5.0-spec.md) agreed December 26. Chapter 3 is at Stop 3. Record evidence as each check clears. At every stop, report results and open decisions to Geoff and wait for explicit approval before continuing. A merge does not start the next chapter.
 
 ### 1. Performance foundation
 
@@ -32,7 +32,9 @@ Opened December 25, 2026. [Revised scope and acceptance criteria](docs/superpowe
 
 ### 3. Visual direction
 
-- [ ] Show light and dark comparisons on compact and wide layouts, including search → filter → Get Info → return. Compare small and medium Quick Tuck at actual size, including tinted variants.
+- [x] December 26 — Presented the [interactive design review](docs/design/1.5-visual-review.html). Open locally in a browser at 100% zoom. Includes compact iPhone, resizable iPad split and Mac simulations, Grid/List, light and dark, missing artwork, empty results and both Quick Tuck sizes with tinted variants and the original capture.
+  - Verified search → Images → Get Info → return and empty → All in 36 prototype combinations. Checked nine widget device and appearance combinations. Widget dimensions are reference point sizes. Native layouts, symbols, system tint and hardware remain unverified.
+  - Proposed for review only. Hide quick filters when the sidebar is visible, adopt the three domain palettes and snippet paper, add a dedicated Info button, offer three iPad and Mac densities with Comfortable as default, and use the framed screenshot symbol and quieter medium Search row.
 - [ ] **Stop 3.** Record Geoff’s decisions on filter placement, palette, detail access, whether Grid density earns its place and both widget layouts. Wait before implementing any design.
 
 ### 4. Browsing improvements
