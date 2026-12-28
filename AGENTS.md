@@ -2,6 +2,8 @@
 
 Use the global Low Effort Apps conventions in `~/.codex/AGENTS.md`. Leave `CLAUDE.md` unread and unchanged unless Geoff explicitly asks. The shared [library contract](README.md#library-contract), [architecture](README.md#architecture) and [backup rules](README.md#import-and-export) apply to both agents.
 
+Keep `promo/whats-new-card` local and permanent for screenshots. Update it in place for each release instead of creating per-version promo branches. Never merge it into `main`, push it or propose deleting it.
+
 ## Product boundaries
 
 Tucked is a local-first SwiftUI library on iOS/iPadOS 18+ and macOS 15+. Keep Swift 6, system frameworks, existing BookmarkCollections names, identifiers and target memberships. Get Geoff's decision before adding dependencies, accounts, hosted services, telemetry, new monetization, tags, multiple collections per item, offline webpage archives, browser extensions, collaboration or alternative sync. Review compatibility before adding kinds.

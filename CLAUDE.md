@@ -10,6 +10,14 @@ Follow the shared [library contract](README.md#library-contract), [architecture]
 - Keep Tucked for Life's ten-active-item limit across kinds conditional on product availability. Share reads shared access state. Widgets use a bounded App Group snapshot without CloudKit. Keep authenticated controls, Quick Tuck, My Tucks and separate Photos and Screenshots pickers.
 - Preserve native Grid/List, compiled accent, native sidebar selection, visual-only hover, keyboard and accessibility support. Check compact and wide layouts. Keep the grid's explicit card widths and do not bring back the old `.id()` rebuild. Verify any replacement with live iPad resizing.
 
+## Kept branches
+
+- **`promo/whats-new-card` is permanent and local only.** It holds the DEBUG-only
+  What's New card for promo screenshots (`whats-new-promo-shot` skill). Never
+  merge it into `main`, push it, or propose it for deletion in branch cleanup
+  sweeps. Its unique commits are intentional. Update it in place for each
+  release; do not create per-version promo branches.
+
 # Development Commands
 
 ## Build Verification
