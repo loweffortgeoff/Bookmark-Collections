@@ -19,11 +19,9 @@ final class AboutLinksTests: XCTestCase {
 
     func testWeAlsoMakeListsFourLiveAppsAndExcludesTucked() {
         let apps = LowEffortApps.otherApps
-        XCTAssertEqual(apps.count, 4)
         XCTAssertEqual(apps.map(\.name), ["Task(ed)", "EveryPaw", "AisleWise", "Weather in Words"])
         // Offshoots was sunset.
         XCTAssertFalse(apps.contains { $0.appStoreID == "6757363128" })
-        XCTAssertFalse(apps.contains { $0.name.contains("Tucked") })
         XCTAssertFalse(apps.contains { $0.appStoreID == "6792490401" })
     }
 

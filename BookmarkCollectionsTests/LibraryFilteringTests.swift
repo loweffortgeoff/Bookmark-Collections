@@ -136,7 +136,7 @@ final class LibraryFilteringTests: XCTestCase {
         XCTAssertEqual(ordered.map(\.id), [recent.id, old.id, never.id])
     }
 
-    func testImagesDestinationIncludesOnlyImageKind() {
+    func testImagesAndLinksDestinationsFilterByKind() {
         let link = Bookmark(urlString: "https://example.com/a", normalizedURLString: "https://example.com/a")
         let image = Bookmark(urlString: "", normalizedURLString: "")
         image.kind = .image
@@ -147,12 +147,6 @@ final class LibraryFilteringTests: XCTestCase {
         XCTAssertTrue(LibraryDestination.images.includes(image))
         XCTAssertFalse(LibraryDestination.images.includes(link))
         XCTAssertFalse(LibraryDestination.images.includes(deletedImage))
-    }
-
-    func testLinksDestinationExcludesImageKind() {
-        let link = Bookmark(urlString: "https://example.com/a", normalizedURLString: "https://example.com/a")
-        let image = Bookmark(urlString: "", normalizedURLString: "")
-        image.kind = .image
 
         XCTAssertTrue(LibraryDestination.links.includes(link))
         XCTAssertFalse(LibraryDestination.links.includes(image))
@@ -227,7 +221,7 @@ final class LibraryFilteringTests: XCTestCase {
         XCTAssertFalse(LibraryDestination.forgotten.includes(young))
     }
 
-    func testSnippetsDestinationIncludesOnlyTextBookmarks() {
+    func testSnippetsDestinationIncludesOnlyActiveTextBookmarks() {
         let snippet = Bookmark(urlString: "", normalizedURLString: "")
         snippet.kind = .text
         snippet.snippetBody = "A saved paragraph"
@@ -248,12 +242,8 @@ final class LibraryFilteringTests: XCTestCase {
         XCTAssertFalse(LibraryDestination.links.includes(snippet))
         XCTAssertFalse(LibraryDestination.images.includes(snippet))
         XCTAssertTrue(LibraryDestination.allItems.includes(snippet))
-    }
+        XCTAssertFalse(LibraryDestination.recentlyDeleted.includes(snippet))
 
-    func testSnippetsDestinationExcludesDeletedSnippets() {
-        let snippet = Bookmark(urlString: "", normalizedURLString: "")
-        snippet.kind = .text
-        snippet.snippetBody = "Deleted text"
         snippet.deletedAt = Date()
 
         XCTAssertFalse(LibraryDestination.snippets.includes(snippet))

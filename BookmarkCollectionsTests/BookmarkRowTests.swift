@@ -15,23 +15,31 @@ final class BookmarkRowTests: XCTestCase {
     }
 
     func testCustomTitleImageDoesNotUseRecognizedTextAsSubtitle() {
-        let image = Bookmark(urlString: "", normalizedURLString: "")
+        let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let image = Bookmark(urlString: "", normalizedURLString: "", createdAt: createdAt)
         image.kind = .image
         image.title = "Flight Confirmation"
         image.recognizedText = "Boarding Pass Gate 12"
 
         XCTAssertEqual(BookmarkRow.subtitle(for: image, showsTrailingDate: true), "Image")
-        XCTAssertNotEqual(BookmarkRow.subtitle(for: image, showsTrailingDate: false), "Boarding Pass Gate 12")
+        XCTAssertEqual(
+            BookmarkRow.subtitle(for: image, showsTrailingDate: false),
+            createdAt.formatted(date: .abbreviated, time: .omitted)
+        )
     }
 
     func testDerivedTitleImageWithEmptyRecognizedTextFallsBack() {
-        let image = Bookmark(urlString: "", normalizedURLString: "")
+        let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let image = Bookmark(urlString: "", normalizedURLString: "", createdAt: createdAt)
         image.kind = .image
         image.title = "Image — Dec 11, 2026 at 10:00 AM"
         image.recognizedText = "   \n  "
 
         XCTAssertEqual(BookmarkRow.subtitle(for: image, showsTrailingDate: true), "Image")
-        XCTAssertFalse(BookmarkRow.subtitle(for: image, showsTrailingDate: false).isEmpty)
+        XCTAssertEqual(
+            BookmarkRow.subtitle(for: image, showsTrailingDate: false),
+            createdAt.formatted(date: .abbreviated, time: .omitted)
+        )
     }
 
     func testLinkAndSnippetSubtitles() {
