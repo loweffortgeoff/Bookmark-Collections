@@ -2,7 +2,7 @@
 
 Use the global Low Effort Apps conventions in `~/.codex/AGENTS.md`. Leave `CLAUDE.md` unread and unchanged unless Geoff explicitly asks. The shared [library contract](README.md#library-contract), [architecture](README.md#architecture) and [backup rules](README.md#import-and-export) apply to both agents.
 
-Keep `promo/whats-new-card` local and permanent for screenshots. Update it in place for each release instead of creating per-version promo branches. Never merge it into `main`, push it or propose deleting it.
+Render What’s New promotional cards with the standalone `whats-new-promo` skill. Keep artwork and render inputs outside Git. No promo branch is needed.
 
 ## Product boundaries
 
