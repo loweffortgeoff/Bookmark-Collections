@@ -16,7 +16,8 @@
 # Run `setup` again any time to reset to the clean seeded library.
 # Light mode:     APPEARANCE=light scripts/screenshots.sh setup
 # Other folder:   SCREENSHOT_OUT_DIR=~/Desktop/Shots scripts/screenshots.sh shot library-grid
-#
+
+
 set -euo pipefail
 
 APPEARANCE="${APPEARANCE:-dark}"   # dark | light
