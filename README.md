@@ -82,6 +82,12 @@ For Mac drag changes, manually drop a Finder image or Safari's site icon onto th
 
 ### App Store screenshots
 
+On Mac, keep using **Tucked** for your library and **Tucked Testing** for development, including Share, widgets and Shortcuts. For pictures, run `scripts/screenshots.sh setup mac` from the checkout. It builds and opens **Tucked Screenshots** under `build/Screenshots.noindex/mac/`. Leave it there. There is no third installer, target, provisioning setup or update routine. The library window still says **Tucked**. Check the app menu for **Tucked Screenshots** before changing anything.
+
+Quit with Command-Q when done. Closing the window can leave the app running in the menu bar. Each new process gets the original 32 items. Its own view preferences can persist. Repeating setup replaces only that running screenshot copy. Never reopen a seeded **Tucked Testing** app from the old screenshot build folder.
+
+The Mac scratch build uses `com.loweffortapps.BookmarkCollections.Screenshots` and `com.loweffortapps.tucked.screenshots://route/v1/search`. It has no shared group, CloudKit, push, Share, widgets or exported Shortcuts. The launcher checks the signature, sandbox permissions, identity, scheme and resources before opening and verifies the process path and PID on reopen. If verification fails, check the generated product and build log before retrying.
+
 `scripts/screenshots.sh setup [iphone|ipad|duo|mac|all]` builds a seeded copy of the app and opens it on a dedicated "Tucked Shots" simulator, or on this Mac. Go to a screen by hand, then run `scripts/screenshots.sh shot [iphone|ipad|duo] <name>`. The platform defaults to iPhone. Shots are saved in `~/Documents/Dev Workstation/App Images/ASC Screenshots/Tucked/Captures/1.5.0/` and never replace an earlier one. On Mac, take the picture yourself with Shift-Command-4, Space, Option-click.
 
 - Run `setup` again to rebuild from current sources and reset the library. Dark mode is the default. Use `APPEARANCE=light` for light and `SCREENSHOT_OUT_DIR` for another folder.

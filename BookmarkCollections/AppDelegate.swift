@@ -89,7 +89,9 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !TUCKED_MAC_SCREENSHOTS
         NSApplication.shared.registerForRemoteNotifications()
+        #endif
     }
 
     /// Closing the library window leaves Tucked running in the menu bar. The

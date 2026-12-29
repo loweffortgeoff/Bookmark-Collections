@@ -1,6 +1,10 @@
 /// Shared by the app, Share and widgets. Keep in sync with the signed products.
 enum TuckedIdentity {
-    #if os(macOS) && DEBUG
+    #if TUCKED_MAC_SCREENSHOTS
+    static let appID = "com.loweffortapps.BookmarkCollections.Screenshots"
+    static let scheme = "com.loweffortapps.tucked.screenshots"
+    static let myTucksKind = "MyTucks.Screenshots"
+    #elseif os(macOS) && DEBUG
     static let appID = "com.loweffortapps.BookmarkCollections.Testing"
     static let scheme = "com.loweffortapps.tucked.testing"
     static let myTucksKind = "MyTucks.Testing"

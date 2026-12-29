@@ -66,9 +66,14 @@ print(max(ios, key=lambda r: [int(n) for n in r["version"].split(".")])["identif
 build() {
     local destination="$1" log="$WORK/build.log"
     echo "Building the seeded app..."
-    /usr/bin/python3 "$REPO_ROOT/scripts/screenshots/prepare.py" "$WORK/src"
-    if ! xcrun xcodebuild -project "$WORK/src/BookmarkCollections.xcodeproj" -scheme BookmarkCollections \
-        -configuration Debug -destination "$destination" -derivedDataPath "$WORK/dd" ARCHS=arm64 build >"$log" 2>&1; then
+    local platform=sim dir="$WORK"
+    if [[ "$destination" == platform=macOS ]]; then
+        platform=mac
+        dir="$WORK/mac"
+    fi
+    /usr/bin/python3 "$REPO_ROOT/scripts/screenshots/prepare.py" "$dir/src" "$platform"
+    if ! xcrun xcodebuild -project "$dir/src/BookmarkCollections.xcodeproj" -scheme BookmarkCollections \
+        -configuration Debug -destination "$destination" -derivedDataPath "$dir/dd" ARCHS=arm64 build >"$log" 2>&1; then
         grep "error:" "$log" | head -5 >&2 || true
         echo "Build failed. Full log: $log" >&2
         exit 1
@@ -97,15 +102,14 @@ setup_sim() {
 }
 
 setup_mac() {
-    local app="$WORK/dd/Build/Products/Debug/Tucked Testing.app" interface=Dark
+    local app="$WORK/mac/dd/Build/Products/Debug/Tucked Screenshots.app" interface=Dark
     [[ "$APPEARANCE" == light ]] && interface=Light
-    # Close only a copy that this script opened.
-    pkill -f "$app/Contents/MacOS/" && sleep 1 || true
-    open -n "$app" --args -ui-testing -AppleInterfaceStyle "$interface"
-    sleep 2
-    open "$app"   # The first launch can stop at the menu bar item. This opens the library window.
+    xcrun swiftc -parse-as-library "$REPO_ROOT/scripts/screenshots/MacWindow.swift" -o "$WORK/MacWindow"
+    "$WORK/MacWindow" "$app" --stop
+    build "platform=macOS"
+    "$WORK/MacWindow" "$app" --setup -ui-testing -AppleInterfaceStyle "$interface"
     echo "Mac"
-    echo "  Ready. Tucked Testing is open with the seeded library. Quit and reopen to reset it."
+    echo "  Ready. Tucked Screenshots is open with the seeded library. Quit and reopen to reset it."
     echo "  To take a picture: Shift-Command-4, Space, then Option-click the window (Option removes the shadow)."
 }
 
@@ -123,7 +127,6 @@ setup() {
         echo "Shots are saved in $OUT_DIR"
     fi
     if [[ "$1" == mac || "$1" == all ]]; then
-        build "platform=macOS"
         setup_mac
     fi
 }

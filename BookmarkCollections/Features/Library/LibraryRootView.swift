@@ -293,7 +293,9 @@ struct LibraryRootView: View {
                 RouteTrace.log("unavailable", delivery: delivery, action: route.actionName)
                 errorMessage = String(localized: "This item is no longer available in Tucked.")
                 MyTucksRefresh.shared.schedule()
+                #if !TUCKED_MAC_SCREENSHOTS
                 WidgetCenter.shared.reloadAllTimelines()
+                #endif
             }
         }
     }

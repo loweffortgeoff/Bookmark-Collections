@@ -97,6 +97,7 @@ final class SyncHealthMonitor {
     /// Registers observers synchronously. Call before the `ModelContainer`
     /// opens so launch-time CloudKit mirroring events are not missed.
     func start() {
+        #if !TUCKED_MAC_SCREENSHOTS
         guard !isStarted else { return }
         isStarted = true
         if observesCloudKitEvents {
@@ -120,6 +121,7 @@ final class SyncHealthMonitor {
                 await self?.refresh()
             }
         }
+        #endif
     }
 
     func recordSyncEvent(_ event: SyncEventSnapshot) {
@@ -152,6 +154,7 @@ final class SyncHealthMonitor {
     }
 
     func refresh() async {
+        #if !TUCKED_MAC_SCREENSHOTS
         do {
             switch try await loadAccountStatus() {
             case .available:
@@ -168,6 +171,7 @@ final class SyncHealthMonitor {
         } catch {
             status = .error("Couldn’t check iCloud account: \(error.localizedDescription)")
         }
+        #endif
     }
 
     nonisolated static var defaultObservesCloudKitEvents: Bool {

@@ -45,14 +45,15 @@ final class WidgetRouteTests: XCTestCase {
     }
 
     func testHostIdentityAndRouteIsolation() throws {
-        #if os(macOS) && DEBUG
+        #if TUCKED_MAC_SCREENSHOTS
+        let expectedID = "com.loweffortapps.BookmarkCollections.Screenshots"
+        let expectedScheme = "com.loweffortapps.tucked.screenshots"
+        #elseif os(macOS) && DEBUG
         let expectedID = "com.loweffortapps.BookmarkCollections.Testing"
         let expectedScheme = "com.loweffortapps.tucked.testing"
-        let otherScheme = "com.loweffortapps.tucked"
         #else
         let expectedID = "com.loweffortapps.BookmarkCollections"
         let expectedScheme = "com.loweffortapps.tucked"
-        let otherScheme = "com.loweffortapps.tucked.testing"
         #endif
         XCTAssertEqual(Bundle.main.bundleIdentifier, expectedID)
         let types = try XCTUnwrap(Bundle.main.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]])
@@ -60,7 +61,13 @@ final class WidgetRouteTests: XCTestCase {
         XCTAssertEqual(types.first?["CFBundleURLSchemes"] as? [String], [expectedScheme])
         XCTAssertEqual(TuckedRoute.scheme, expectedScheme)
         XCTAssertEqual(ModelContainerFactory.appGroupIdentifier, "group." + expectedID)
-        XCTAssertNil(TuckedRoute(url: try XCTUnwrap(URL(string: "\(otherScheme)://route/v1/search"))))
+        XCTAssertEqual(TuckedIdentity.appID, expectedID)
+        for suffix in ["", ".testing", ".screenshots"] {
+            let scheme = "com.loweffortapps.tucked" + suffix
+            if scheme != expectedScheme {
+                XCTAssertNil(TuckedRoute(url: try XCTUnwrap(URL(string: "\(scheme)://route/v1/search"))))
+            }
+        }
     }
 
     func testBuiltURLsRoundTrip() {

@@ -18,7 +18,11 @@ final class Storefront {
     init(arguments: [String] = ProcessInfo.processInfo.arguments, isUnitTestHost: Bool = false) {
         // UI tests use a disposable library. Outside the local StoreKit audit,
         // a real purchase on the test machine would unlock it and hide the paywall.
+        #if TUCKED_MAC_SCREENSHOTS
+        usesStoreKit = false
+        #else
         usesStoreKit = !isUnitTestHost && (!arguments.contains("-ui-testing") || arguments.contains("-storekit-audit"))
+        #endif
         guard usesStoreKit else { return }
         transactionUpdates = Task { [weak self] in
             for await result in Transaction.updates {
@@ -85,6 +89,7 @@ final class Storefront {
     }
 
     func restorePurchases() async {
+        #if !TUCKED_MAC_SCREENSHOTS
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
@@ -97,6 +102,7 @@ final class Storefront {
         } catch {
             errorMessage = error.localizedDescription
         }
+        #endif
     }
 
     private func refreshEntitlement() async {

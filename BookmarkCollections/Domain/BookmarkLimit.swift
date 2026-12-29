@@ -41,6 +41,12 @@ enum PaywallConfiguration {
 }
 
 enum PurchaseAccess {
+    #if TUCKED_MAC_SCREENSHOTS
+    static let isUnlocked = false
+    static let isProductAvailable = false
+    static func setUnlocked(_ value: Bool) {}
+    static func setProductAvailable(_ value: Bool) {}
+    #else
     private static let entitlementKey = "tuckedProUnlocked"
     private static let productAvailableKey = "tuckedForLifeProductAvailable"
     private static let appGroupIdentifier = TuckedIdentity.group
@@ -68,4 +74,5 @@ enum PurchaseAccess {
     static func setProductAvailable(_ isAvailable: Bool) {
         defaults.set(isAvailable, forKey: productAvailableKey)
     }
+    #endif
 }

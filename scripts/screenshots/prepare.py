@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Make a seeded copy of Tucked's sources for screenshots. Never edits the checkout.
 
-Usage: prepare.py <folder for the copy>
+Usage: prepare.py <folder for the copy> mac|sim
 """
 from pathlib import Path
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -22,16 +23,40 @@ def replace_once(path, old, new):
     path.write_text(text.replace(old, new))
 
 
-def patch(copy):
+def isolate_mac(copy):
+    project = copy / "BookmarkCollections.xcodeproj/project.pbxproj"
+    for old, new in (
+        ('"Tucked Testing"', '"Tucked Screenshots"'),
+        ("com.loweffortapps.tucked.testing;", "com.loweffortapps.tucked.screenshots;"),
+        ("com.loweffortapps.BookmarkCollections.Testing;", "com.loweffortapps.BookmarkCollections.Screenshots;"),
+        ("SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;",
+         'SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG TUCKED_MAC_SCREENSHOTS";\n\t\t\t\tLM_SKIP_METADATA_EXTRACTION = YES;'),
+        ("A1E000000000000000000023 /* Embed Foundation Extensions */,", ""),
+        ("A1E000000000000000000035 /* PBXTargetDependency */,", ""),
+        ("3A9D7CD630D48E3000881FD0 /* PBXTargetDependency */,", ""),
+    ):
+        replace_once(project, old, new)
+    # Keep Xcode's sandbox and selected-file settings. No provisioned capabilities.
+    (copy / "BookmarkCollections/BookmarkCollections.entitlements").write_bytes(plistlib.dumps({}))
+
+
+def patch(copy, platform):
     app = copy / "BookmarkCollections"
     # Nothing in this copy can sync: the app and Share both open the store without CloudKit.
     replace_once(app / "Data/ModelContainerFactory.swift",
                  "cloudKitDatabase: cloudKit ? .automatic : .none", "cloudKitDatabase: .none")
-    # Mac shares its library folder with Tucked Testing, so keep the Mac library in memory.
-    replace_once(app / "AppRuntimeConfiguration.swift", "        usesCloudKit = !usesInMemoryStore",
-                 "        #if os(macOS)\n        usesInMemoryStore = true\n        #endif\n"
-                 "        usesCloudKit = false")
-    replace_once(app / "AppRuntimeConfiguration.swift", "let usesInMemoryStore: Bool", "var usesInMemoryStore: Bool")
+    runtime = app / "AppRuntimeConfiguration.swift"
+    if platform == "mac":
+        isolate_mac(copy)
+        replace_once(runtime, "import Foundation",
+                     'import Foundation\n#if !os(macOS) || !TUCKED_MAC_SCREENSHOTS\n#error("Use Mac screenshot Debug")\n#endif')
+        replace_once(runtime, 'usesInMemoryStore = environment["XCTestConfigurationFilePath"] != nil || isUITesting',
+                     "usesInMemoryStore = true")
+    else:
+        # Never run the simulator copy as a seeded Mac Testing app.
+        replace_once(runtime, "import Foundation",
+                     'import Foundation\n#if os(macOS)\n#error("Prepare the Mac screenshot copy instead")\n#endif')
+    replace_once(runtime, "usesCloudKit = !usesInMemoryStore", "usesCloudKit = false")
     # No ten-item limit.
     replace_once(app / "Domain/BookmarkLimit.swift", "static var isEnabled: Bool {",
                  "static var isEnabled: Bool {\n        if true { return false }")
@@ -49,12 +74,14 @@ def patch(copy):
 
 
 def main():
+    if len(sys.argv) != 3 or sys.argv[2] not in ("mac", "sim"):
+        sys.exit(__doc__)
     copy = Path(sys.argv[1]).resolve()
     copy.mkdir(parents=True, exist_ok=True)
     # Mirror current working sources, including uncommitted changes. Unchanged files stay put, so rebuilds are quick.
     subprocess.run(["rsync", "-a", "--delete", "--exclude", "xcuserdata",
                     *(str(REPO / name) for name in SOURCES), str(copy)], check=True)
-    patch(copy)
+    patch(copy, sys.argv[2])
 
 
 if __name__ == "__main__":
