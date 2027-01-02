@@ -74,3 +74,7 @@ Add new decisions at the end, under **New decisions**. Fold them into the sectio
 ## New decisions
 
 Use `## YYYY-MM-DD (title)` with **Decision**, **Why** and **Alternative considered**.
+
+## 2027-01-01 (Project verification skills)
+
+Maintain project behavior and helper scripts in `.claude/skills`. The relative links in `.agents/skills` expose the same recipes to Codex. Independent exports had drifted between machines. Keep T3 device controls separate from standalone examples and preserve the existing build and device policies.

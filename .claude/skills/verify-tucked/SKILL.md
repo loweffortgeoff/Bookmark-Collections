@@ -9,7 +9,37 @@ Surface: the native iOS app, driven through the simulator's accessibility tree w
 
 Everything below runs from the repo root. `$SKILL` means `.claude/skills/verify-tucked`.
 
-## Launch
+## Choose the runtime before using any recipe
+
+Run from this checkout and read AGENTS.md. Use a unique run ID, an isolated simulator and the exact UDID it owns. Preserve unrelated sessions and evidence. Never erase or reset a device without specific authorization. Keep physical acceptance with Geoff under the project’s policy. Follow project build requirements separately from UI checks.
+
+**In T3**, use `device_list`, then `device_open` with the host and device IDs. Use its bound `agent-device` command for open, relaunch, URLs, input, alerts, settings and captures. Inspect with `device_screenshot`. Use fresh snapshot references after changes. Build and install separately on the selected UDID. Skip helper steps that drive the UI through simctl, AXe or another driver, including combined launch, setup and screenshot commands. Translate fixture arguments to the bound open command. This takes precedence throughout the feature files. If a required action is unavailable, report the limit.
+
+The T3 helpers below use the bound command. Check that the selected device belongs to this run. The library is seeded in memory. Preserve the warm .noindex cache and evidence. Report macOS and share extension checks separately.
+
+**Outside T3**, standalone examples below apply only where supported. Codex can use Xcode MCP device interaction or XcodeBuildMCP on the recorded UDID. End only your own session. Claude can use its simulator integration. Use the selected model’s measured screen scale for coordinates and retain the run’s screenshots, state checks and logs.
+
+## Codex launch without T3
+
+Use a fresh run ID. Choose a compatible installed device type and iOS runtime from `xcrun simctl list`. Set DEVICE_TYPE and RUNTIME to those identifiers. Keep the returned UDID for this run only.
+
+```bash
+set -e
+export RUN_ID="tucked-$(date +%Y%m%d-%H%M%S)"
+source "$SKILL/scripts/_common.sh"
+mkdir -p "$ARTIFACTS"
+xcodebuild -project BookmarkCollections.xcodeproj -scheme BookmarkCollections -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" build
+UDID=$(xcrun simctl create "verify-$RUN_ID" "$DEVICE_TYPE" "$RUNTIME")
+echo "$UDID" | tee "$ARTIFACTS/udid.txt"
+xcrun simctl boot "$UDID"
+xcrun simctl bootstatus "$UDID" -b
+xcrun simctl install "$UDID" "$APP_PRODUCT"
+xcrun simctl launch "$UDID" "$BUNDLE_ID" -ui-testing -free-limit "${FREE_LIMIT:-100}"
+```
+
+Bind XcodeBuildMCP to this UDID. Confirm Seeded Active or destination.allItems in the accessibility tree before interacting. Save the tree beside `xcrun simctl io "$UDID" screenshot "$ARTIFACTS/seed.png"` and inspect the image. Use the same approach for feature evidence. If the tree is unavailable, report the limitation. On completion or failure, verify the recorded UDID and name belong to this run and use `xcrun simctl shutdown "$UDID"` then `xcrun simctl delete "$UDID"`. Preserve evidence. Skip the AD helpers below.
+
+## Launch in T3
 
 1. Get a device. Call `device_list`, pick an iPhone simulator that is **not already booted** (the user's own sessions may be using the booted ones), then `device_open` it. It returns an `agent-device` command path. Export it:
    ```
